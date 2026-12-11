@@ -40,7 +40,7 @@ function objPolys(o){
   var polys;
   if(o.type==='text'){
     var lines=textLines(o.text||' ');
-    var em=Math.max(6,o.h||40), lh=em*1.26;
+    var em=Math.max(6,o.h||40), lh=em*1.45;
     polys=[];
     lines.forEach(function(L,i){
       var lp=Emb.textPolys(L,em,0.25);
