@@ -198,7 +198,7 @@ function refreshLayers(){
   O.forEach(function(o,i){
     var d=document.createElement('div');
     d.className='layer'+(i===sel?' active':'');
-    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):('شكل '+o.shape))+'</span>';
+    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||''))))+'</span>';
     var up=document.createElement('button');up.className='x';up.textContent='▲';up.title='لتحت';
     up.onclick=function(e){e.stopPropagation();if(i>0){var t=O[i-1];O[i-1]=O[i];O[i]=t;sel=i-1;commit(false);}};
     var dn=document.createElement('button');dn.className='x';dn.textContent='▼';dn.title='لفوق';
@@ -392,12 +392,12 @@ function buildNameDesign(nm,yr,fr,fn){
   function add(g,x,y,w,h,col,stitch){
     O.push({type:'shape',gen:g,x:x,y:y,w:Math.round(w),h:Math.round(h),rot:0,color:col||frameColor,stitch:stitch||'fill',density:0.4,angle:45});
   }
-  if(fr==='laurel'){add('laurel',cx,cy,frameW,frameH,PAL[6],'fill');}
+  if(fr==='laurel'){add('laurel',cx,cy,frameW,frameH,PAL[2],'fill');}
   else if(fr==='geo'){add('frameDiamond',cx,cy,frameW,frameH,PAL[3],'running');}
   else if(fr==='stars'){for(var i=0;i<8;i++){var a2=i/8*Math.PI*2;add('star5',cx+Math.cos(a2)*frameW*0.44,cy+Math.sin(a2)*frameH*0.44,base*0.1,base*0.1,PAL[3]);}}
   else if(fr==='hearts'){for(var j=0;j<8;j++){var a3=j/8*Math.PI*2;add('heart',cx+Math.cos(a3)*frameW*0.44,cy+Math.sin(a3)*frameH*0.44,base*0.1,base*0.1,PAL[0]);}}
   else if(fr==='roses'){for(var k=0;k<10;k++){var a4=k/10*Math.PI*2;add('rose',cx+Math.cos(a4)*frameW*0.45,cy+Math.sin(a4)*frameH*0.45,base*0.11,base*0.11,PAL[6]);}}
-  var nameW=base*(fr==='none'?0.82:0.62), nameH=base*0.3;
+  var nameW=base*(fr==='none'?0.82:0.52), nameH=base*0.26;
   O.push({type:'text',text:nm,x:cx,y:cy-(yr?base*0.05:0),w:Math.round(nameW),h:Math.round(nameH),rot:0,color:textColor,stitch:'fill',density:0.3,angle:45,font:fn});
   if(yr){
     O.push({type:'text',text:yr,x:cx,y:cy+base*0.22,w:Math.round(nameW*0.5),h:Math.round(base*0.16),rot:0,color:textColor,stitch:'fill',density:0.3,angle:45,font:fn});
