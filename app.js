@@ -54,6 +54,7 @@ function objPolys(o){
     });
     FONT=oldF;
   }
+  else if(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]){polys=window.SHAPELIB.G[o.gen][1]().map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
   else{polys=unitShape(o.shape).map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
   var b=[1e9,1e9,-1e9,-1e9];
   polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
@@ -324,6 +325,86 @@ function tinyTexts(){
   });
   return bad;
 }
+
+/* ---------- مكتبة الأشكال + تصميم باسم ---------- */
+function modal(title,body){
+  var ov=document.createElement('div');ov.className='ov';
+  var bx=document.createElement('div');bx.className='mbox';
+  bx.innerHTML='<div class="mhead"><b>'+title+'</b><button class="ico" id="mclose">✕</button></div>';
+  var bd=document.createElement('div');bd.className='mbody';bd.appendChild(body);bx.appendChild(bd);
+  ov.appendChild(bx);document.body.appendChild(ov);
+  bx.querySelector('#mclose').onclick=function(){document.body.removeChild(ov);};
+  ov.onclick=function(e){if(e.target===ov)document.body.removeChild(ov);};
+  return ov;
+}
+function openLib(){
+  var wrap=document.createElement('div');
+  var cats=Object.keys(window.SHAPELIB.CATS);
+  var tabs=document.createElement('div');tabs.className='libtabs';
+  var grid=document.createElement('div');grid.className='libgrid';
+  function show(c){
+    grid.innerHTML='';
+    window.SHAPELIB.CATS[c].forEach(function(id){
+      var b=document.createElement('button');b.className='libbtn';
+      b.textContent=window.SHAPELIB.G[id][0];
+      b.onclick=function(){
+        pushUndo();
+        var side=Math.min(HOOP.w,HOOP.h)*0.34;
+        addObj({type:'shape',gen:id,x:HOOP.w/2,y:HOOP.h/2,w:Math.round(side),h:Math.round(side),rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45});
+        var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+      };
+      grid.appendChild(b);
+    });
+  }
+  cats.forEach(function(c,i){
+    var t=document.createElement('button');t.className='libtab'+(i===0?' active':'');t.textContent=c;
+    t.onclick=function(){[].slice.call(tabs.children).forEach(function(x){x.classList.remove('active');});t.classList.add('active');show(c);};
+    tabs.appendChild(t);
+  });
+  wrap.appendChild(tabs);wrap.appendChild(grid);show(cats[0]);
+  modal('مكتبة الأشكال ('+Object.keys(window.SHAPELIB.G).length+' شكل)',wrap);
+}
+function openName(){
+  var wrap=document.createElement('div');
+  wrap.innerHTML='<label class="lbl">الاسم</label><input id="nd_name" class="inp" value="محمد" placeholder="اكتب الاسم">'
+   +'<label class="lbl">السنة (اختياري)</label><input id="nd_year" class="inp" value="2026" placeholder="مثال 2026">'
+   +'<label class="lbl">الإطار</label><select id="nd_frame" class="inp">'
+   +'<option value="laurel">غار (إكليل)</option><option value="stars">نجوم</option><option value="hearts">قلوب</option>'
+   +'<option value="roses">ورود</option><option value="geo">إطار هندسي</option><option value="none">بدون إطار</option></select>'
+   +'<label class="lbl">الخط</label><select id="nd_font" class="inp"><option value="default">افتراضي</option><option value="naskh">نسخ تقليدي</option><option value="kufi">كوفي</option><option value="cairo">القاهرة</option><option value="tajawal">تجوال</option></select>'
+   +'<button class="btn primary" id="nd_go" style="width:100%;margin-top:12px">اعمل التصميم</button>';
+  modal('تصميم باسم',wrap);
+  wrap.querySelector('#nd_go').onclick=function(){
+    var nm=wrap.querySelector('#nd_name').value.trim()||'محمد';
+    var yr=wrap.querySelector('#nd_year').value.trim();
+    var fr=wrap.querySelector('#nd_frame').value;
+    var fn=wrap.querySelector('#nd_font').value;
+    ensureFont(fn,function(){ buildNameDesign(nm,yr,fr,fn); var ov=document.querySelector('.ov'); if(ov)document.body.removeChild(ov); });
+  };
+}
+function buildNameDesign(nm,yr,fr,fn){
+  pushUndo();
+  var cx=HOOP.w/2, cy=HOOP.h/2;
+  var base=Math.min(HOOP.w,HOOP.h);
+  var frameW=base*0.9, frameH=base*0.9;
+  O=[];
+  var frameColor=PAL[3],textColor='#ffffff';
+  function add(g,x,y,w,h,col,stitch){
+    O.push({type:'shape',gen:g,x:x,y:y,w:Math.round(w),h:Math.round(h),rot:0,color:col||frameColor,stitch:stitch||'fill',density:0.4,angle:45});
+  }
+  if(fr==='laurel'){add('laurel',cx,cy,frameW,frameH,PAL[6],'fill');}
+  else if(fr==='geo'){add('frameDiamond',cx,cy,frameW,frameH,PAL[3],'running');}
+  else if(fr==='stars'){for(var i=0;i<8;i++){var a2=i/8*Math.PI*2;add('star5',cx+Math.cos(a2)*frameW*0.44,cy+Math.sin(a2)*frameH*0.44,base*0.1,base*0.1,PAL[3]);}}
+  else if(fr==='hearts'){for(var j=0;j<8;j++){var a3=j/8*Math.PI*2;add('heart',cx+Math.cos(a3)*frameW*0.44,cy+Math.sin(a3)*frameH*0.44,base*0.1,base*0.1,PAL[0]);}}
+  else if(fr==='roses'){for(var k=0;k<10;k++){var a4=k/10*Math.PI*2;add('rose',cx+Math.cos(a4)*frameW*0.45,cy+Math.sin(a4)*frameH*0.45,base*0.11,base*0.11,PAL[6]);}}
+  var nameW=base*(fr==='none'?0.82:0.62), nameH=base*0.3;
+  O.push({type:'text',text:nm,x:cx,y:cy-(yr?base*0.05:0),w:Math.round(nameW),h:Math.round(nameH),rot:0,color:textColor,stitch:'fill',density:0.3,angle:45,font:fn});
+  if(yr){
+    O.push({type:'text',text:yr,x:cx,y:cy+base*0.22,w:Math.round(nameW*0.5),h:Math.round(base*0.16),rot:0,color:textColor,stitch:'fill',density:0.3,angle:45,font:fn});
+  }
+  sel=O.length-1;
+  fitView();refresh();
+}
 /* ---------- قوالب ---------- */
 function fitText(txt,shape,ratio,dyRatio){
   var r=ratio||0.78;
@@ -349,6 +430,10 @@ function renderTpl(){
     b.onclick=function(){pushUndo();O=p[1]();sel=O.length-1;refresh();fitView();};
     t.appendChild(b);
   });
+  var bl=document.createElement('button');bl.className='tpl';bl.textContent='📚 مكتبة الأشكال';
+  bl.onclick=openLib;t.appendChild(bl);
+  var bn=document.createElement('button');bn.className='tpl';bn.textContent='✍️ تصميم باسم';
+  bn.onclick=openName;t.appendChild(bn);
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
   b2.onclick=function(){pushUndo();O=[];sel=-1;refresh();};
   t.appendChild(b2);

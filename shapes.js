@@ -1,0 +1,87 @@
+/* مكتبة أشكال طرّز — مسارات حقيقية في مربع 0..1 */
+(function(){
+function poly(n,f){var a=[];for(var i=0;i<n;i++){var t=i/n*Math.PI*2;a.push(f(t,i));}return a;}
+function circle(cx,cy,r,n){return poly(n||48,function(t){return [cx+r*Math.cos(t),cy+r*Math.sin(t)];});}
+function ellipse(cx,cy,rx,ry,n){return poly(n||48,function(t){return [cx+rx*Math.cos(t),cy+ry*Math.sin(t)];});}
+function star(cx,cy,r1,r2,k){var a=[];for(var i=0;i<k*2;i++){var t=-Math.PI/2+i*Math.PI/k,r=i%2?r2:r1;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return a;}
+function sparkle(cx,cy,r){var a=[];for(var i=0;i<8;i++){var t=-Math.PI/2+i*Math.PI/4,r2=i%2?r*0.16:r;a.push([cx+r2*Math.cos(t),cy+r2*Math.sin(t)]);}return a;}
+function heart(cx,cy,s){var a=[];for(var i=0;i<72;i++){var t=i/72*Math.PI*2;
+  a.push([cx+s*0.9*Math.pow(Math.sin(t),3), cy-s*(0.34*Math.cos(t)-0.13*Math.cos(2*t)-0.05*Math.cos(3*t)-0.02*Math.cos(4*t))]);}return a;}
+function flower(cx,cy,petals,r1,r2){var a=[];var n=petals*12;
+  for(var i=0;i<n;i++){var t=i/n*Math.PI*2;var rr=r2+(r1-r2)*Math.pow(Math.abs(Math.cos(petals*t/2)),0.7);a.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)]);}
+  return a;}
+function leaf(){var a=[],i;for(i=0;i<=24;i++){var t=i/24*Math.PI;a.push([0.5+0.45*Math.sin(t),0.5-0.45*Math.cos(t)]);}
+  for(i=24;i>=0;i--){var t2=i/24*Math.PI;a.push([0.5-0.45*Math.sin(t2),0.5-0.45*Math.cos(t2)]);}return a;}
+function crescent(){return [circle(0.5,0.5,0.46,64),circle(0.66,0.4,0.38,64)];}
+function cloud(){var a=[],cs=[[0.3,0.58,0.2],[0.5,0.46,0.24],[0.7,0.58,0.19]];
+  var pts=[];cs.forEach(function(c){for(var i=0;i<32;i++){var t=Math.PI+i/32*Math.PI;pts.push([c[0]+c[2]*Math.cos(t),c[1]+c[2]*Math.sin(t)]);}});
+  var base=[[0.72,0.7],[0.3,0.7]];return [pts.concat(base)];}
+function fish(){return [ellipse(0.52,0.5,0.3,0.2,48),[[0.22,0.5],[0.05,0.32],[0.07,0.68]]];}
+function bear(){return [circle(0.5,0.55,0.3,56),circle(0.28,0.28,0.14,40),circle(0.72,0.28,0.14,40)];}
+function cat(){return [circle(0.5,0.56,0.29,56),[[0.26,0.36],[0.2,0.1],[0.44,0.26]],[[0.74,0.36],[0.8,0.1],[0.56,0.26]]];}
+function penguin(){return [ellipse(0.5,0.56,0.26,0.34,56),circle(0.5,0.24,0.18,48)];}
+function butterfly(){return [ellipse(0.32,0.36,0.22,0.17,40),ellipse(0.68,0.36,0.22,0.17,40),ellipse(0.34,0.68,0.16,0.13,36),ellipse(0.66,0.68,0.16,0.13,36),ellipse(0.5,0.52,0.05,0.26,24)];}
+function moonface(){return [crescent()[0],crescent()[1]];}
+function sun(){var a=[circle(0.5,0.5,0.22,48)];for(var i=0;i<12;i++){var t=i/12*Math.PI*2,a1=t-0.09,a2=t+0.09;
+  a.push([[0.5+0.28*Math.cos(a1),0.5+0.28*Math.sin(a1)],[0.5+0.48*Math.cos(t),0.5+0.48*Math.sin(t)],[0.5+0.28*Math.cos(a2),0.5+0.28*Math.sin(a2)]]);}
+  return a;}
+function tree(){return [[[0.5,0.04],[0.82,0.5],[0.66,0.5],[0.9,0.78],[0.1,0.78],[0.34,0.5],[0.18,0.5]],[[0.44,0.78],[0.56,0.78],[0.56,0.96],[0.44,0.96]]];}
+function balloon(){return [ellipse(0.5,0.36,0.24,0.3,48),[[0.5,0.66],[0.46,0.74],[0.54,0.74]]];}
+function cupcake(){return [[[0.22,0.5],[0.78,0.5],[0.68,0.94],[0.32,0.94]],[[0.22,0.5],[0.3,0.28],[0.42,0.36],[0.5,0.2],[0.58,0.36],[0.7,0.28],[0.78,0.5]]];}
+function arrow(){return [[[0.05,0.42],[0.62,0.42],[0.62,0.24],[0.95,0.5],[0.62,0.76],[0.62,0.58],[0.05,0.58]]];}
+function crown(){return [[[0.1,0.78],[0.1,0.3],[0.3,0.52],[0.5,0.22],[0.7,0.52],[0.9,0.3],[0.9,0.78]]];}
+function diamond(){return [[[0.5,0.04],[0.96,0.5],[0.5,0.96],[0.04,0.5]]];}
+function frameDiamond(){return [[[0.5,0.02],[0.98,0.5],[0.5,0.98],[0.02,0.5]],[[0.5,0.1],[0.9,0.5],[0.5,0.9],[0.1,0.5]]];}
+function frameScallop(){var a=[],b=[],i;for(i=0;i<96;i++){var t=i/96*Math.PI*2;var r=0.48+0.03*Math.cos(12*t);a.push([0.5+r*Math.cos(t),0.5+r*Math.sin(t)]);}
+  for(i=0;i<96;i++){var t2=i/96*Math.PI*2;var r2=0.40+0.03*Math.cos(12*t2);b.push([0.5+r2*Math.cos(t2),0.5+r2*Math.sin(t2)]);}return [a,b];}
+function hexagon(){return [poly(6,function(t){return [0.5+0.46*Math.cos(t-Math.PI/2),0.5+0.46*Math.sin(t-Math.PI/2)];})];}
+function note(){return [ellipse(0.32,0.78,0.16,0.12,36),[[0.44,0.78],[0.44,0.14],[0.72,0.24],[0.72,0.34],[0.52,0.27],[0.52,0.78]]];}
+function bow(){return [[[0.5,0.5],[0.06,0.24],[0.1,0.76]],[[0.5,0.5],[0.94,0.24],[0.9,0.76]],ellipse(0.5,0.5,0.07,0.08,24)];}
+function drop(){var a=[],i;for(i=0;i<=40;i++){var t=-Math.PI/2+i/40*Math.PI*2;var r=0.44*(1-Math.sin(t)*0.25);
+  a.push([0.5+r*Math.sin(t)*0.85,0.52-r*Math.cos(t)*1.05]);}return [a];}
+
+function laurel(){var a=[],b=[],i;
+ for(i=0;i<9;i++){var t=-Math.PI*0.5+ (i/8)*Math.PI*0.95;
+  var cx=0.5-0.34*Math.cos(t)*0.0; }
+ var L=[],R=[];
+ for(i=0;i<9;i++){var u=i/8;var ang=Math.PI*(0.55+0.85*u);
+  var px=0.5-0.30*Math.cos(ang-Math.PI/2), py=0.55-0.34*Math.sin(ang-Math.PI/2);
+  var lr=0.075*(1-0.4*u);
+  L.push(ellipse(px-0.06,py,lr*0.7,lr*1.5,20));
+  R.push(ellipse(1-(px-0.06),py,lr*0.7,lr*1.5,20));}
+ return L.concat(R);}
+function car(){return [[[0.08,0.62],[0.2,0.62],[0.28,0.42],[0.66,0.42],[0.76,0.62],[0.92,0.62],[0.92,0.78],[0.08,0.78]],
+ circle(0.28,0.8,0.09,24),circle(0.7,0.8,0.09,24)];}
+function plane(){return [[[0.06,0.56],[0.44,0.44],[0.58,0.1],[0.68,0.12],[0.64,0.44],[0.9,0.46],[0.96,0.56],[0.62,0.6],[0.56,0.88],[0.46,0.88],[0.46,0.62],[0.12,0.66]]];}
+function balloonBunch(){return [ellipse(0.5,0.3,0.2,0.24,40),ellipse(0.26,0.42,0.15,0.18,36),ellipse(0.74,0.42,0.15,0.18,36),
+ [[0.5,0.54],[0.48,0.72],[0.52,0.72]],[[0.26,0.6],[0.3,0.76],[0.34,0.75]],[[0.74,0.6],[0.7,0.76],[0.66,0.75]]];}
+function rose(){return [flower(0.5,0.5,5,0.46,0.26),flower(0.5,0.5,5,0.3,0.12),circle(0.5,0.5,0.07,20)];}
+
+var G={
+ bear:['دبدوب',bear], car:['عربية',car], plane:['طيارة',plane], balloonBunch:['بالونات',balloonBunch], rose:['وردة صغيرة',rose], laurel:['غار (إكليل)',laurel], cat:['قطة',cat], penguin:['بطريق',penguin], fish:['سمكة',fish], butterfly:['فراشة',butterfly],
+ flower5:['وردة ٥ ورقات',function(){return [flower(0.5,0.5,5,0.46,0.22),circle(0.5,0.5,0.1,32)];}],
+ flower8:['وردة ٨ ورقات',function(){return [flower(0.5,0.5,8,0.47,0.3),circle(0.5,0.5,0.12,32)];}],
+ flower6:['وردة ٦ ورقات',function(){return [flower(0.5,0.5,6,0.45,0.24),circle(0.5,0.5,0.1,32)];}],
+ leaf:['ورقة',leaf], tree:['شجرة',tree],
+ heart:['قلب',function(){return [heart(0.5,0.46,0.5)];}],
+ heartDouble:['قلبين',function(){return [heart(0.36,0.4,0.34),heart(0.66,0.58,0.3)];}],
+ star5:['نجمة',function(){return [star(0.5,0.5,0.48,0.2,5)];}],
+ star6:['نجمة ٦',function(){return [star(0.5,0.5,0.48,0.24,6)];}],
+ sparkle:['لمعة',function(){return [sparkle(0.5,0.5,0.48)];}],
+ moon:['هلال',crescent], sun:['شمس',sun], cloud:['سحابة',cloud],
+ drop:['قطرة',drop], bow:['فيونكة',bow], balloon:['بالونة',balloon], cupcake:['كب كيك',cupcake],
+ diamond:['معيّن',diamond], hexagon:['سداسي',hexagon], arrow:['سهم',arrow], crown:['تاج',crown], note:['نوتة',note],
+ frameDiamond:['إطار معيّن',frameDiamond], frameScallop:['إطار مزخرف',frameScallop],
+ frameCircle:['إطار دائري',function(){return [circle(0.5,0.5,0.48,72),circle(0.5,0.5,0.4,72)];}],
+ frameOval:['إطار بيضاوي',function(){return [ellipse(0.5,0.5,0.48,0.36,72),ellipse(0.5,0.5,0.4,0.28,72)];}]
+};
+var CATS={
+ 'حيوانات':['bear','cat','penguin','fish','butterfly'],
+ 'مواصلات':['car','plane','balloonBunch'],
+ 'ورود وطبيعة':['rose','flower5','flower6','flower8','leaf','tree','drop','laurel'],
+ 'قلوب ونجوم':['heart','heartDouble','star5','star6','sparkle','moon','sun','cloud'],
+ 'إطارات':['frameDiamond','frameScallop','frameCircle','frameOval','diamond','hexagon'],
+ 'متنوع':['bow','balloon','cupcake','arrow','crown','note']
+};
+window.SHAPELIB={G:G,CATS:CATS};
+})();
