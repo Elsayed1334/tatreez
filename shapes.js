@@ -44,12 +44,14 @@ function laurel(){var a=[],b=[],i;
  for(i=0;i<9;i++){var t=-Math.PI*0.5+ (i/8)*Math.PI*0.95;
   var cx=0.5-0.34*Math.cos(t)*0.0; }
  var L=[],R=[];
- for(i=0;i<10;i++){var u=i/9;
-  var ang=Math.PI*(0.62+0.78*u);
-  var px=0.5-0.40*Math.cos(ang-Math.PI/2), py=0.54-0.40*Math.sin(ang-Math.PI/2);
-  var lr=0.042*(1-0.35*u);
-  L.push(ellipse(px-0.028,py,lr*0.75,lr*1.7,18));
-  R.push(ellipse(1-(px-0.028),py,lr*0.75,lr*1.7,18));}
+ var N=11;
+ for(i=0;i<N;i++){var u=i/(N-1);
+  var ang=(0.06+0.88*u)*Math.PI*2;
+  var px=0.5+0.42*Math.cos(ang), py=0.5+0.42*Math.sin(ang);
+  var lr=0.040*(1-0.30*Math.abs(u-0.5)*2);
+  var tx=-Math.sin(ang),ty=Math.cos(ang);
+  L.push(ellipse(px,py,lr*1.5,lr*0.62,16));
+  R.push(ellipse(1-px,py,lr*1.5,lr*0.62,16));}
  return L.concat(R);}
 function car(){return [[[0.08,0.62],[0.2,0.62],[0.28,0.42],[0.66,0.42],[0.76,0.62],[0.92,0.62],[0.92,0.78],[0.08,0.78]],
  circle(0.28,0.8,0.09,24),circle(0.7,0.8,0.09,24)];}
