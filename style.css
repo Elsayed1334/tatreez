@@ -125,3 +125,5 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .stage{padding:5px;gap:5px}
   .statusbar{padding:4px 8px;font-size:10px;gap:8px}
 }
+
+@media (max-width:620px){.topbar .btn,.topbar .ico,.expmenu .btn{white-space:nowrap}}
