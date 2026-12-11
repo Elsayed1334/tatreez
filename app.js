@@ -1,6 +1,6 @@
 (function(){
 var PAL=['#e53935','#1e88e5','#43a047','#ffb300','#8e24aa','#00acc1','#f06292','#6d4c41','#000000','#ffffff'];
-var O=[],sel=-1,undoStack=[],redoStack=[],view={z:1,ox:0,oy:0},tool='select',drag=null;
+var O=[],sel=-1,undoStack=[],redoStack=[],view={z:1,ox:0,oy:0},tool='select',drag=null,delBtn=null;
 var HOOP={w:300,h:300},UNIT='mm';
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function el(i){return document.getElementById(i)}
@@ -93,6 +93,12 @@ function draw(){
   for(var g=0;g<=HOOP.w;g+=10){var a=toScreen(g,0),b=toScreen(g,HOOP.h);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
   for(var g2=0;g2<=HOOP.h;g2+=10){var c=toScreen(0,g2),d=toScreen(HOOP.w,g2);ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke();}
   ctx.strokeStyle='#8fa6c8';ctx.lineWidth=2;ctx.strokeRect(view.ox,view.oy,HOOP.w*view.z,HOOP.h*view.z);
+  O.forEach(function(o){
+    if(o.type!=='text')return;
+    var ps=objPolys(o);ctx.beginPath();
+    ps.forEach(function(p){p.forEach(function(q,i2){var s2=toScreen(q[0],q[1]);i2?ctx.lineTo(s2[0],s2[1]):ctx.moveTo(s2[0],s2[1]);});ctx.closePath();});
+    ctx.fillStyle=(o.color==='#ffffff'?'#f4f6f9':o.color);ctx.fill('evenodd');
+  });
   var blocks=buildBlocks(),total=0;
   blocks.forEach(function(bl){
     var isW=bl.color==='#ffffff';
@@ -105,19 +111,27 @@ function draw(){
       ctx.stroke();
     }
     if(isW){
-      ctx.strokeStyle='#5a6472';ctx.lineWidth=Math.max(1.7,view.z*0.34);strokePath();
-      ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1.1,view.z*0.2);strokePath();
+      ctx.strokeStyle='#c7d0de';ctx.lineWidth=Math.max(0.8,view.z*0.16);strokePath();
     }else{
       ctx.strokeStyle=bl.color;ctx.lineWidth=Math.max(1.0,view.z*0.2);strokePath();
     }
     total+=bl.stitches.length;
   });
+  delBtn=null;
   if(sel>=0&&O[sel]){
     var o=O[sel],cs=[[-o.w/2,-o.h/2],[o.w/2,-o.h/2],[o.w/2,o.h/2],[-o.w/2,o.h/2]];
     var rad=(o.rot||0)*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
     ctx.strokeStyle='#2f6fed';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();
     cs.forEach(function(c,i){var X=o.x+c[0]*ca-c[1]*sa,Y=o.y+c[0]*sa+c[1]*ca,p=toScreen(X,Y);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
     ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+    var Xh=o.x+o.w/2*ca-(-o.h/2)*sa, Yh=o.y+o.w/2*sa+(-o.h/2)*ca, ph=toScreen(Xh,Yh);
+    var rr=Math.max(15,view.z*3.2);
+    ctx.beginPath();ctx.arc(ph[0],ph[1],rr,0,Math.PI*2);ctx.fillStyle='#e53935';ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();
+    ctx.moveTo(ph[0]-rr*0.36,ph[1]-rr*0.36);ctx.lineTo(ph[0]+rr*0.36,ph[1]+rr*0.36);
+    ctx.moveTo(ph[0]+rr*0.36,ph[1]-rr*0.36);ctx.lineTo(ph[0]-rr*0.36,ph[1]+rr*0.36);ctx.stroke();
+    delBtn={x:ph[0],y:ph[1],r:rr*1.45};
   }
   O.forEach(function(o,i){
     var sp=objStart(o),p=toScreen(sp[0],sp[1]);
@@ -217,6 +231,10 @@ function hit(wx,wy){
 }
 function pos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
 cv.addEventListener('pointerdown',function(e){
+  var pp=pos(e);
+  if(delBtn&&sel>=0&&Math.sqrt(Math.pow(pp[0]-delBtn.x,2)+Math.pow(pp[1]-delBtn.y,2))<delBtn.r){
+    pushUndo();O.splice(sel,1);sel=O.length?0:-1;delBtn=null;refresh();return;
+  }
   var p=pos(e),w=toWorld(p[0],p[1]),i=hit(w[0],w[1]);
   if(tool==='start'&&sel>=0){pushUndo();O[sel].start=[Math.round(w[0]*10)/10,Math.round(w[1]*10)/10];tool='select';document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});document.querySelector('.tool[data-tool=select]').classList.add('active');el('warn').textContent='';refresh();return;}
   if(i>=0){sel=i;pushUndo();drag={dx:w[0]-O[i].x,dy:w[1]-O[i].y};refresh();}
@@ -286,7 +304,7 @@ function renderTpl(){
   var t=el('tplbar');t.innerHTML='';
   TPL.forEach(function(p){
     var b=document.createElement('button');b.className='tpl';b.textContent=p[0];
-    b.onclick=function(){pushUndo();O=p[1]();sel=O.length-1;refresh();};
+    b.onclick=function(){pushUndo();O=p[1]();sel=O.length-1;refresh();fitView();};
     t.appendChild(b);
   });
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
@@ -329,7 +347,7 @@ el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement(
 /* ---------- بدء ---------- */
 fitView();renderPalette();renderTpl();
 if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}
-sel=0;refresh();
+sel=0;refresh();fitView();
 window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClientRect();cv.width=Math.max(320,r.width);cv.height=Math.max(240,r.height);fitView();draw();});
 setTimeout(function(){window.dispatchEvent(new Event('resize'));},50);
 })();

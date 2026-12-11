@@ -58,3 +58,5 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .inp.sm{width:auto;padding:5px 8px;font-size:12px}
 .dsz b{color:var(--gold)}
 .mk{font-weight:800}
+#del{color:#ff6b6b}
+@media(max-width:760px){#del{display:inline-flex!important;background:#3a1620}}
