@@ -270,6 +270,88 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount){
   return [{color:0,stitches:all}];
 }
 /* ---- تصدير DST ---- */
+/* ---- استيراد صورة: عتبة + تتبع حدود (Moore) + تبسيط المسار ---- */
+function imgThreshold(data,w,h,thr){
+  var bin=new Uint8Array(w*h),i,j;
+  for(i=0;i<w*h;i++){
+    var o=i*4,r=data[o],g=data[o+1],b=data[o+2],a=data[o+3];
+    var v=(a<40)?255:(0.299*r+0.587*g+0.114*b);
+    bin[i]=(v<thr)?1:0;
+  }
+  return bin;
+}
+function imgBBox(bin,w,h){
+  var b=[1e9,1e9,-1e9,-1e9],any=false;
+  for(var y=0;y<h;y++)for(var x=0;x<w;x++){if(bin[y*w+x]){any=true;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;}}
+  return any?b:[0,0,w-1,h-1];
+}
+function imgTraceContours(bin,w,h,maxLoops){
+  var seen=new Uint8Array(w*h),loops=[];
+  var NX=[1,1,0,-1,-1,-1,0,1],NY=[0,1,1,1,0,-1,-1,-1];
+  function at(x,y){return (x>=0&&y>=0&&x<w&&y<h)?bin[y*w+x]:0;}
+  function isStart(x,y){
+    if(!at(x,y))return false;
+    return !at(x-1,y)||!at(x,y-1)||!at(x+1,y)||!at(x,y+1);
+  }
+  for(var y0=0;y0<h&&loops.length<(maxLoops||60);y0++){
+    for(var x0=0;x0<w&&loops.length<(maxLoops||60);x0++){
+      if(!isStart(x0,y0)||seen[y0*w+x0])continue;
+      var pts=[],cx=x0,cy=y0,dir=7,guard=0,maxg=w*h*8;
+      var startX=x0,startY=y0,startDir=dir;
+      do{
+        pts.push([cx,cy]);
+        seen[cy*w+cx]=1;
+        var found=false;
+        for(var k=0;k<8;k++){
+          var d=(dir+6+k)%8;
+          var nx=cx+NX[d],ny=cy+NY[d];
+          if(at(nx,ny)){dir=d;cx=nx;cy=ny;found=true;break;}
+        }
+        if(!found)break;
+        guard++;
+        if(guard>maxg)break;
+      }while(!(cx===startX&&cy===startY&&guard>2));
+      if(pts.length>8)loops.push(pts);
+    }
+  }
+  return loops;
+}
+function imgSimplify(pts,eps){
+  if(pts.length<4)return pts.slice();
+  var keep=new Uint8Array(pts.length);
+  keep[0]=1;keep[pts.length-1]=1;
+  var stack=[[0,pts.length-1]];
+  while(stack.length){
+    var seg=stack.pop(),a=seg[0],b=seg[1];
+    var ax=pts[a][0],ay=pts[a][1],bx=pts[b][0],by=pts[b][1];
+    var dx=bx-ax,dy=by-ay,len=Math.sqrt(dx*dx+dy*dy)||1;
+    var best=-1,bd=0;
+    for(var i=a+1;i<b;i++){
+      var px=pts[i][0]-ax,py=pts[i][1]-ay;
+      var d=Math.abs(px*dy-py*dx)/len;
+      if(d>bd){bd=d;best=i;}
+    }
+    if(bd>eps&&best>0){keep[best]=1;stack.push([a,best]);stack.push([best,b]);}
+  }
+  var out=[];
+  for(var j=0;j<pts.length;j++)if(keep[j])out.push(pts[j]);
+  if(out.length<2)out=pts.slice(0,2);
+  return out;
+}
+function imageToPolys(data,w,h,opts){
+  opts=opts||{};
+  var thr=(opts.threshold==null)?128:opts.threshold;
+  var bin=imgThreshold(data,w,h,thr);
+  var bb=imgBBox(bin,w,h);
+  var loops=imgTraceContours(bin,w,h,opts.maxLoops||40);
+  var scale=(opts.targetMM||100)/Math.max(1,Math.max(bb[2]-bb[0],bb[3]-bb[1]));
+  var cx=(bb[0]+bb[2])/2, cy=(bb[1]+bb[3])/2;
+  var polys=loops.map(function(lp){
+    var sp=imgSimplify(lp,opts.eps||1.2);
+    return sp.map(function(p){return [(p[0]-cx)*scale,-(p[1]-cy)*scale];});
+  });
+  return {polys:polys,bin:bin,bbox:bb,loops:loops.length};
+}
 function dstEncode(dx,dy,flags){
   dy=-dy;
   var b0=0,b1=0,b2=0,bit=function(n){return 1<<n;};
@@ -377,7 +459,7 @@ function toEXP(blocks){
   });
   return new Uint8Array(bytes);
 }
-return {shapeText:shapeText,textPolys:textPolys,running:running,scanFill:scanFill,buildStitches:buildStitches,
+return {shapeText:shapeText,textPolys:textPolys,running:running,scanFill:scanFill,buildStitches:buildStitches,imgThreshold:imgThreshold,imgTraceContours:imgTraceContours,imgSimplify:imgSimplify,imageToPolys:imageToPolys,
         toDST:toDST,toEXP:toEXP,parsePath:parsePath,polyBounds:polyBounds};
 })();
 if(typeof module!=='undefined')module.exports=Emb;
