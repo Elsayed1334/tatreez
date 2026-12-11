@@ -21,10 +21,36 @@ function unitShape(name){
   else if(name==='frame'){P.push([[0,0],[1,0],[1,1],[0,1]]);P.push([[0.12,0.12],[0.88,0.12],[0.88,0.88],[0.12,0.88]]);}
   return P;
 }
+function textLines(txt){
+  var words=String(txt||'').trim().split(/\s+/).filter(function(w){return w;});
+  if(words.length<=1)return [words[0]||' '];
+  function bw(a){var b=[1e9,-1e9];Emb.textPolys(a,100,0.25).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[0]>b[1])b[1]=q[0];});});return b[1]-b[0];}
+  var full=words.join(' ');
+  if(bw(full)/58<=3.2)return [full];
+  var best=null;
+  for(var k=1;k<words.length;k++){
+    var A=words.slice(0,k).join(' '),B=words.slice(k).join(' ');
+    var m=Math.max(bw(A),bw(B));
+    if(!best||m<best.m)best={m:m,lines:[A,B]};
+  }
+  return best.lines;
+}
 /* ---------- هندسة العنصر ---------- */
 function objPolys(o){
   var polys;
-  if(o.type==='text'){polys=Emb.textPolys(o.text||' ',o.h,0.25);}
+  if(o.type==='text'){
+    var lines=textLines(o.text||' ');
+    var em=Math.max(6,o.h||40), lh=em*1.26;
+    polys=[];
+    lines.forEach(function(L,i){
+      var lp=Emb.textPolys(L,em,0.25);
+      var lb=[1e9,1e9,-1e9,-1e9];
+      lp.forEach(function(p){p.forEach(function(q){if(q[0]<lb[0])lb[0]=q[0];if(q[0]>lb[2])lb[2]=q[0];});});
+      var cw=(lb[0]+lb[2])/2;
+      var dy=(i-(lines.length-1)/2)*lh;
+      lp.forEach(function(p){polys.push(p.map(function(q){return [q[0]-cw,q[1]+dy];}));});
+    });
+  }
   else{polys=unitShape(o.shape).map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
   var b=[1e9,1e9,-1e9,-1e9];
   polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
@@ -240,7 +266,7 @@ var TPL=[
  ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0};
    return [fr,fitText('محمد',fr,0.74,0)];}],
  ['قلب واسم',function(){var h={type:'shape',shape:'heart',x:150,y:150,w:160,h:140,rot:0,color:PAL[0],stitch:'fill',density:0.5,angle:0};
-   var t=fitText('محمد',h,0.8,-0.03);t.density=0.3;t.angle=45;return [h,t];}],
+   var t=fitText('محمد',h,0.88,-0.02);t.density=0.3;t.angle=45;return [h,t];}],
  ['نجمة',function(){var s={type:'shape',shape:'star',x:150,y:150,w:170,h:170,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:30};
    return [s,fitText('محمد',s,0.5,0)];}],
  ['وردة',function(){var f={type:'shape',shape:'flower',x:150,y:150,w:180,h:180,rot:0,color:PAL[6],stitch:'satin',density:0.35,angle:0};
