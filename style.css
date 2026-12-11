@@ -1,0 +1,26 @@
+:root{--bg:#0f1a30;--card:#16233c;--gold:#ffcf5c;--line:#2a3a5c;--muted:#9fb0cc;--txt:#eaf1ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:Cairo,system-ui,sans-serif;padding-bottom:30px}
+.top{background:linear-gradient(180deg,#17233f,#101b31);padding:14px 16px;border-bottom:2px solid var(--gold);position:sticky;top:0;z-index:5}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:linear-gradient(135deg,#ffcf5c,#ff9f43)}
+.bn{font-weight:800;font-size:19px;color:var(--gold)}
+.bs{font-size:12px;color:var(--muted)}
+main{padding:14px;max-width:760px;margin:0 auto}
+.card{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:14px;margin-bottom:14px}
+.lbl{display:block;font-size:13px;color:var(--muted);margin:10px 0 6px;font-weight:700}
+.inp{width:100%;background:#0f1a30;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px;font-family:inherit;font-size:16px}
+.rng{width:100%;accent-color:var(--gold)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shapes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sh{background:#1b2947;border:1px solid var(--line);color:var(--muted);border-radius:12px;padding:7px 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.sh.active{background:linear-gradient(135deg,var(--gold),#ffa93b);color:#2a1b00;border-color:transparent}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+.stats b{color:var(--gold)}
+.warn{color:#ffb4a2;font-size:13px;font-weight:700;margin-top:8px;min-height:18px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{flex:1;min-width:120px;background:linear-gradient(135deg,var(--gold),#ffa93b);color:#2a1b00;border:0;border-radius:12px;padding:12px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.btn.ghost{background:#1b2947;color:var(--gold);border:1px solid var(--line)}
+.prev{background:#fff;border:2px solid var(--gold);border-radius:16px;overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+.note{color:var(--muted);font-size:12px;text-align:center;margin-top:12px;line-height:1.7}

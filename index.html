@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طرّز — تصميم تطريز وتصدير DST</title>
+<meta name="description" content="طرّز: صمّم تطريز بالعربي أو الإنجليزي، عاين الغرز، وصدّر ملف DST (Tajima) لماكينات التطريز.">
+<meta name="theme-color" content="#1b2b4b">
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-1QWMDDZC1F"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-1QWMDDZC1F");</script>
+</head>
+<body>
+<header class="top"><div class="brand"><div class="logo">🧵</div><div><div class="bn">طرّز</div><div class="bs">تصميم تطريز وتصدير DST</div></div></div></header>
+<main>
+  <div class="card">
+    <label class="lbl">النص (عربي أو إنجليزي)</label>
+    <input id="txt" class="inp" value="محمد" maxlength="40">
+    <div class="shapes" id="shapes"></div>
+    <div class="row2">
+      <div><label class="lbl">العرض (مم)</label><input id="wmm" class="inp" type="number" value="80" min="10" max="300"></div>
+      <div><label class="lbl">الارتفاع (مم)</label><input id="hmm" class="inp" type="number" value="40" min="10" max="300"></div>
+    </div>
+    <div class="row2">
+      <div><label class="lbl">نوع الغرزة</label><select id="mode" class="inp"><option value="fill">تعبئة (fill)</option><option value="satin">ساتان (satin)</option><option value="running">عادية (running)</option></select></div>
+      <div><label class="lbl">عدد الألوان</label><select id="cols" class="inp"><option value="1">لون واحد</option><option value="2">لونان</option><option value="3">٣ ألوان</option></select></div>
+    </div>
+    <label class="lbl">الكثافة <span id="dv">0.45</span> مم</label>
+    <input id="dens" type="range" min="25" max="100" value="45" step="5" class="rng">
+    <label class="lbl">زاوية الغرز <span id="av">45</span>°</label>
+    <input id="ang" type="range" min="0" max="180" value="45" step="5" class="rng">
+    <label class="lbl">طول الغرزة <span id="sv">3</span> مم</label>
+    <input id="slen" type="range" min="2" max="6" value="3" step="1" class="rng">
+    <div class="stats"><span>غرز: <b id="stN">0</b></span><span>ألوان: <b id="stC">1</b></span><span>وقت: <b id="stT">0</b> د</span><span>مقاس: <b id="stS">0</b> مم</span></div>
+    <div id="warn" class="warn"></div>
+    <div class="acts">
+      <button class="btn" id="dst">⬇ تصدير DST</button>
+      <button class="btn ghost" id="exp">تصدير EXP</button>
+      <button class="btn ghost" id="png">صورة PNG</button>
+    </div>
+  </div>
+  <div class="prev"><canvas id="cv" width="900" height="700"></canvas></div>
+  <div class="note">المقاس الأقصى ٣٠٠×٣٠٠ مم. لو الملف مشتغلش على الماكينة ابعتلي اسم الماكينة والملف.</div>
+</main>
+<script src="font.js?v=1"></script>
+<script src="core.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body></html>
