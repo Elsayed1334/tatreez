@@ -248,11 +248,11 @@ function freeSpot(w,h){
 }
 function newText(t){
   var sp=freeSpot(100,36);
-  addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:topStitch(),density:0.45,angle:45});
+  addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:45});
 }
 function newShape(s){
   var sq=freeSpot(80,80);
-  addObj({type:'shape',shape:s,x:sq[0],y:sq[1],w:80,h:80,rot:0,color:PAL[0],stitch:topStitch(),density:0.45,angle:45});
+  addObj({type:'shape',shape:s,x:sq[0],y:sq[1],w:80,h:80,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:45});
 }
 /* ---------- أدوات ---------- */
 document.querySelectorAll('.tool[data-tool]').forEach(function(b){
