@@ -1,6 +1,27 @@
 (function(){
 var PAL=['#e53935','#1e88e5','#43a047','#ffb300','#8e24aa','#00acc1','#f06292','#6d4c41','#000000','#ffffff'];
 var O=[],sel=-1,undoStack=[],redoStack=[],view={z:1,ox:0,oy:0},tool='select',drag=null,delBtn=null;
+/* ---------- ترتيب أنواع الغرز حسب الاستخدام ---------- */
+var STITCH_DEF=['satin','fill','running'];
+var STITCH_LBL={satin:'ساتان',fill:'تعبئة',running:'عادية'};
+function stitchCounts(){try{return JSON.parse(localStorage.getItem('tz_stitch_use')||'{}')||{};}catch(e){return {};}}
+function stitchOrder(){
+  var c=stitchCounts();
+  return STITCH_DEF.slice().sort(function(a,b){var d=(c[b]||0)-(c[a]||0);return d!==0?d:STITCH_DEF.indexOf(a)-STITCH_DEF.indexOf(b);});
+}
+function topStitch(){var o=stitchOrder();return (o&&o[0])||'fill';}
+function reorderStitch(){
+  var s=el('p_stitch');if(!s)return;
+  var cur=s.value,o=stitchOrder(),h='';
+  for(var i=0;i<o.length;i++){h+='<option value="'+o[i]+'">'+STITCH_LBL[o[i]]+'</option>';}
+  s.innerHTML=h;if(cur)s.value=cur;
+}
+function learnStitch(v){
+  var c=stitchCounts();c[v]=(c[v]||0)+1;
+  try{localStorage.setItem('tz_stitch_use',JSON.stringify(c));}catch(e){}
+  reorderStitch();
+}
+
 var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJWAAL'};
 FONTVARS.tajawal='FONT_TAJAWAL';
 function ensureFont(name,cb){
@@ -101,6 +122,7 @@ function fitView(){
 }
 function draw(){
   var W=cv.width,H=cv.height;
+  var zl=document.getElementById('zoomlvl');if(zl)zl.textContent=Math.round(view.z*100)+'%';
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   // grid 10mm
@@ -221,10 +243,10 @@ el('redo').onclick=function(){if(!redoStack.length)return;undoStack.push(snap())
 /* ---------- إضافة عناصر ---------- */
 function addObj(o){pushUndo();O.push(o);sel=O.length-1;refresh();}
 function newText(t){
-  addObj({type:'text',text:t||'اسمك',x:150,y:150,w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:45});
+  addObj({type:'text',text:t||'اسمك',x:150,y:150,w:100,h:36,rot:0,color:PAL[1],stitch:topStitch(),density:0.45,angle:45});
 }
 function newShape(s){
-  addObj({type:'shape',shape:s,x:150,y:150,w:80,h:80,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:45});
+  addObj({type:'shape',shape:s,x:150,y:150,w:80,h:80,rot:0,color:PAL[0],stitch:topStitch(),density:0.45,angle:45});
 }
 /* ---------- أدوات ---------- */
 document.querySelectorAll('.tool[data-tool]').forEach(function(b){
@@ -233,7 +255,14 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     b.classList.add('active');tool=b.dataset.tool;
     if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');}
     if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');}
-    if(tool==='start'){ if(sel<0){alert('اختار عنصر الأول');tool='select';} else {el('warn').textContent='دوس على الكانفس تحدد نقطة البداية';} }
+    if(tool==='start'){
+      if(sel<0){
+        tool='select';
+        document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
+        document.querySelector('.tool[data-tool=select]').classList.add('active');
+        el('warn').textContent='اختار عنصر من القايمة الأول، بعدين دوس ◉';
+      } else { el('warn').textContent='دوس على الكانفس تحدد نقطة البداية'; }
+    }
   };
 });
 el('zin').onclick=function(){view.z=clamp(view.z*1.25,0.2,12);draw();};
@@ -303,6 +332,8 @@ bind('p_y',function(o,v){o.y=clamp(tom(v),0,HOOP.h);});
 bind('p_rot',function(o,v){o.rot=num(v,0);});
 bind('p_color',function(o,v){o.color=v;});
 bind('p_stitch',function(o,v){o.stitch=v;});
+el('p_stitch').addEventListener('change',function(){learnStitch(el('p_stitch').value);});
+reorderStitch();
 bind('p_dens',function(o,v){o.density=num(v,45)/100;});
 bind('p_ang',function(o,v){o.angle=num(v,45);});
 /* ---------- لوحة الألوان ---------- */
