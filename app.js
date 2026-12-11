@@ -386,29 +386,39 @@ function buildNameDesign(nm,yr,fr,fn){
   pushUndo();
   var cx=HOOP.w/2, cy=HOOP.h/2;
   var base=Math.min(HOOP.w,HOOP.h);
-  var frameW=base*0.9, frameH=base*0.9;
   O=[];
-  var frameColor=PAL[3],textColor='#ffffff';
-  function add(g,x,y,w,h,col,stitch){
-    O.push({type:'shape',gen:g,x:x,y:y,w:Math.round(w),h:Math.round(h),rot:0,color:col||frameColor,stitch:stitch||'fill',density:0.4,angle:45});
+  var nameObj={type:'text',text:nm,x:cx,y:cy-(yr?base*0.06:0),w:Math.round(base*0.6),h:Math.round(base*0.26),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};
+  O.push(nameObj);
+  var yrObj=null;
+  if(yr){yrObj={type:'text',text:yr,x:cx,y:cy+base*0.2,w:Math.round(base*0.3),h:Math.round(base*0.15),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};O.push(yrObj);}
+  var b=[1e9,1e9,-1e9,-1e9];
+  O.forEach(function(o){objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});});
+  var nbw=b[2]-b[0], nbh=b[3]-b[1], ncx=(b[0]+b[2])/2, ncy=(b[1]+b[3])/2;
+  var deco=Math.max(6,Math.min(nbw,nbh)*0.34);
+  var frameColor=PAL[2];
+  var frW=nbw+deco*2.1, frH=nbh+deco*2.1;
+  var frames=[];
+  if(fr==='laurel'){frames.push({gen:'laurel',x:ncx,y:ncy,w:Math.round(frW),h:Math.round(frH),color:frameColor,stitch:'fill'});}
+  else if(fr==='geo'){frames.push({gen:'frameDiamond',x:ncx,y:ncy,w:Math.round(frW),h:Math.round(frH),color:PAL[3],stitch:'running'});}
+  else if(fr==='stars'||fr==='hearts'||fr==='roses'){
+    var gid=fr==='stars'?'star5':(fr==='hearts'?'heart':'rose');
+    var col=fr==='hearts'?PAL[0]:(fr==='roses'?PAL[6]:PAL[3]);
+    var n=fr==='roses'?10:8;
+    for(var i=0;i<n;i++){
+      var a2=i/n*Math.PI*2-Math.PI/2;
+      frames.push({gen:gid,x:ncx+Math.cos(a2)*(frW/2-deco*0.6),y:ncy+Math.sin(a2)*(frH/2-deco*0.6),w:Math.round(deco),h:Math.round(deco),color:col,stitch:'fill'});
+    }
   }
-  if(fr==='laurel'){add('laurel',cx,cy,frameW,frameH,PAL[2],'fill');}
-  else if(fr==='geo'){add('frameDiamond',cx,cy,frameW,frameH,PAL[3],'running');}
-  else if(fr==='stars'){for(var i=0;i<8;i++){var a2=i/8*Math.PI*2;add('star5',cx+Math.cos(a2)*frameW*0.44,cy+Math.sin(a2)*frameH*0.44,base*0.1,base*0.1,PAL[3]);}}
-  else if(fr==='hearts'){for(var j=0;j<8;j++){var a3=j/8*Math.PI*2;add('heart',cx+Math.cos(a3)*frameW*0.44,cy+Math.sin(a3)*frameH*0.44,base*0.1,base*0.1,PAL[0]);}}
-  else if(fr==='roses'){for(var k=0;k<10;k++){var a4=k/10*Math.PI*2;add('rose',cx+Math.cos(a4)*frameW*0.45,cy+Math.sin(a4)*frameH*0.45,base*0.11,base*0.11,PAL[6]);}}
-  var nameW=base*(fr==='none'?0.82:0.52), nameH=base*0.26;
-  O.push({type:'text',text:nm,x:cx,y:cy-(yr?base*0.05:0),w:Math.round(nameW),h:Math.round(nameH),rot:0,color:textColor,stitch:'fill',density:0.3,angle:45,font:fn});
-  if(yr){
-    O.push({type:'text',text:yr,x:cx,y:cy+base*0.22,w:Math.round(nameW*0.5),h:Math.round(base*0.16),rot:0,color:textColor,stitch:'fill',density:0.3,angle:45,font:fn});
-  }
+  frames.forEach(function(f){
+    f.type='shape';f.rot=0;f.density=0.4;f.angle=45;O.unshift(f);
+  });
   sel=O.length-1;
   fitView();refresh();
 }
 /* ---------- قوالب ---------- */
 function fitText(txt,shape,ratio,dyRatio){
   var r=ratio||0.78;
-  return {type:'text',text:txt,x:shape.x,y:shape.y+(shape.h*(dyRatio||0)),w:Math.round(shape.w*r),h:Math.round(shape.h*r),rot:0,color:'#ffffff',stitch:'fill',density:0.4,angle:45};
+  return {type:'text',text:txt,x:shape.x,y:shape.y+(shape.h*(dyRatio||0)),w:Math.round(shape.w*r),h:Math.round(shape.h*r),rot:0,color:'#000000',stitch:'fill',density:0.4,angle:45};
 }
 var TPL=[
  ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0};
@@ -430,6 +440,13 @@ function renderTpl(){
     b.onclick=function(){pushUndo();O=p[1]();sel=O.length-1;refresh();fitView();};
     t.appendChild(b);
   });
+  var bc=document.createElement('button');bc.className='tpl';bc.textContent='🎨 لوّن التصميم كله';
+  bc.onclick=function(){
+    if(!O.length)return;
+    var col=(sel>=0&&O[sel])?O[sel].color:(O[0].color||PAL[0]);
+    pushUndo();O.forEach(function(o){o.color=col;});refresh();
+  };
+  t.appendChild(bc);
   var bl=document.createElement('button');bl.className='tpl';bl.textContent='📚 مكتبة الأشكال';
   bl.onclick=openLib;t.appendChild(bl);
   var bn=document.createElement('button');bn.className='tpl';bn.textContent='✍️ تصميم باسم';

@@ -88,8 +88,20 @@ function shapeText(txt){
   return out;
 }
 /* ---- تحويل النص لمضلعات بالمليمتر ---- */
+function fixBidi(shaped){
+  var i=0;
+  while(i<shaped.length){
+    var isL=function(s){return !s.space&&!s.mark&&!s.skip&&(s.latin!==undefined||s.digit!==undefined||s.key===null);};
+    if(!isL(shaped[i])){i++;continue;}
+    var j=i;while(j<shaped.length&&isL(shaped[j]))j++;
+    var run=shaped.slice(i,j).reverse();
+    for(var k=0;k<run.length;k++)shaped[i+k]=run[k];
+    i=j;
+  }
+  return shaped;
+}
 function textPolys(txt,sizeMM,gapMM){
-  var shaped=shapeText(txt),scale=sizeMM/FONT.upem,polys=[],marks=[];
+  var shaped=fixBidi(shapeText(txt)),scale=sizeMM/FONT.upem,polys=[],marks=[];
   var total=0;
   shaped.forEach(function(s){
     if(s.space){total+=0.28*sizeMM;return;}
