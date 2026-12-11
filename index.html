@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b1424">
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1QWMDDZC1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-1QWMDDZC1F");</script>
 </head>
@@ -51,6 +51,11 @@
     <main class="stage">
       <div class="sizeline"><label>الإطار/الكانفس</label><select id="hoop" class="inp sm"><option value="100">١٠٠×١٠٠ مم</option><option value="130x180">١٣٠×١٨٠ مم</option><option value="180x300">١٨٠×٣٠٠ مم</option><option value="300" selected>٣٠٠×٣٠٠ مم</option></select><label>الوحدة</label><select id="unit" class="inp sm"><option value="mm" selected>مم</option><option value="cm">سم</option><option value="in">إنش</option></select><span class="dsz">مقاس التصميم: <b id="dsz">0×0</b></span></div>
       <div class="tplbar" id="tplbar"></div>
+      <div class="namebar">
+        <label>الاسم المطرَّز</label>
+        <input id="quick_name" class="inp" placeholder="اكتب الاسم هنا" autocomplete="off">
+        <select id="quick_font" class="inp sm"><option value="default">الخط: افتراضي</option><option value="naskh">نسخ تقليدي</option><option value="kufi">كوفي</option><option value="cairo">القاهرة</option><option value="tajawal">تجوال</option></select>
+      </div>
       <div class="canvaswrap"><canvas id="cv" width="1000" height="760"></canvas></div>
       <div class="statusbar">
         <span>غرز: <b id="stN">0</b></span><span>ألوان: <b id="stC">0</b></span>
@@ -83,5 +88,5 @@
 </div>
 <script src="font.js?v=1"></script>
 <script src="core.js?v=4"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body></html>
