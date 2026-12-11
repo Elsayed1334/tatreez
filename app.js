@@ -355,15 +355,33 @@ function renderTpl(){
 }
 /* ---------- حفظ/فتح ---------- */
 el('dockBtn').onclick=function(){document.querySelector('.dock').classList.toggle('open');};
-el('hoop').onchange=function(){
-  var v=this.value;
-  if(v==='100')HOOP={w:100,h:100};
-  else if(v==='130x180')HOOP={w:130,h:180};
-  else if(v==='180x300')HOOP={w:180,h:300};
-  else HOOP={w:300,h:300};
+function applyHoop(){
+  var v=el('hoop').value;
+  if(v==='custom'){
+    if(el('customsz'))el('customsz').hidden=false;
+    var u=(el('hunit')&&el('hunit').value)||'mm';
+    var f=u==='cm'?10:(u==='in'?25.4:1);
+    var w=parseFloat(el('hw').value||'300')*f, hh=parseFloat(el('hh').value||'300')*f;
+    if(!isFinite(w)||w<=0)w=300; if(!isFinite(hh)||hh<=0)hh=300;
+    HOOP={w:w,h:hh};
+    var msg='';
+    if(w>300||hh>300)msg='⚠️ الإطار أكبر من ٣٠٠×٣٠٠ مم — تأكد إن الماكينة بتستوعبه';
+    else if(w<10||hh<10)msg='⚠️ الإطار أصغر من ١٠ مم — ده صغير جدًا';
+    el('warn').textContent=msg;
+  }else{
+    if(el('customsz'))el('customsz').hidden=true;
+    if(v==='100')HOOP={w:100,h:100};
+    else if(v==='130x180')HOOP={w:130,h:180};
+    else if(v==='180x300')HOOP={w:180,h:300};
+    else HOOP={w:300,h:300};
+  }
   O.forEach(function(o){o.x=Math.min(o.x,HOOP.w);o.y=Math.min(o.y,HOOP.h);});
   fitView();refresh();
-};
+}
+el('hoop').onchange=applyHoop;
+if(el('hw'))el('hw').oninput=applyHoop;
+if(el('hh'))el('hh').oninput=applyHoop;
+if(el('hunit'))el('hunit').onchange=applyHoop;
 el('unit').onchange=function(){UNIT=this.value;refreshProps();};
 el('savep').onclick=function(){
   var data={name:el('pname').value,objects:O,v:2};
