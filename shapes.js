@@ -41,63 +41,45 @@ function drop(){var a=[],i;for(i=0;i<=40;i++){var t=-Math.PI/2+i/40*Math.PI*2;va
   a.push([0.5+r*Math.sin(t)*0.85,0.52-r*Math.cos(t)*1.05]);}return [a];}
 
 function laurel(){
-  function leaf(cx,cy,len,wid,ang){
-    var a=[],i,n=14;
-    for(i=0;i<=n;i++){var u=i/n;var w=wid*Math.pow(Math.sin(Math.PI*u),0.65);
-      a.push([-len/2+u*len,-w]);}
-    for(i=n;i>=0;i--){var u2=i/n;var w2=wid*Math.pow(Math.sin(Math.PI*u2),0.65);
-      a.push([-len/2+u2*len,w2]);}
-    var ca=Math.cos(ang),sa=Math.sin(ang);
-    return a.map(function(p){return [cx+p[0]*ca-p[1]*sa, cy+p[0]*sa+p[1]*ca];});
-  }
-  function stemArc(side){ // side -1 left, +1 right ; returns points from bottom to top
-    var pts=[],i,n=40;
-    for(i=0;i<=n;i++){var t=i/n;
-      var ang=Math.PI*(0.5+0.46*t);
-      var rx=0.40, ry=0.44;
-      var x=0.5+side*rx*Math.cos(Math.PI/2-ang*0-0)-0; // placeholder
-      pts.push([0,0]);
-    }
-    return pts;
-  }
+  function leafShape(len,wid){var a=[],i,n=14;
+    for(i=0;i<=n;i++){var u=i/n,w=wid*Math.pow(Math.sin(Math.PI*u),0.7);a.push([-len/2+u*len,-w]);}
+    for(i=n;i>=0;i--){var u2=i/n,w2=wid*Math.pow(Math.sin(Math.PI*u2),0.7);a.push([-len/2+u2*len,w2]);}
+    return a;}
+  function rot(p,ang,cx,cy){var ca=Math.cos(ang),sa=Math.sin(ang);return p.map(function(q){return [cx+q[0]*ca-q[1]*sa, cy+q[0]*sa+q[1]*ca];});}
   var out=[];
+  var RX=0.46, RY=0.46, cx=0.5, cy=0.5;
   [-1,1].forEach(function(side){
-    var pts=[],i,n=52;
+    var a0=-Math.PI*0.42, a1=Math.PI*0.42; // -75.6° .. +75.6° relative to the side axis
+    var pts=[],i,n=40;
     for(i=0;i<=n;i++){
-      var t=i/n;
-      var ang=-Math.PI/2+Math.PI*0.92*t;
-      var x=0.5+side*0.45*Math.cos(ang);
-      var y=0.5-0.45*Math.sin(ang);
+      var a=a0+(a1-a0)*(i/n);
+      var x=cx+side*RX*Math.cos(a);
+      var y=cy+RY*Math.sin(a);
       pts.push([x,y]);
     }
-    var thick=0.011;
-    var st=[];
-    pts.forEach(function(p,i2){
-      var q=pts[Math.min(pts.length-1,i2+1)],pr=pts[Math.max(0,i2-1)];
+    var th=0.010, st=[];
+    for(i=0;i<pts.length;i++){
+      var p=pts[i],q=pts[Math.min(pts.length-1,i+1)],pr=pts[Math.max(0,i-1)];
       var dx=q[0]-pr[0],dy=q[1]-pr[1],L=Math.sqrt(dx*dx+dy*dy)||1;
-      var nx=-dy/L*thick,ny=dx/L*thick;
-      st.push([p[0]+nx,p[1]+ny]);
-    });
-    for(var j=pts.length-1;j>=0;j--){
-      var p2=pts[j],q2=pts[Math.min(pts.length-1,j+1)],pr2=pts[Math.max(0,j-1)];
+      st.push([p[0]-dy/L*th, p[1]+dx/L*th]);
+    }
+    for(i=pts.length-1;i>=0;i--){
+      var p2=pts[i],q2=pts[Math.min(pts.length-1,i+1)],pr2=pts[Math.max(0,i-1)];
       var dx2=q2[0]-pr2[0],dy2=q2[1]-pr2[1],L2=Math.sqrt(dx2*dx2+dy2*dy2)||1;
-      var nx2=-dy2/L2*thick,ny2=dx2/L2*thick;
-      st.push([p2[0]-nx2,p2[1]-ny2]);
+      st.push([p2[0]+dy2/L2*th, p2[1]-dx2/L2*th]);
     }
     out.push(st);
-    var N=8;
+    var N=9;
     for(var k=0;k<N;k++){
-      var u=(k+0.55)/N;
-      var idx=Math.round(u*(pts.length-1));
-      var p=pts[idx];
-      var q3=pts[Math.min(pts.length-1,idx+1)],pr3=pts[Math.max(0,idx-1)];
-      var tang=Math.atan2(q3[1]-pr3[1],q3[0]-pr3[0]);
-      var sideSign=(k%2===0)?1:-1;
-      var inward=side>0?Math.PI:0;
-      var ang2=tang+sideSign*0.85;
-      var len=0.19-0.05*u, wid=0.040-0.011*u;
-      var cx=p[0]+Math.cos(ang2)*len*0.40, cy=p[1]+Math.sin(ang2)*len*0.40;
-      out.push(leaf(cx,cy,len,wid,ang2));
+      var u=(k+0.5)/N;
+      var a2=a0+(a1-a0)*u;
+      var px=cx+side*RX*Math.cos(a2), py=cy+RY*Math.sin(a2);
+      var tx=-side*RX*Math.sin(a2), ty=RY*Math.cos(a2);
+      var tang=Math.atan2(ty,tx);
+      var outAng=tang+(side>0?1:-1)*0.55*(k%2===0?1:-1);
+      var len=0.20-0.05*Math.abs(u-0.5)*2, wid=0.042-0.010*Math.abs(u-0.5)*2;
+      var lx=px+Math.cos(outAng)*len*0.34, ly=py+Math.sin(outAng)*len*0.34;
+      out.push(rot(leafShape(len,wid),outAng,lx,ly));
     }
   });
   return out;
