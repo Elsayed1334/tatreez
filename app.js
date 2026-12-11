@@ -95,13 +95,21 @@ function draw(){
   ctx.strokeStyle='#8fa6c8';ctx.lineWidth=2;ctx.strokeRect(view.ox,view.oy,HOOP.w*view.z,HOOP.h*view.z);
   var blocks=buildBlocks(),total=0;
   blocks.forEach(function(bl){
-    ctx.strokeStyle=bl.color==='#ffffff'?'#999':bl.color;ctx.lineWidth=Math.max(0.7,view.z*0.12);
-    ctx.beginPath();var up=true;
-    bl.stitches.forEach(function(s){
-      var p=toScreen(s.x,s.y);
-      if(s.jump||up){ctx.moveTo(p[0],p[1]);up=false;}else{ctx.lineTo(p[0],p[1]);}
-    });
-    ctx.stroke();
+    var isW=bl.color==='#ffffff';
+    function strokePath(){
+      ctx.beginPath();var up=true;
+      bl.stitches.forEach(function(s){
+        var p=toScreen(s.x,s.y);
+        if(s.jump||up){ctx.moveTo(p[0],p[1]);up=false;}else{ctx.lineTo(p[0],p[1]);}
+      });
+      ctx.stroke();
+    }
+    if(isW){
+      ctx.strokeStyle='#5a6472';ctx.lineWidth=Math.max(1.7,view.z*0.34);strokePath();
+      ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1.1,view.z*0.2);strokePath();
+    }else{
+      ctx.strokeStyle=bl.color;ctx.lineWidth=Math.max(1.0,view.z*0.2);strokePath();
+    }
     total+=bl.stitches.length;
   });
   if(sel>=0&&O[sel]){
