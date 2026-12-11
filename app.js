@@ -239,8 +239,8 @@ function fitText(txt,shape,ratio,dyRatio){
 var TPL=[
  ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0};
    return [fr,fitText('محمد',fr,0.74,0)];}],
- ['قلب واسم',function(){var h={type:'shape',shape:'heart',x:150,y:150,w:170,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:45};
-   var t=fitText('محمد',h,0.72,-0.06);return [h,t];}],
+ ['قلب واسم',function(){var h={type:'shape',shape:'heart',x:150,y:150,w:170,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.5,angle:0};
+   var t=fitText('محمد',h,0.7,-0.04);t.density=0.3;t.angle=45;return [h,t];}],
  ['نجمة',function(){var s={type:'shape',shape:'star',x:150,y:150,w:170,h:170,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:30};
    return [s,fitText('محمد',s,0.5,0)];}],
  ['وردة',function(){var f={type:'shape',shape:'flower',x:150,y:150,w:180,h:180,rot:0,color:PAL[6],stitch:'satin',density:0.35,angle:0};
