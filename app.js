@@ -205,16 +205,22 @@ function renderPalette(){
   var sel2=el('p_color');sel2.innerHTML=PAL.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
 }
 /* ---------- قوالب ---------- */
+function fitText(txt,shape,ratio,dyRatio){
+  var r=ratio||0.78;
+  return {type:'text',text:txt,x:shape.x,y:shape.y+(shape.h*(dyRatio||0)),w:Math.round(shape.w*r),h:Math.round(shape.h*r),rot:0,color:'#ffffff',stitch:'fill',density:0.4,angle:45};
+}
 var TPL=[
- ['اسم في إطار',function(){return [{type:'shape',shape:'frame',x:150,y:150,w:170,h:90,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0},
-   {type:'text',text:'محمد',x:150,y:150,w:120,h:44,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}],
- ['قلب واسم',function(){return [{type:'shape',shape:'heart',x:150,y:150,w:150,h:140,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:45},
-   {type:'text',text:'أحمد',x:150,y:160,w:80,h:26,rot:0,color:PAL[9],stitch:'fill',density:0.4,angle:45}];}],
- ['نجمة',function(){return [{type:'shape',shape:'star',x:150,y:150,w:160,h:160,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:30}];}],
- ['وردة',function(){return [{type:'shape',shape:'flower',x:150,y:150,w:170,h:170,rot:0,color:PAL[6],stitch:'satin',density:0.35,angle:0}];}],
- ['دائرة بالاسم',function(){return [{type:'shape',shape:'circle',x:150,y:150,w:180,h:180,rot:0,color:PAL[1],stitch:'running',density:0.5,angle:0},
-   {type:'text',text:'سارة',x:150,y:150,w:90,h:30,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}],
- ['إنجليزي',function(){return [{type:'text',text:'SARA',x:150,y:150,w:130,h:40,rot:0,color:PAL[2],stitch:'satin',density:0.35,angle:0}];}]
+ ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0};
+   return [fr,fitText('محمد',fr,0.74,0)];}],
+ ['قلب واسم',function(){var h={type:'shape',shape:'heart',x:150,y:150,w:170,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:45};
+   var t=fitText('محمد',h,0.78,0.02);t.y=h.y+h.h*0.02;return [h,t];}],
+ ['نجمة',function(){var s={type:'shape',shape:'star',x:150,y:150,w:170,h:170,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:30};
+   return [s,fitText('محمد',s,0.5,0)];}],
+ ['وردة',function(){var f={type:'shape',shape:'flower',x:150,y:150,w:180,h:180,rot:0,color:PAL[6],stitch:'satin',density:0.35,angle:0};
+   return [f];}],
+ ['دائرة بالاسم',function(){var c={type:'shape',shape:'circle',x:150,y:150,w:190,h:190,rot:0,color:PAL[1],stitch:'running',density:0.5,angle:0};
+   return [c,fitText('محمد',c,0.66,0)];}],
+ ['إنجليزي',function(){return [{type:'text',text:'SARA',x:150,y:150,w:150,h:60,rot:0,color:PAL[2],stitch:'satin',density:0.35,angle:0}];}]
 ];
 function renderTpl(){
   var t=el('tplbar');t.innerHTML='';
@@ -252,7 +258,7 @@ el('exp').onclick=function(){var r=draw();if(!r.total)return;download(Emb.toEXP(
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tatreez.png';a.click();});};
 /* ---------- بدء ---------- */
 fitView();renderPalette();renderTpl();
-if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:120,h:44,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}
+if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}
 sel=0;refresh();
 window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClientRect();cv.width=Math.max(320,r.width);cv.height=Math.max(240,r.height);fitView();draw();});
 setTimeout(function(){window.dispatchEvent(new Event('resize'));},50);
