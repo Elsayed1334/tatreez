@@ -22,18 +22,7 @@ function unitShape(name){
   return P;
 }
 function textLines(txt){
-  var words=String(txt||'').trim().split(/\s+/).filter(function(w){return w;});
-  if(words.length<=1)return [words[0]||' '];
-  function bw(a){var b=[1e9,-1e9];Emb.textPolys(a,100,0.25).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[0]>b[1])b[1]=q[0];});});return b[1]-b[0];}
-  var full=words.join(' ');
-  if(bw(full)/58<=3.2)return [full];
-  var best=null;
-  for(var k=1;k<words.length;k++){
-    var A=words.slice(0,k).join(' '),B=words.slice(k).join(' ');
-    var m=Math.max(bw(A),bw(B));
-    if(!best||m<best.m)best={m:m,lines:[A,B]};
-  }
-  return best.lines;
+  return [String(txt||'').trim()||' '];
 }
 /* ---------- هندسة العنصر ---------- */
 function objPolys(o){
@@ -257,6 +246,16 @@ function renderPalette(){
   });
   var sel2=el('p_color');sel2.innerHTML=PAL.map(function(c){return '<option value="'+c+'">'+c+'</option>';}).join('');
 }
+function tinyTexts(){
+  var bad=0;
+  O.forEach(function(o){
+    if(o.type!=='text')return;
+    var b=[1e9,-1e9];
+    objPolys(o).forEach(function(p){p.forEach(function(q){if(q[1]<b[0])b[0]=q[1];if(q[1]>b[1])b[1]=q[1];});});
+    if(b[1]-b[0]<8)bad++;
+  });
+  return bad;
+}
 /* ---------- قوالب ---------- */
 function fitText(txt,shape,ratio,dyRatio){
   var r=ratio||0.78;
@@ -266,7 +265,7 @@ var TPL=[
  ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0};
    return [fr,fitText('محمد',fr,0.74,0)];}],
  ['قلب واسم',function(){var h={type:'shape',shape:'heart',x:150,y:150,w:160,h:140,rot:0,color:PAL[0],stitch:'fill',density:0.5,angle:0};
-   var t=fitText('محمد',h,0.88,-0.02);t.density=0.3;t.angle=45;return [h,t];}],
+   var t=fitText('محمد',h,0.80,-0.02);t.density=0.3;t.angle=45;return [h,t];}],
  ['نجمة',function(){var s={type:'shape',shape:'star',x:150,y:150,w:170,h:170,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:30};
    return [s,fitText('محمد',s,0.5,0)];}],
  ['وردة',function(){var f={type:'shape',shape:'flower',x:150,y:150,w:180,h:180,rot:0,color:PAL[6],stitch:'satin',density:0.35,angle:0};
@@ -316,8 +315,8 @@ try{var sv=localStorage.getItem('tatreez_project');
 }catch(e){}
 /* ---------- تصدير ---------- */
 function download(bytes,name){var b=new Blob([bytes],{type:'application/octet-stream'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();}
-el('dst').onclick=function(){var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');download(Emb.toDST(r.blocks,(el('pname').value||'TATREEZ')),'tatreez.dst');};
-el('exp').onclick=function(){var r=draw();if(!r.total)return;download(Emb.toEXP(r.blocks),'tatreez.exp');};
+el('dst').onclick=function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');download(Emb.toDST(r.blocks,(el('pname').value||'TATREEZ')),'tatreez.dst');};
+el('exp').onclick=function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;download(Emb.toEXP(r.blocks),'tatreez.exp');};
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tatreez.png';a.click();});};
 /* ---------- بدء ---------- */
 fitView();renderPalette();renderTpl();
