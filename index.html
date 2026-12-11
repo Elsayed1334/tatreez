@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0b1424">
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1QWMDDZC1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-1QWMDDZC1F");</script>
 </head>
@@ -41,6 +41,7 @@
       <button class="tool active" data-tool="select" title="تحديد">➤</button>
       <button class="tool" data-tool="text" title="إضافة نص">T</button>
       <button class="tool" data-tool="shape" title="إضافة شكل">★</button>
+      <button class="tool" data-tool="start" title="تحديد نقطة البداية">◉</button>
       <div class="rail-sep"></div>
       <button class="tool" id="zin" title="تكبير">＋</button>
       <button class="tool" id="zout" title="تصغير">－</button>
@@ -48,6 +49,7 @@
     </aside>
 
     <main class="stage">
+      <div class="sizeline"><label>الإطار/الكانفس</label><select id="hoop" class="inp sm"><option value="100">١٠٠×١٠٠ مم</option><option value="130x180">١٣٠×١٨٠ مم</option><option value="180x300">١٨٠×٣٠٠ مم</option><option value="300" selected>٣٠٠×٣٠٠ مم</option></select><label>الوحدة</label><select id="unit" class="inp sm"><option value="mm" selected>مم</option><option value="cm">سم</option><option value="in">إنش</option></select><span class="dsz">مقاس التصميم: <b id="dsz">0×0</b></span></div>
       <div class="tplbar" id="tplbar"></div>
       <div class="canvaswrap"><canvas id="cv" width="1000" height="760"></canvas></div>
       <div class="statusbar">
@@ -80,5 +82,5 @@
 </div>
 <script src="font.js?v=1"></script>
 <script src="core.js?v=1"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body></html>
