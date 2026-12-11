@@ -135,8 +135,11 @@ function draw(){
   ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
   // grid 10mm
   ctx.strokeStyle='#e6ecf6';ctx.lineWidth=1;
-  for(var g=0;g<=HOOP.w;g+=10){var a=toScreen(g,0),b=toScreen(g,HOOP.h);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
-  for(var g2=0;g2<=HOOP.h;g2+=10){var c=toScreen(0,g2),d=toScreen(HOOP.w,g2);ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke();}
+  var w0=toWorld(0,0),w1=toWorld(W,H);
+  var gx0=Math.floor(Math.min(w0[0],w1[0])/10)*10, gx1=Math.ceil(Math.max(w0[0],w1[0])/10)*10;
+  var gy0=Math.floor(Math.min(w0[1],w1[1])/10)*10, gy1=Math.ceil(Math.max(w0[1],w1[1])/10)*10;
+  for(var g=gx0;g<=gx1;g+=10){var a=toScreen(g,w0[1]),b=toScreen(g,w1[1]);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}
+  for(var g2=gy0;g2<=gy1;g2+=10){var c=toScreen(w0[0],g2),d=toScreen(w1[0],g2);ctx.beginPath();ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke();}
   ctx.strokeStyle='#8fa6c8';ctx.lineWidth=2;ctx.strokeRect(view.ox,view.oy,HOOP.w*view.z,HOOP.h*view.z);
   var blocks=buildBlocks(),total=0;
   blocks.forEach(function(bl){
