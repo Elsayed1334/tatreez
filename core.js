@@ -155,7 +155,7 @@ function pointInPoly(pt,poly){
 function scanFill(polys,spacing,angle,stitchLen,satinMax){
   var rad=angle*Math.PI/180,ca=Math.cos(-rad),sa=Math.sin(-rad);
   var rot=polys.map(function(p){return p.map(function(pt){return [pt[0]*ca-pt[1]*sa, pt[0]*sa+pt[1]*ca];});});
-  var b=polyBounds(rot),out=[],flip=false;
+  var b=polyBounds(rot),out=[],rowIdx=0;
   var holes=rot.map(function(p,idx){
     if(p.length<3)return false;
     var pt=p[0],c=0;
@@ -192,8 +192,10 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax){
       });
     });
     spans.sort(function(a2,b2){return a2[0]-b2[0];});
-    for(var k=0;k<spans.length;k++){
-      var x0=spans[k][0],x1v=spans[k][1],w=x1v-x0;
+    var rev=(rowIdx%2===1);
+    var order=rev?spans.slice().reverse():spans;
+    for(var k=0;k<order.length;k++){
+      var x0=order[k][0],x1v=order[k][1],w=x1v-x0;
       if(w<=0.01)continue;
       var pts=[];
       if(satinMax&&w<=satinMax){
@@ -203,13 +205,13 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax){
         var m=Math.max(1,Math.round(w/stitchLen));
         for(var q2=0;q2<=m;q2++){pts.push([x0+w*q2/m,y]);}
       }
-      if(flip)pts.reverse();
+      if(rev)pts.reverse();
       pts.forEach(function(pt,i2){
         var X=pt[0]*ca+pt[1]*sa, Y=-pt[0]*sa+pt[1]*ca;
-        out.push({x:X,y:Y,jump:i2===0&&k===0});
+        out.push({x:X,y:Y,jump:false});
       });
-      flip=!flip;
     }
+    rowIdx++;
     y+=spacing;
   }
   return out;
