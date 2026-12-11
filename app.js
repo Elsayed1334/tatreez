@@ -105,9 +105,7 @@ function buildBlocks(){
   O.forEach(function(o){
     var st=objStitches(o);
     if(!st.length)return;
-    var last=blocks[blocks.length-1];
-    if(last&&last.color===o.color){ last.stitches=last.stitches.concat(st); }
-    else blocks.push({color:o.color,stitches:st});
+    blocks.push({color:o.color,stitches:st});
   });
   return blocks;
 }
@@ -147,13 +145,6 @@ function draw(){
       ctx.strokeStyle=bl.color;ctx.lineWidth=Math.max(1.0,view.z*0.2);strokePath();
     }
     total+=bl.stitches.length;
-  });
-  O.forEach(function(o){
-    if(o.type!=='text')return;
-    var ps=objPolys(o);ctx.beginPath();
-    ps.forEach(function(p){p.forEach(function(q,i2){var s2=toScreen(q[0],q[1]);i2?ctx.lineTo(s2[0],s2[1]):ctx.moveTo(s2[0],s2[1]);});ctx.closePath();});
-    ctx.fillStyle=(o.color==='#ffffff'?'#ffffff':o.color);ctx.fill('evenodd');
-    ctx.strokeStyle=(o.color==='#ffffff'?'#8f9aab':'rgba(0,0,0,0.45)');ctx.lineWidth=Math.max(1,view.z*0.18);ctx.stroke();
   });
 
   delBtn=null;
@@ -242,11 +233,26 @@ el('undo').onclick=function(){if(!undoStack.length)return;redoStack.push(snap())
 el('redo').onclick=function(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());};
 /* ---------- إضافة عناصر ---------- */
 function addObj(o){pushUndo();O.push(o);sel=O.length-1;refresh();}
+function freeSpot(w,h){
+  var pad=6,step=8,o,i;
+  for(var gy=pad;gy+h<=HOOP.h-pad;gy+=step){
+    for(var gx=pad;gx+w<=HOOP.w-pad;gx+=step){
+      var cx=gx+w/2,cy=gy+h/2,ok=true;
+      for(i=0;i<O.length;i++){o=O[i];
+        if(Math.abs(o.x-cx)<(o.w+w)/2+3&&Math.abs(o.y-cy)<(o.h+h)/2+3){ok=false;break;}
+      }
+      if(ok)return [Math.round(cx*10)/10,Math.round(cy*10)/10];
+    }
+  }
+  return [Math.round(HOOP.w/2*10)/10,Math.round(HOOP.h/2*10)/10];
+}
 function newText(t){
-  addObj({type:'text',text:t||'اسمك',x:150,y:150,w:100,h:36,rot:0,color:PAL[1],stitch:topStitch(),density:0.45,angle:45});
+  var sp=freeSpot(100,36);
+  addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:topStitch(),density:0.45,angle:45});
 }
 function newShape(s){
-  addObj({type:'shape',shape:s,x:150,y:150,w:80,h:80,rot:0,color:PAL[0],stitch:topStitch(),density:0.45,angle:45});
+  var sq=freeSpot(80,80);
+  addObj({type:'shape',shape:s,x:sq[0],y:sq[1],w:80,h:80,rot:0,color:PAL[0],stitch:topStitch(),density:0.45,angle:45});
 }
 /* ---------- أدوات ---------- */
 document.querySelectorAll('.tool[data-tool]').forEach(function(b){
@@ -543,7 +549,7 @@ function loadAllFonts(cb){
   var list=Object.keys(names),i=0;
   (function step(){if(i>=list.length){cb();return;}ensureFont(list[i++],step);})();
 }
-el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');var pn=(el('pname').value||'').trim();if(!pn||pn==='تصميم جديد')pn='tatreez';download(Emb.toDST(r.blocks,pn),pn.replace(/[\\/:*?"<>|]+/g,'-')+'.dst');});};
+el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');var pn=(el('pname').value||'').trim();if(!pn||pn==='تصميم جديد')pn='tatreez';var dz=Emb.toDST(r.blocks,pn);download(dz,pn.replace(/[\\/:*?"<>|]+/g,'-')+'.dst');el('warn').textContent='✅ الملف: '+dz.blockCount+' عنصر منفصل — '+dz.trims+' قصّة خيط — '+dz.colorChanges+' وقفة لون';});};
 el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;download(Emb.toEXP(r.blocks),'tatreez.exp');});};
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tatreez.png';a.click();});};
 /* ---------- بدء ---------- */

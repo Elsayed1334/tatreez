@@ -291,16 +291,27 @@ function dstEncode(dx,dy,flags){
   return [b0,b1,b2];
 }
 function toDST(blocks,name){
-  var all=[],i;
-  blocks.forEach(function(bl,bi){
-    bl.stitches.forEach(function(s,si){all.push({x:s.x*10,y:s.y*10,jump:!!s.jump,color:bi});});
-    if(bi<blocks.length-1)all.push({x:blocks[bi+1].stitches[0].x*10,y:blocks[bi+1].stitches[0].y*10,colorChange:true});
+  /* كل عنصر = بلوك مستقل. الترتيب: تجميع بالألوان لتقليل وقفات تغيير الخيط.
+     بين كل بلوكين TRIM، وعند تغيير اللون STOP، والملف ينتهي بـEND. */
+  var groups={},order=[];
+  blocks.forEach(function(bl){
+    var k=(bl.color||'#000000').toLowerCase();
+    if(!groups[k]){groups[k]=[];order.push(k);}
+    groups[k].push(bl);
   });
-  var bytes=[],b=[1e9,1e9,-1e9,-1e9];
-  all.forEach(function(s){if(s.x<b[0])b[0]=s.x;if(s.y<b[1])b[1]=s.y;if(s.x>b[2])b[2]=s.x;if(s.y>b[3])b[3]=s.y;});
+  var seq=[];
+  order.forEach(function(k){groups[k].forEach(function(bl){seq.push(bl);});});
+  var total=0;
+  seq.forEach(function(bl){total+=bl.stitches.length;});
+  var b=[1e9,1e9,-1e9,-1e9],has=false;
+  seq.forEach(function(bl){bl.stitches.forEach(function(st){has=true;var x=st.x*10,y=st.y*10;
+    if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});});
+  if(!has){b=[0,0,0,0];}
+  var colorChanges=0;
+  for(var q=1;q<seq.length;q++){if((seq[q].color||'').toLowerCase()!==(seq[q-1].color||'').toLowerCase())colorChanges++;}
   var hdr='LA:'+(name||'TATREEZ').slice(0,16).padEnd(16,' ')+'\r'
-    +'ST:'+String(all.length).padStart(7,' ')+'\r'
-    +'CO:'+String(Math.max(0,blocks.length-1)).padStart(3,' ')+'\r'
+    +'ST:'+String(total+colorChanges+seq.length).padStart(7,' ')+'\r'
+    +'CO:'+String(colorChanges).padStart(3,' ')+'\r'
     +'+X:'+String(Math.abs(Math.round(b[2]))).padStart(5,' ')+'\r'
     +'-X:'+String(Math.abs(Math.round(b[0]))).padStart(5,' ')+'\r'
     +'+Y:'+String(Math.abs(Math.round(b[3]))).padStart(5,' ')+'\r'
@@ -308,29 +319,47 @@ function toDST(blocks,name){
     +'AX:+'+String(0).padStart(5,' ')+'\r'+'AY:+'+String(0).padStart(5,' ')+'\r'
     +'MX:+'+String(0).padStart(5,' ')+'\r'+'MY:+'+String(0).padStart(5,' ')+'\r'
     +'PD:'+'******'+'\r';
-  for(i=0;i<hdr.length;i++)bytes.push(hdr.charCodeAt(i)&0xFF);
+  var bytes=[];
+  for(var i=0;i<hdr.length;i++)bytes.push(hdr.charCodeAt(i)&0xFF);
   bytes.push(0x1A);
   while(bytes.length<512)bytes.push(0x20);
-  var px=0,py=0;
-  function emit(dx,dy,isJump){
-    if(dx===0&&dy===0){if(!isJump){var r0=dstEncode(0,0,'stitch');bytes.push(r0[0],r0[1],r0[2]);}return;}
+  var px=0,py=0,trims=0,lastJump=false;
+  function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);bytes.push(r[0],r[1],r[2]);}
+  function trim(){rec(0,0,'jump');trims++;lastJump=true;}
+  function moveTo(x,y,isJump){
+    var dx=Math.round(x-px),dy=Math.round(y-py);
+    if(dx===0&&dy===0){px=x;py=y;return;}
     while(dx!==0||dy!==0){
       var sx=Math.max(-121,Math.min(121,dx)),sy=Math.max(-121,Math.min(121,dy));
-      var r=dstEncode(sx,sy,isJump?'jump':'stitch');
-      bytes.push(r[0],r[1],r[2]);
+      rec(sx,sy,isJump?'jump':'stitch');
       dx-=sx;dy-=sy;
     }
+    px=x;py=y;
   }
-  all.forEach(function(s){
-    var rawx=s.x-px,rawy=s.y-py;
-    var dx=Math.round(rawx),dy=Math.round(rawy);
-    var big=Math.abs(dx)>121||Math.abs(dy)>121;
-    px+=dx;py+=dy;
-    if(s.colorChange){var rec=dstEncode(0,0,'color');bytes.push(rec[0],rec[1],rec[2]);}
-    else emit(dx,dy,s.jump||big);
+  seq.forEach(function(bl,bi){
+    if(bi>0){
+      trim();
+      if((bl.color||'').toLowerCase()!==(seq[bi-1].color||'').toLowerCase())rec(0,0,'color');
+    }
+    var sts=bl.stitches;
+    if(!sts.length)return;
+    var f=sts[0];
+    if(bi>0||f.jump){moveTo(f.x*10,f.y*10,true);lastJump=true;}
+    else{moveTo(f.x*10,f.y*10,false);lastJump=false;}
+    for(var k=1;k<sts.length;k++){
+      var st=sts[k];
+      if(st.jump){
+        if(!lastJump)trim();
+        moveTo(st.x*10,st.y*10,true);lastJump=true;
+      }else{
+        moveTo(st.x*10,st.y*10,false);lastJump=false;
+      }
+    }
   });
-  var e=dstEncode(0,0,'end');bytes.push(e[0],e[1],e[2]);
-  return new Uint8Array(bytes);
+  rec(0,0,'end');
+  var out=new Uint8Array(bytes);
+  out.trims=trims;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;
+  return out;
 }
 function toEXP(blocks){
   var bytes=[],px=0,py=0;
