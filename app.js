@@ -498,6 +498,17 @@ function renderTpl(){
 }
 /* ---------- حفظ/فتح ---------- */
 el('dockBtn').onclick=function(){document.querySelector('.dock').classList.toggle('open');};
+el('expToggle').onclick=function(e){
+  e.stopPropagation();
+  var m=el('expMenu'); if(!m)return;
+  m.classList.toggle('open');
+};
+document.addEventListener('click',function(){var m=el('expMenu');if(m)m.classList.remove('open');});
+['dst','exp','png'].forEach(function(id){
+  var b=el(id);
+  if(b)b.addEventListener('click',function(){setTimeout(function(){var m=el('expMenu');if(m)m.classList.remove('open');},50);});
+});
+
 function applyHoop(){
   var v=el('hoop').value;
   if(v==='custom'){
