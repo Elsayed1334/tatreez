@@ -114,9 +114,19 @@ function world(){ return {w:300,h:300}; }
 function toScreen(x,y){ return [view.ox+x*view.z, view.oy+y*view.z]; }
 function toWorld(px,py){ return [(px-view.ox)/view.z,(py-view.oy)/view.z]; }
 function fitView(){
-  var W=cv.width,H=cv.height,m=24;
+  var W=cv.width,H=cv.height,m=12;
   view.z=Math.min((W-m*2)/HOOP.w,(H-m*2)/HOOP.h);
   view.ox=(W-HOOP.w*view.z)/2; view.oy=(H-HOOP.h*view.z)/2;
+}
+function syncCanvasAspect(){
+  var wrap=document.querySelector('.canvaswrap');
+  if(!wrap)return;
+  wrap.style.aspectRatio=HOOP.w+' / '+HOOP.h;
+  var r=wrap.getBoundingClientRect();
+  if(r.width>10&&r.height>10){
+    cv.width=Math.round(r.width);cv.height=Math.round(r.height);
+  }
+  fitView();draw();
 }
 function draw(){
   var W=cv.width,H=cv.height;
@@ -530,7 +540,7 @@ function applyHoop(){
     else HOOP={w:300,h:300};
   }
   O.forEach(function(o){o.x=Math.min(o.x,HOOP.w);o.y=Math.min(o.y,HOOP.h);});
-  fitView();refresh();
+  syncCanvasAspect();refresh();
 }
 el('hoop').onchange=applyHoop;
 if(el('hw'))el('hw').oninput=applyHoop;
@@ -567,6 +577,6 @@ el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement(
 fitView();renderPalette();renderTpl();
 if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}
 sel=0;refresh();fitView();
-window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClientRect();cv.width=Math.max(320,r.width);cv.height=Math.max(240,r.height);fitView();draw();});
-setTimeout(function(){window.dispatchEvent(new Event('resize'));},50);
+window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClientRect();cv.width=Math.max(320,Math.round(r.width));cv.height=Math.max(240,Math.round(r.height));fitView();draw();});
+setTimeout(function(){syncCanvasAspect();},60);
 })();
