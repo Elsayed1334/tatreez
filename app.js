@@ -394,19 +394,25 @@ function buildNameDesign(nm,yr,fr,fn){
   var b=[1e9,1e9,-1e9,-1e9];
   O.forEach(function(o){objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});});
   var nbw=b[2]-b[0], nbh=b[3]-b[1], ncx=(b[0]+b[2])/2, ncy=(b[1]+b[3])/2;
-  var deco=Math.max(6,Math.min(nbw,nbh)*0.34);
+  var nb=objPolys(nameObj), nb2=[1e9,1e9,-1e9,-1e9];
+  nb.forEach(function(p){p.forEach(function(q){if(q[0]<nb2[0])nb2[0]=q[0];if(q[1]<nb2[1])nb2[1]=q[1];if(q[0]>nb2[2])nb2[2]=q[0];if(q[1]>nb2[3])nb2[3]=q[1];});});
+  var nnw=nb2[2]-nb2[0], nnh=nb2[3]-nb2[1];
+  var fcx=(nb2[0]+nb2[2])/2, fcy=(nb2[1]+nb2[3])/2;
+  if(yr){fcy=(fcy+ncy)/2;}
+  var deco=Math.max(6,nnh*0.42);
   var frameColor=PAL[2];
-  var frW=nbw+deco*2.1, frH=nbh+deco*2.1;
+  var fs=Math.max(nnw+deco*3.0, nnh+deco*4.2);
+  var frW=fs, frH=fs;
   var frames=[];
-  if(fr==='laurel'){frames.push({gen:'laurel',x:ncx,y:ncy,w:Math.round(frW),h:Math.round(frH),color:frameColor,stitch:'fill'});}
-  else if(fr==='geo'){frames.push({gen:'frameDiamond',x:ncx,y:ncy,w:Math.round(frW),h:Math.round(frH),color:PAL[3],stitch:'running'});}
+  if(fr==='laurel'){frames.push({gen:'laurel',x:fcx,y:fcy,w:Math.round(frW),h:Math.round(frH),color:frameColor,stitch:'fill'});}
+  else if(fr==='geo'){frames.push({gen:'frameDiamond',x:fcx,y:fcy,w:Math.round(frW),h:Math.round(frH),color:PAL[3],stitch:'running'});}
   else if(fr==='stars'||fr==='hearts'||fr==='roses'){
     var gid=fr==='stars'?'star5':(fr==='hearts'?'heart':'rose');
     var col=fr==='hearts'?PAL[0]:(fr==='roses'?PAL[6]:PAL[3]);
     var n=fr==='roses'?10:8;
     for(var i=0;i<n;i++){
       var a2=i/n*Math.PI*2-Math.PI/2;
-      frames.push({gen:gid,x:ncx+Math.cos(a2)*(frW/2-deco*0.6),y:ncy+Math.sin(a2)*(frH/2-deco*0.6),w:Math.round(deco),h:Math.round(deco),color:col,stitch:'fill'});
+      frames.push({gen:gid,x:fcx+Math.cos(a2)*(frW/2-deco*0.6),y:fcy+Math.sin(a2)*(frH/2-deco*0.6),w:Math.round(deco),h:Math.round(deco),color:col,stitch:'fill'});
     }
   }
   frames.forEach(function(f){
