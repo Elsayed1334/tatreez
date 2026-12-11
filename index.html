@@ -2,49 +2,82 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>طرّز — تصميم تطريز وتصدير DST</title>
-<meta name="description" content="طرّز: صمّم تطريز بالعربي أو الإنجليزي، عاين الغرز، وصدّر ملف DST (Tajima) لماكينات التطريز.">
-<meta name="theme-color" content="#1b2b4b">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>طرّز — استوديو التطريز</title>
+<meta name="description" content="طرّز: استوديو تصميم تطريز — نص عربي/إنجليزي، أشكال، قوالب جاهزة، معاينة غرز، وتصدير DST/EXP.">
+<meta name="theme-color" content="#0b1424">
 <link rel="manifest" href="manifest.json">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1QWMDDZC1F"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-1QWMDDZC1F");</script>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="logo">🧵</div><div><div class="bn">طرّز</div><div class="bs">تصميم تطريز وتصدير DST</div></div></div></header>
-<main>
-  <div class="card">
-    <label class="lbl">النص (عربي أو إنجليزي)</label>
-    <input id="txt" class="inp" value="محمد" maxlength="40">
-    <div class="shapes" id="shapes"></div>
-    <div class="row2">
-      <div><label class="lbl">العرض (مم)</label><input id="wmm" class="inp" type="number" value="80" min="10" max="300"></div>
-      <div><label class="lbl">الارتفاع (مم)</label><input id="hmm" class="inp" type="number" value="40" min="10" max="300"></div>
+<div class="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo">🧵</span><div><div class="bn">طرّز</div><div class="bs">استوديو التطريز</div></div></div>
+    <input id="pname" class="pname" value="تصميم جديد" title="اسم التصميم">
+    <div class="tb-group">
+      <button class="ico" id="undo" title="تراجع">↶</button>
+      <button class="ico" id="redo" title="إعادة">↷</button>
+      <button class="ico" id="dup" title="نسخ العنصر">⧉</button>
+      <button class="ico" id="del" title="حذف العنصر">🗑</button>
     </div>
-    <div class="row2">
-      <div><label class="lbl">نوع الغرزة</label><select id="mode" class="inp"><option value="fill">تعبئة (fill)</option><option value="satin">ساتان (satin)</option><option value="running">عادية (running)</option></select></div>
-      <div><label class="lbl">عدد الألوان</label><select id="cols" class="inp"><option value="1">لون واحد</option><option value="2">لونان</option><option value="3">٣ ألوان</option></select></div>
+    <div class="tb-group">
+      <button class="ico" id="savep" title="حفظ المشروع">💾</button>
+      <button class="ico" id="openp" title="فتح مشروع">📂</button>
+      <input type="file" id="filein" accept="application/json" hidden>
     </div>
-    <label class="lbl">الكثافة <span id="dv">0.45</span> مم</label>
-    <input id="dens" type="range" min="25" max="100" value="45" step="5" class="rng">
-    <label class="lbl">زاوية الغرز <span id="av">45</span>°</label>
-    <input id="ang" type="range" min="0" max="180" value="45" step="5" class="rng">
-    <label class="lbl">طول الغرزة <span id="sv">3</span> مم</label>
-    <input id="slen" type="range" min="2" max="6" value="3" step="1" class="rng">
-    <div class="stats"><span>غرز: <b id="stN">0</b></span><span>ألوان: <b id="stC">1</b></span><span>وقت: <b id="stT">0</b> د</span><span>مقاس: <b id="stS">0</b> مم</span></div>
-    <div id="warn" class="warn"></div>
-    <div class="acts">
-      <button class="btn" id="dst">⬇ تصدير DST</button>
-      <button class="btn ghost" id="exp">تصدير EXP</button>
-      <button class="btn ghost" id="png">صورة PNG</button>
+    <div class="tb-group grow">
+      <button class="btn primary" id="dst">⬇ تصدير DST</button>
+      <button class="btn" id="exp">EXP</button>
+      <button class="btn" id="png">PNG</button>
     </div>
+  </header>
+
+  <div class="body">
+    <aside class="rail">
+      <button class="tool active" data-tool="select" title="تحديد">➤</button>
+      <button class="tool" data-tool="text" title="إضافة نص">T</button>
+      <button class="tool" data-tool="shape" title="إضافة شكل">★</button>
+      <div class="rail-sep"></div>
+      <button class="tool" id="zin" title="تكبير">＋</button>
+      <button class="tool" id="zout" title="تصغير">－</button>
+      <button class="tool" id="zfit" title="ملاءمة">⤢</button>
+    </aside>
+
+    <main class="stage">
+      <div class="tplbar" id="tplbar"></div>
+      <div class="canvaswrap"><canvas id="cv" width="1000" height="760"></canvas></div>
+      <div class="statusbar">
+        <span>غرز: <b id="stN">0</b></span><span>ألوان: <b id="stC">0</b></span>
+        <span>وقت: <b id="stT">0</b> د</span><span>مقاس: <b id="stS">0</b></span>
+        <span>زوم: <b id="stZ">100</b>%</span><span id="warn" class="warn"></span>
+      </div>
+      <div class="palette" id="palette"></div>
+    </main>
+
+    <aside class="dock">
+      <div class="dh">خصائص العنصر</div>
+      <div id="props">
+        <label class="lbl">النص</label><input id="p_text" class="inp" placeholder="اكتب هنا">
+        <div class="g2"><div><label class="lbl">العرض مم</label><input id="p_w" class="inp" type="number" min="5" max="300" value="80"></div>
+        <div><label class="lbl">الارتفاع مم</label><input id="p_h" class="inp" type="number" min="5" max="300" value="40"></div></div>
+        <div class="g2"><div><label class="lbl">الموضع X</label><input id="p_x" class="inp" type="number" value="100"></div>
+        <div><label class="lbl">الموضع Y</label><input id="p_y" class="inp" type="number" value="100"></div></div>
+        <div class="g2"><div><label class="lbl">دوران</label><input id="p_rot" class="inp" type="number" value="0" min="-180" max="180"></div>
+        <div><label class="lbl">اللون</label><select id="p_color" class="inp"></select></div></div>
+        <label class="lbl">نوع الغرزة</label>
+        <select id="p_stitch" class="inp"><option value="fill">تعبئة</option><option value="satin">ساتان</option><option value="running">عادية</option></select>
+        <label class="lbl">الكثافة <span id="dv">0.45</span> مم</label><input id="p_dens" type="range" min="25" max="100" value="45" step="5" class="rng">
+        <label class="lbl">زاوية الغرز <span id="av">45</span>°</label><input id="p_ang" type="range" min="0" max="180" value="45" step="5" class="rng">
+      </div>
+      <div class="dh">العناصر والترتيب</div>
+      <div id="layers" class="layers"></div>
+    </aside>
   </div>
-  <div class="prev"><canvas id="cv" width="900" height="700"></canvas></div>
-  <div class="note">المقاس الأقصى ٣٠٠×٣٠٠ مم. لو الملف مشتغلش على الماكينة ابعتلي اسم الماكينة والملف.</div>
-</main>
+</div>
 <script src="font.js?v=1"></script>
 <script src="core.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body></html>
