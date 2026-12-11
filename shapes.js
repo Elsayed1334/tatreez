@@ -40,19 +40,68 @@ function bow(){return [[[0.5,0.5],[0.06,0.24],[0.1,0.76]],[[0.5,0.5],[0.94,0.24]
 function drop(){var a=[],i;for(i=0;i<=40;i++){var t=-Math.PI/2+i/40*Math.PI*2;var r=0.44*(1-Math.sin(t)*0.25);
   a.push([0.5+r*Math.sin(t)*0.85,0.52-r*Math.cos(t)*1.05]);}return [a];}
 
-function laurel(){var a=[],b=[],i;
- for(i=0;i<9;i++){var t=-Math.PI*0.5+ (i/8)*Math.PI*0.95;
-  var cx=0.5-0.34*Math.cos(t)*0.0; }
- var L=[],R=[];
- var N=11;
- for(i=0;i<N;i++){var u=i/(N-1);
-  var ang=(0.06+0.88*u)*Math.PI*2;
-  var px=0.5+0.42*Math.cos(ang), py=0.5+0.42*Math.sin(ang);
-  var lr=0.040*(1-0.30*Math.abs(u-0.5)*2);
-  var tx=-Math.sin(ang),ty=Math.cos(ang);
-  L.push(ellipse(px,py,lr*1.5,lr*0.62,16));
-  R.push(ellipse(1-px,py,lr*1.5,lr*0.62,16));}
- return L.concat(R);}
+function laurel(){
+  function leaf(cx,cy,len,wid,ang){
+    var a=[],i,n=14;
+    for(i=0;i<=n;i++){var u=i/n;var w=wid*Math.pow(Math.sin(Math.PI*u),0.65);
+      a.push([-len/2+u*len,-w]);}
+    for(i=n;i>=0;i--){var u2=i/n;var w2=wid*Math.pow(Math.sin(Math.PI*u2),0.65);
+      a.push([-len/2+u2*len,w2]);}
+    var ca=Math.cos(ang),sa=Math.sin(ang);
+    return a.map(function(p){return [cx+p[0]*ca-p[1]*sa, cy+p[0]*sa+p[1]*ca];});
+  }
+  function stemArc(side){ // side -1 left, +1 right ; returns points from bottom to top
+    var pts=[],i,n=40;
+    for(i=0;i<=n;i++){var t=i/n;
+      var ang=Math.PI*(0.5+0.46*t);
+      var rx=0.40, ry=0.44;
+      var x=0.5+side*rx*Math.cos(Math.PI/2-ang*0-0)-0; // placeholder
+      pts.push([0,0]);
+    }
+    return pts;
+  }
+  var out=[];
+  [-1,1].forEach(function(side){
+    var pts=[],i,n=52;
+    for(i=0;i<=n;i++){
+      var t=i/n;
+      var ang=-Math.PI/2+Math.PI*0.92*t;
+      var x=0.5+side*0.45*Math.cos(ang);
+      var y=0.5-0.45*Math.sin(ang);
+      pts.push([x,y]);
+    }
+    var thick=0.011;
+    var st=[];
+    pts.forEach(function(p,i2){
+      var q=pts[Math.min(pts.length-1,i2+1)],pr=pts[Math.max(0,i2-1)];
+      var dx=q[0]-pr[0],dy=q[1]-pr[1],L=Math.sqrt(dx*dx+dy*dy)||1;
+      var nx=-dy/L*thick,ny=dx/L*thick;
+      st.push([p[0]+nx,p[1]+ny]);
+    });
+    for(var j=pts.length-1;j>=0;j--){
+      var p2=pts[j],q2=pts[Math.min(pts.length-1,j+1)],pr2=pts[Math.max(0,j-1)];
+      var dx2=q2[0]-pr2[0],dy2=q2[1]-pr2[1],L2=Math.sqrt(dx2*dx2+dy2*dy2)||1;
+      var nx2=-dy2/L2*thick,ny2=dx2/L2*thick;
+      st.push([p2[0]-nx2,p2[1]-ny2]);
+    }
+    out.push(st);
+    var N=8;
+    for(var k=0;k<N;k++){
+      var u=(k+0.55)/N;
+      var idx=Math.round(u*(pts.length-1));
+      var p=pts[idx];
+      var q3=pts[Math.min(pts.length-1,idx+1)],pr3=pts[Math.max(0,idx-1)];
+      var tang=Math.atan2(q3[1]-pr3[1],q3[0]-pr3[0]);
+      var sideSign=(k%2===0)?1:-1;
+      var inward=side>0?Math.PI:0;
+      var ang2=tang+sideSign*0.85;
+      var len=0.19-0.05*u, wid=0.040-0.011*u;
+      var cx=p[0]+Math.cos(ang2)*len*0.40, cy=p[1]+Math.sin(ang2)*len*0.40;
+      out.push(leaf(cx,cy,len,wid,ang2));
+    }
+  });
+  return out;
+}
 function car(){return [[[0.08,0.62],[0.2,0.62],[0.28,0.42],[0.66,0.42],[0.76,0.62],[0.92,0.62],[0.92,0.78],[0.08,0.78]],
  circle(0.28,0.8,0.09,24),circle(0.7,0.8,0.09,24)];}
 function plane(){return [[[0.06,0.56],[0.44,0.44],[0.58,0.1],[0.68,0.12],[0.64,0.44],[0.9,0.46],[0.96,0.56],[0.62,0.6],[0.56,0.88],[0.46,0.88],[0.46,0.62],[0.12,0.66]]];}
