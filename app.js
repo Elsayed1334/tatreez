@@ -228,6 +228,7 @@ function renderTpl(){
   t.appendChild(b2);
 }
 /* ---------- حفظ/فتح ---------- */
+el('dockBtn').onclick=function(){document.querySelector('.dock').classList.toggle('open');};
 el('savep').onclick=function(){
   var data={name:el('pname').value,objects:O,v:2};
   try{localStorage.setItem('tatreez_project',JSON.stringify(data));}catch(e){}
