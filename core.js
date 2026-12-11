@@ -167,7 +167,7 @@ function pointInPoly(pt,poly){
 function scanFill(polys,spacing,angle,stitchLen,satinMax){
   var rad=angle*Math.PI/180,ca=Math.cos(-rad),sa=Math.sin(-rad);
   var rot=polys.map(function(p){return p.map(function(pt){return [pt[0]*ca-pt[1]*sa, pt[0]*sa+pt[1]*ca];});});
-  var b=polyBounds(rot),out=[],rowIdx=0;
+  var b=polyBounds(rot),out=[];
   var holes=rot.map(function(p,idx){
     if(p.length<3)return false;
     var pt=p[0],c=0;
@@ -185,7 +185,8 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax){
     for(i=0;i+1<xs.length;i+=2)sp.push([xs[i],xs[i+1]]);
     return sp;
   }
-  var y=b[1]+spacing/2;
+  /* كل الصفوف الأول، بعدين تجميع الأجزاء المتصلة في مناطق ونطري كل منطقة لوحدها */
+  var rows=[],y=b[1]+spacing/2;
   while(y<b[3]){
     var spans=[];
     rot.forEach(function(p,idx){
@@ -204,28 +205,58 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax){
       });
     });
     spans.sort(function(a2,b2){return a2[0]-b2[0];});
-    var rev=(rowIdx%2===1);
-    var order=rev?spans.slice().reverse():spans;
-    for(var k=0;k<order.length;k++){
-      var x0=order[k][0],x1v=order[k][1],w=x1v-x0;
-      if(w<=0.01)continue;
-      var pts=[];
-      if(satinMax&&w<=satinMax){
-        var n=Math.max(2,Math.round(w/Math.max(0.15,spacing*0.35)));
-        for(var q=0;q<=n;q++){var t2=q/n;pts.push([x0+w*t2,y]);}
-      }else{
-        var m=Math.max(1,Math.round(w/stitchLen));
-        for(var q2=0;q2<=m;q2++){pts.push([x0+w*q2/m,y]);}
-      }
-      if(rev)pts.reverse();
-      pts.forEach(function(pt,i2){
-        var X=pt[0]*ca+pt[1]*sa, Y=-pt[0]*sa+pt[1]*ca;
-        out.push({x:X,y:Y,jump:false});
-      });
-    }
-    rowIdx++;
+    var keep=[];
+    spans.forEach(function(sp){if(sp[1]-sp[0]>0.01)keep.push(sp);});
+    if(keep.length)rows.push({y:y,spans:keep});
     y+=spacing;
   }
+  if(!rows.length)return out;
+  var all=[];
+  rows.forEach(function(rw,ri){rw.spans.forEach(function(sp){all.push({x0:sp[0],x1:sp[1],y:rw.y,row:ri});});});
+  var par=all.map(function(_,k){return k;});
+  function find(a){while(par[a]!==a){par[a]=par[par[a]];a=par[a];}return a;}
+  function uni(a,b2){a=find(a);b2=find(b2);if(a!==b2)par[b2]=a;}
+  var byRow={};
+  all.forEach(function(sp,k){(byRow[sp.row]=byRow[sp.row]||[]).push(k);});
+  Object.keys(byRow).forEach(function(rk){
+    var cur=byRow[rk],nxt=byRow[Number(rk)+1];
+    if(!nxt)return;
+    cur.forEach(function(a){nxt.forEach(function(b2){
+      if(all[a].x0<all[b2].x1-0.01&&all[b2].x0<all[a].x1-0.01)uni(a,b2);
+    });});
+  });
+  var groups={},gOrder=[];
+  all.forEach(function(sp,k){var rt=find(k);if(!groups[rt]){groups[rt]=[];gOrder.push(rt);}groups[rt].push(sp);});
+  gOrder.sort(function(a,b2){
+    var A=groups[a][0],B=groups[b2][0];
+    return (A.y-B.y)||(A.x0-B.x0);
+  });
+  gOrder.forEach(function(rt){
+    var g=groups[rt],rowMap={},order=[];
+    g.forEach(function(sp){(rowMap[sp.row]=rowMap[sp.row]||[]).push(sp);if(order.indexOf(sp.row)<0)order.push(sp.row);});
+    order.sort(function(a,b2){return a-b2;});
+    var dir=false;
+    order.forEach(function(ri){
+      var list=rowMap[ri].slice().sort(function(a,b2){return a.x0-b2.x0;});
+      if(dir)list.reverse();
+      list.forEach(function(sp){
+        var x0=sp.x0,x1v=sp.x1,y2=sp.y,w=x1v-x0,pts=[];
+        if(satinMax&&w<=satinMax){
+          var n=Math.max(2,Math.round(w/Math.max(0.15,spacing*0.35)));
+          for(var q=0;q<=n;q++){pts.push([x0+w*(q/n),y2]);}
+        }else{
+          var m=Math.max(1,Math.round(w/stitchLen));
+          for(var q2=0;q2<=m;q2++){pts.push([x0+w*(q2/m),y2]);}
+        }
+        if(dir)pts.reverse();
+        pts.forEach(function(pt){
+          var X=pt[0]*ca+pt[1]*sa, Y=-pt[0]*sa+pt[1]*ca;
+          out.push({x:X,y:Y,jump:false});
+        });
+      });
+      dir=!dir;
+    });
+  });
   return out;
 }
 function groupContours(polys){
