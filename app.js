@@ -387,10 +387,10 @@ function buildNameDesign(nm,yr,fr,fn){
   var cx=HOOP.w/2, cy=HOOP.h/2;
   var base=Math.min(HOOP.w,HOOP.h);
   O=[];
-  var nameObj={type:'text',text:nm,x:cx,y:cy-(yr?base*0.06:0),w:Math.round(base*0.6),h:Math.round(base*0.26),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};
+  var nameObj={type:'text',text:nm,x:cx,y:cy-(yr?base*0.08:0),w:Math.round(base*0.6),h:Math.round(base*0.26),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};
   O.push(nameObj);
   var yrObj=null;
-  if(yr){yrObj={type:'text',text:yr,x:cx,y:cy+base*0.2,w:Math.round(base*0.3),h:Math.round(base*0.15),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};O.push(yrObj);}
+  if(yr){yrObj={type:'text',text:yr,x:cx,y:cy+base*0.17,w:Math.round(base*0.3),h:Math.round(base*0.15),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};O.push(yrObj);}
   var b=[1e9,1e9,-1e9,-1e9];
   O.forEach(function(o){objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});});
   var nbw=b[2]-b[0], nbh=b[3]-b[1], ncx=(b[0]+b[2])/2, ncy=(b[1]+b[3])/2;
@@ -398,10 +398,8 @@ function buildNameDesign(nm,yr,fr,fn){
   nb.forEach(function(p){p.forEach(function(q){if(q[0]<nb2[0])nb2[0]=q[0];if(q[1]<nb2[1])nb2[1]=q[1];if(q[0]>nb2[2])nb2[2]=q[0];if(q[1]>nb2[3])nb2[3]=q[1];});});
   var nnw=nb2[2]-nb2[0], nnh=nb2[3]-nb2[1];
   var fcx=(nb2[0]+nb2[2])/2, fcy=(nb2[1]+nb2[3])/2;
-  if(yr){fcy=(fcy+ncy)/2;}
-  var deco=Math.max(6,nnh*0.42);
   var frameColor=PAL[2];
-  var fs=Math.max(nnw+deco*3.0, nnh+deco*4.2);
+  var fs=Math.max(nnw*1.42, (yr?nnh*3.4:nnh*2.5));
   var frW=fs, frH=fs;
   var frames=[];
   if(fr==='laurel'){frames.push({gen:'laurel',x:fcx,y:fcy,w:Math.round(frW),h:Math.round(frH),color:frameColor,stitch:'fill'});}
@@ -412,7 +410,7 @@ function buildNameDesign(nm,yr,fr,fn){
     var n=fr==='roses'?10:8;
     for(var i=0;i<n;i++){
       var a2=i/n*Math.PI*2-Math.PI/2;
-      frames.push({gen:gid,x:fcx+Math.cos(a2)*(frW/2-deco*0.6),y:fcy+Math.sin(a2)*(frH/2-deco*0.6),w:Math.round(deco),h:Math.round(deco),color:col,stitch:'fill'});
+      var deco=Math.max(6,nnh*0.5);frames.push({gen:gid,x:fcx+Math.cos(a2)*(frW/2-deco*0.55),y:fcy+Math.sin(a2)*(frH/2-deco*0.55),w:Math.round(deco),h:Math.round(deco),color:col,stitch:'fill'});
     }
   }
   frames.forEach(function(f){
