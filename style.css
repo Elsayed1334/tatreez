@@ -9,7 +9,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font-family:Cairo,system-ui,
 .bn{font-weight:800;font-size:16px;color:var(--gold);line-height:1}
 .bs{font-size:10px;color:var(--muted)}
 .pname{background:#0d1830;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:7px 10px;font-family:inherit;font-size:13px;width:150px}
-.tb-group{display:flex;gap:6px;align-items:center}
+.tb-group{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
 .tb-group.grow{flex:1;justify-content:flex-end}
 .ico{width:36px;height:36px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--txt);font-size:16px;cursor:pointer}
 .ico:active{background:var(--blue)}
@@ -60,3 +60,14 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .mk{font-weight:800}
 #del{color:#ff6b6b}
 @media(max-width:760px){#del{display:inline-flex!important;background:#3a1620}}
+
+@media(max-width:520px){
+  .topbar{gap:6px;padding:6px 8px}
+  .ico{width:32px;height:32px;font-size:14px}
+  .btn{padding:7px 9px;font-size:12px}
+  .pname{width:96px;font-size:12px}
+  .rail{width:46px}
+  .tool{width:34px;height:34px}
+  .sizeline{gap:5px;font-size:11px}
+  .statusbar{gap:8px;font-size:11px}
+}

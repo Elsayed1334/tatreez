@@ -144,22 +144,56 @@ function running(polys,stitchLen){
   });
   return out;
 }
+function pointInPoly(pt,poly){
+  var x=pt[0],y=pt[1],inside=false;
+  for(var i=0,j=poly.length-1;i<poly.length;j=i++){
+    var xi=poly[i][0],yi=poly[i][1],xj=poly[j][0],yj=poly[j][1];
+    if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))inside=!inside;
+  }
+  return inside;
+}
 function scanFill(polys,spacing,angle,stitchLen,satinMax){
   var rad=angle*Math.PI/180,ca=Math.cos(-rad),sa=Math.sin(-rad);
   var rot=polys.map(function(p){return p.map(function(pt){return [pt[0]*ca-pt[1]*sa, pt[0]*sa+pt[1]*ca];});});
   var b=polyBounds(rot),out=[],flip=false;
+  var holes=rot.map(function(p,idx){
+    if(p.length<3)return false;
+    var pt=p[0],c=0;
+    for(var j=0;j<rot.length;j++){if(j!==idx&&rot[j].length>2&&pointInPoly(pt,rot[j]))c++;}
+    return c%2===1;
+  });
+  function spansAt(p,y){
+    var xs=[],i;
+    for(i=1;i<p.length;i++){
+      var y1=p[i-1][1],y2=p[i][1],x1=p[i-1][0],x2=p[i][0];
+      if((y1<=y&&y2>y)||(y2<=y&&y1>y)){var t=(y-y1)/(y2-y1);xs.push(x1+t*(x2-x1));}
+    }
+    xs.sort(function(a,b2){return a-b2;});
+    var sp=[];
+    for(i=0;i+1<xs.length;i+=2)sp.push([xs[i],xs[i+1]]);
+    return sp;
+  }
   var y=b[1]+spacing/2;
   while(y<b[3]){
-    var xs=[];
-    rot.forEach(function(p){
-      for(var i=1;i<p.length;i++){
-        var y1=p[i-1][1],y2=p[i][1],x1=p[i-1][0],x2=p[i][0];
-        if((y1<=y&&y2>y)||(y2<=y&&y1>y)){var t=(y-y1)/(y2-y1);xs.push(x1+t*(x2-x1));}
-      }
+    var spans=[];
+    rot.forEach(function(p,idx){
+      if(holes[idx]||p.length<3)return;
+      spans=spans.concat(spansAt(p,y));
     });
-    xs.sort(function(a,b2){return a-b2;});
-    for(var k=0;k+1<xs.length;k+=2){
-      var x0=xs[k],x1v=xs[k+1],w=x1v-x0;
+    rot.forEach(function(p,idx){
+      if(!holes[idx]||p.length<3)return;
+      spansAt(p,y).forEach(function(h){
+        var ns=[];
+        spans.forEach(function(sp){
+          if(sp[1]<=h[0]||sp[0]>=h[1]){ns.push(sp);}
+          else{if(sp[0]<h[0])ns.push([sp[0],h[0]]);if(sp[1]>h[1])ns.push([h[1],sp[1]]);}
+        });
+        spans=ns;
+      });
+    });
+    spans.sort(function(a2,b2){return a2[0]-b2[0];});
+    for(var k=0;k<spans.length;k++){
+      var x0=spans[k][0],x1v=spans[k][1],w=x1v-x0;
       if(w<=0.01)continue;
       var pts=[];
       if(satinMax&&w<=satinMax){
