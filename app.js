@@ -26,7 +26,8 @@ function learnStitch(v){
   reorderStitch();
 }
 
-var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJWAAL'};
+var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJWAAL',
+  amiri:'FONT_AMIRI',almarai:'FONT_ALMARAI',changa:'FONT_CHANGA',messiri:'FONT_MESSIRI'};
 FONTVARS.tajawal='FONT_TAJAWAL';
 function ensureFont(name,cb){
   if(!name||name==='default'||FONTDATA[name]){if(cb)cb();return;}
