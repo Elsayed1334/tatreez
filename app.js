@@ -278,12 +278,13 @@ function importImageFile(file){
     var res=Emb.imageToPolys(data,w,h,{threshold:128,targetMM:80,eps:1.1,maxLoops:40});
     URL.revokeObjectURL(url);
     if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة في الصورة — جرّب صورة أوضح وأعلى تباين';return;}
-    var sp=freeSpot(80,80);
-    var o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:80,h:80,rot:0,color:PAL[8],stitch:'running',density:0.45,angle:45};
+    var SZ=110;
+    var sp=(O.length===0)?[HOOP.w/2,HOOP.h/2]:freeSpot(SZ,SZ);
+    var o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'running',density:0.45,angle:45};
     addObj(o);
     var n=objStitches(o).length;
-    el('warn').textContent='✅ الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة لـ«تعبئة» من الخصائص لو عايزها مليانة.';
     fitView(); refresh();
+    el('warn').textContent='✅ الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة لـ«تعبئة» من الخصائص لو عايزها مليانة.';
   };
   img.onerror=function(){el('warn').textContent='الصورة مش مقروءة';URL.revokeObjectURL(url);};
   img.src=url;
