@@ -131,3 +131,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .canvaswrap{flex:0 1 auto}
 
 .canvaswrap{flex:1 1 auto}
+/* الإطار كطبقة اختيارية */
+.exfr{display:flex;align-items:center;gap:6px;font-size:12px;color:#cfe0f5;padding:5px 6px;cursor:pointer;white-space:nowrap;user-select:none}
+.exfr input{width:16px;height:16px;accent-color:#2f6fed;flex:0 0 auto}
+.expmenu .exfr{border-top:1px solid rgba(255,255,255,.12);margin-top:4px;justify-content:flex-start}
+.frb{background:#2f6fed;color:#fff;font-size:10px;border-radius:4px;padding:0 4px;font-weight:700}
