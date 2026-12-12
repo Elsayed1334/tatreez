@@ -136,6 +136,7 @@ function syncCanvasAspect(){
 }
 function draw(){
   O.forEach(function(o){if(o._w0===undefined){o._w0=o.w;o._h0=o.h;}});
+  syncUnderlays();
   var W=cv.width,H=cv.height;
   var zl=document.getElementById('zoomlvl');if(zl)zl.textContent=Math.round(view.z*100)+'%';
   ctx.clearRect(0,0,W,H);
@@ -246,7 +247,7 @@ function refreshLayers(){
   O.forEach(function(o,i){
     var d=document.createElement('div');
     d.className='layer'+(i===sel?' active':'');
-    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):(o.type==='img'?('صورة ('+(o.polys?o.polys.length:0)+' مسار)'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||'')))))+(isFrame(o)?' <b class="frb">إطار</b>':'')+'</span>';
+    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):(o.type==='img'?('صورة ('+(o.polys?o.polys.length:0)+' مسار)'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||'')))))+(isFrame(o)?' <b class="frb">إطار</b>':'')+(o.role==='underlay'?' <b class="frb ub">خلفية</b>':'')+'</span>';
     var up=document.createElement('button');up.className='x';up.textContent='▲';up.title='لتحت';
     up.onclick=function(e){e.stopPropagation();if(i>0){var t=O[i-1];O[i-1]=O[i];O[i]=t;sel=i-1;commit(false);}};
     var dn=document.createElement('button');dn.className='x';dn.textContent='▼';dn.title='لفوق';
@@ -280,6 +281,41 @@ function freeSpot(w,h){
     }
   }
   return [Math.round(HOOP.w/2*10)/10,Math.round(HOOP.h/2*10)/10];
+}
+function textBBox(o){
+  var b=[1e9,1e9,-1e9,-1e9];
+  objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+  return b;
+}
+function syncUnderlays(){
+  O.forEach(function(o){
+    if(o.role!=='underlay'||!o._parent)return;
+    var t=null;
+    for(var i=0;i<O.length;i++){if(O[i]._id===o._parent){t=O[i];break;}}
+    if(!t||t.type!=='text')return;
+    var sig=(t.text||'')+'|'+Math.round(t.w)+'|'+Math.round(t.h)+'|'+Math.round(t.rot||0);
+    if(o._sig===sig)return;
+    o._sig=sig;
+    var b=textBBox(t);
+    o.x=(b[0]+b[2])/2;o.y=(b[1]+b[3])/2;
+    o.w=Math.max(10,(b[2]-b[0])*1.25);o.h=Math.max(10,(b[3]-b[1])*1.9);o.rot=t.rot||0;
+    o._w0=o.w;o._h0=o.h;
+  });
+}
+function newUnderlay(){
+  var t=activeTextObj();
+  if(!t){el('warn').textContent='اختار الاسم الأول بعدين اضغط «خلفية للاسم»';return;}
+  if(!t._id)t._id='t'+Math.random().toString(36).slice(2,8);
+  pushUndo();
+  var b=textBBox(t);
+  var o={type:'shape',shape:'circle',x:(b[0]+b[2])/2,y:(b[1]+b[3])/2,
+         w:Math.max(10,Math.round((b[2]-b[0])*1.25)),h:Math.max(10,Math.round((b[3]-b[1])*1.9)),
+         rot:t.rot||0,color:PAL[5],stitch:'fill',density:0.6,angle:0,role:'underlay',_parent:t._id};
+  var idx=O.indexOf(t);
+  O.splice(idx<0?0:idx,0,o);
+  sel=O.indexOf(o);
+  refresh();
+  el('warn').textContent='🟨 خلفية تحت الاسم — غيّر لونها من لوحة الألوان، ولو كبّرت الاسم هتكبر معاه';
 }
 function newText(t){
   var sp=freeSpot(100,36);
@@ -583,6 +619,8 @@ function renderTpl(){
   var bi=document.createElement('button');bi.className='tpl';bi.textContent='🖼 استيراد صورة';
   bi.onclick=function(){el('imgin').click();};
   t.appendChild(bi);
+  var bu=document.createElement('button');bu.className='tpl';bu.textContent='🟨 خلفية للاسم';
+  bu.onclick=newUnderlay;t.appendChild(bu);
   var bn=document.createElement('button');bn.className='tpl';bn.textContent='✍️ تصميم باسم';
   bn.onclick=openName;t.appendChild(bn);
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
