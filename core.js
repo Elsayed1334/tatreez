@@ -389,15 +389,17 @@ function toDST(blocks,name){
   seq.forEach(function(bl){bl.stitches.forEach(function(st){has=true;var x=st.x*10,y=st.y*10;
     if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});});
   if(!has){b=[0,0,0,0];}
+  /* توسيط التصميم على نقطة الصفر: هيدر DST بيقيس من مركز التصميم (+X/-X/+Y/-Y) */
+  var ccx=Math.round((b[0]+b[2])/2), ccy=Math.round((b[1]+b[3])/2);
   var colorChanges=0;
   for(var q=1;q<seq.length;q++){if((seq[q].color||'').toLowerCase()!==(seq[q-1].color||'').toLowerCase())colorChanges++;}
   var hdr='LA:'+(name||'TATREEZ').slice(0,16).padEnd(16,' ')+'\r'
     +'ST:'+String(total+colorChanges+seq.length).padStart(7,' ')+'\r'
     +'CO:'+String(colorChanges).padStart(3,' ')+'\r'
-    +'+X:'+String(Math.abs(Math.round(b[2]))).padStart(5,' ')+'\r'
-    +'-X:'+String(Math.abs(Math.round(b[0]))).padStart(5,' ')+'\r'
-    +'+Y:'+String(Math.abs(Math.round(b[3]))).padStart(5,' ')+'\r'
-    +'-Y:'+String(Math.abs(Math.round(b[1]))).padStart(5,' ')+'\r'
+    +'+X:'+String(Math.abs(Math.round(b[2]-ccx))).padStart(5,' ')+'\r'
+    +'-X:'+String(Math.abs(Math.round(b[0]-ccx))).padStart(5,' ')+'\r'
+    +'+Y:'+String(Math.abs(Math.round(b[3]-ccy))).padStart(5,' ')+'\r'
+    +'-Y:'+String(Math.abs(Math.round(b[1]-ccy))).padStart(5,' ')+'\r'
     +'AX:+'+String(0).padStart(5,' ')+'\r'+'AY:+'+String(0).padStart(5,' ')+'\r'
     +'MX:+'+String(0).padStart(5,' ')+'\r'+'MY:+'+String(0).padStart(5,' ')+'\r'
     +'PD:'+'******'+'\r';
@@ -426,15 +428,15 @@ function toDST(blocks,name){
     var sts=bl.stitches;
     if(!sts.length)return;
     var f=sts[0];
-    if(bi>0||f.jump){moveTo(f.x*10,f.y*10,true);lastJump=true;}
-    else{moveTo(f.x*10,f.y*10,false);lastJump=false;}
+    /* أول حركة من نقطة الصفر لازم تكون JUMP مش غرزة، وإلا الماكينة تخيط خط قطرى */
+    moveTo(f.x*10-ccx,f.y*10-ccy,true);lastJump=true;
     for(var k=1;k<sts.length;k++){
       var st=sts[k];
       if(st.jump){
         if(!lastJump)trim();
-        moveTo(st.x*10,st.y*10,true);lastJump=true;
+        moveTo(st.x*10-ccx,st.y*10-ccy,true);lastJump=true;
       }else{
-        moveTo(st.x*10,st.y*10,false);lastJump=false;
+        moveTo(st.x*10-ccx,st.y*10-ccy,false);lastJump=false;
       }
     }
   });
