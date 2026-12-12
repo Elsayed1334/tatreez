@@ -411,7 +411,10 @@ function toDST(blocks,name){
   function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);bytes.push(r[0],r[1],r[2]);}
   function trim(){rec(0,0,'jump');trims++;lastJump=true;}
   function moveTo(x,y,isJump){
-    var dx=Math.round(x-px),dy=Math.round(y-py);
+    /* لازم الإحداثيات تتحوّل لعدد صحيح قبل حساب الفرق، وإلا التقريب بيتراكم
+       على آلاف الغرز ويطلع التصميم مزحوم عن المركز */
+    x=Math.round(x);y=Math.round(y);
+    var dx=x-px,dy=y-py;
     if(dx===0&&dy===0){px=x;py=y;return;}
     while(dx!==0||dy!==0){
       var sx=Math.max(-121,Math.min(121,dx)),sy=Math.max(-121,Math.min(121,dy));
