@@ -75,6 +75,7 @@ function objPolys(o){
     });
     FONT=oldF;
   }
+  else if(o.type==='img'&&o.polys&&o.polys.length){polys=o.polys.map(function(p){return p.map(function(q){return [q[0],q[1]];});});}
   else if(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]){polys=window.SHAPELIB.G[o.gen][1]().map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
   else{polys=unitShape(o.shape).map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
   var b=[1e9,1e9,-1e9,-1e9];
@@ -224,7 +225,7 @@ function refreshLayers(){
   O.forEach(function(o,i){
     var d=document.createElement('div');
     d.className='layer'+(i===sel?' active':'');
-    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||''))))+'</span>';
+    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):(o.type==='img'?('صورة ('+(o.polys?o.polys.length:0)+' مسار)'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||'')))))+'</span>';
     var up=document.createElement('button');up.className='x';up.textContent='▲';up.title='لتحت';
     up.onclick=function(e){e.stopPropagation();if(i>0){var t=O[i-1];O[i-1]=O[i];O[i]=t;sel=i-1;commit(false);}};
     var dn=document.createElement('button');dn.className='x';dn.textContent='▼';dn.title='لفوق';
@@ -262,6 +263,30 @@ function freeSpot(w,h){
 function newText(t){
   var sp=freeSpot(100,36);
   addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:45});
+}
+function importImageFile(file){
+  if(!file){el('warn').textContent='مفيش صورة';return;}
+  var url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){
+    var MAX=280, sc=Math.min(1,MAX/Math.max(img.width,img.height));
+    var w=Math.max(8,Math.round(img.width*sc)), h=Math.max(8,Math.round(img.height*sc));
+    var c=document.createElement('canvas'); c.width=w; c.height=h;
+    var g=c.getContext('2d');
+    g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+    var data;
+    try{data=g.getImageData(0,0,w,h).data;}catch(e){el('warn').textContent='مش قادر أقرأ الصورة';URL.revokeObjectURL(url);return;}
+    var res=Emb.imageToPolys(data,w,h,{threshold:128,targetMM:80,eps:1.1,maxLoops:40});
+    URL.revokeObjectURL(url);
+    if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة في الصورة — جرّب صورة أوضح وأعلى تباين';return;}
+    var sp=freeSpot(80,80);
+    var o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:80,h:80,rot:0,color:PAL[8],stitch:'running',density:0.45,angle:45};
+    addObj(o);
+    var n=objStitches(o).length;
+    el('warn').textContent='✅ الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة لـ«تعبئة» من الخصائص لو عايزها مليانة.';
+    fitView(); refresh();
+  };
+  img.onerror=function(){el('warn').textContent='الصورة مش مقروءة';URL.revokeObjectURL(url);};
+  img.src=url;
 }
 function newShape(s){
   var sq=freeSpot(80,80);
@@ -503,6 +528,9 @@ function renderTpl(){
   t.appendChild(bc);
   var bl=document.createElement('button');bl.className='tpl';bl.textContent='📚 مكتبة الأشكال';
   bl.onclick=openLib;t.appendChild(bl);
+  var bi=document.createElement('button');bi.className='tpl';bi.textContent='🖼 استيراد صورة';
+  bi.onclick=function(){el('imgin').click();};
+  t.appendChild(bi);
   var bn=document.createElement('button');bn.className='tpl';bn.textContent='✍️ تصميم باسم';
   bn.onclick=openName;t.appendChild(bn);
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
@@ -557,6 +585,7 @@ el('savep').onclick=function(){
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(el('pname').value||'tatreez')+'.tjson';a.click();
 };
 el('openp').onclick=function(){el('filein').click();};
+el('imgin').onchange=function(e){var f=e.target.files&&e.target.files[0];importImageFile(f);e.target.value='';};
 el('filein').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
   var r=new FileReader();
