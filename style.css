@@ -137,3 +137,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .expmenu .exfr{border-top:1px solid rgba(255,255,255,.12);margin-top:4px;justify-content:flex-start}
 .frb{background:#2f6fed;color:#fff;font-size:10px;border-radius:4px;padding:0 4px;font-weight:700}
 .frb.ub{background:#00a884}
+
+/* the 44px tap-target rule makes the rail buttons wider than the rail on phones */
+@media (max-width:620px){
+  .rail{width:58px;padding:8px 7px}
+  .rail-sep{width:34px}
+}
