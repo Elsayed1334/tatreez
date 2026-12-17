@@ -143,3 +143,5 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .rail{width:58px;padding:8px 7px}
   .rail-sep{width:34px}
 }
+/* حد أدنى 12px */
+.statusbar{font-size:12px}
