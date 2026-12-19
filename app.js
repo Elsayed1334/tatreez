@@ -87,8 +87,9 @@ function objPolys(o){
   polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
   var pw=Math.max(0.01,b[2]-b[0]),ph=Math.max(0.01,b[3]-b[1]);
   var s=Math.min(o.w/pw,o.h/ph),rad=(o.rot||0)*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
+  var fx=o.fx?-1:1, fy=o.fy?-1:1;
   return polys.map(function(p){return p.map(function(q){
-    var X=(q[0]-b[0]-pw/2)*s, Y=(q[1]-b[1]-ph/2)*s;
+    var X=(q[0]-b[0]-pw/2)*s*fx, Y=(q[1]-b[1]-ph/2)*s*fy;
     return [o.x+X*ca-Y*sa, o.y+X*sa+Y*ca];
   });});
 }
@@ -461,7 +462,18 @@ bind('p_rot',function(o,v){o.rot=num(v,0);});
 if(el('p_frame'))el('p_frame').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].role='frame';else delete O[sel].role;refresh();};
 if(el('expframe'))el('expframe').onchange=function(){EXPFRAME=this.checked;refresh();};
 if(el('ctr'))el('ctr').onclick=function(){if(sel<0)return;pushUndo();O[sel].x=HOOP.w/2;O[sel].y=HOOP.h/2;refresh();el('warn').textContent='⊙ العنصر اتوسّط في الإطار';};
-if(el('rst'))el('rst').onclick=function(){if(sel<0)return;pushUndo();var o=O[sel];if(o._w0)o.w=o._w0;if(o._h0)o.h=o._h0;refresh();el('warn').textContent='↺ رجع للمقاس الأصلي';};
+if(el('rst'))/* ---------- قلب التصميم أفقي/رأسي (بيتطبق على الشاشة وعلى ملف DST) ---------- */
+function flipSel(axis){
+  /* القلب بيطبق على التصميم كله — زي قلب الصورة — وعلى ملف DST بنفس الشكل */
+  if(!O.length){el('warn').textContent='ضيف عنصر الأول';return;}
+  pushUndo();
+  O.forEach(function(o){if(axis==='x')o.fx=!o.fx;else o.fy=!o.fy;});
+  refresh();
+  el('warn').textContent='التصميم كله اتقلب '+(axis==='x'?'أفقي ⇋':'رأسي ⇅')+' — التصدير هيطلع بنفس القلب.';
+}
+if(el('fliph'))el('fliph').onclick=function(){flipSel('x');};
+if(el('flipv'))el('flipv').onclick=function(){flipSel('y');};
+el('rst').onclick=function(){if(sel<0)return;pushUndo();var o=O[sel];if(o._w0)o.w=o._w0;if(o._h0)o.h=o._h0;refresh();el('warn').textContent='↺ رجع للمقاس الأصلي';};
 bind('p_color',function(o,v){o.color=v;});
 bind('p_stitch',function(o,v){o.stitch=v;});
 el('p_stitch').addEventListener('change',function(){learnStitch(el('p_stitch').value);});
