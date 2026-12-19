@@ -207,3 +207,11 @@ html body img,html body video,html body iframe,html body canvas,html body svg{ma
 .lib .it button{font:700 11px/1 "Cairo",sans-serif;border-radius:8px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;padding:6px 8px;cursor:pointer}
 .lib .it button.dl{border-color:#e53935;color:#e53935}
 .lib .empty{grid-column:1/-1;opacity:.6;font-size:12px;text-align:center;padding:8px}
+
+/* ترتيب الألوان */
+.corder{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.corder .cr{display:flex;align-items:center;gap:8px;border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:6px 8px}
+.corder .sw{width:22px;height:22px;border-radius:6px;border:1px solid rgba(0,0,0,.25);flex:0 0 auto}
+.corder .nm{font-size:11.5px;flex:1;font-weight:700}
+.corder .n{font-size:11px;opacity:.75}
+.corder button{font:700 13px/1 "Cairo",sans-serif;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;border-radius:8px;min-width:32px;min-height:32px;cursor:pointer}

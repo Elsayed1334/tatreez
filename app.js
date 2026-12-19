@@ -5,6 +5,41 @@ var EXPFRAME=true; /* هل الإطار داخل التصدير؟ الإطار �
 var handles=[]; /* مقابض تحجيم العنصر المحدد */
 function isFrame(o){return !!(o&&o.role==='frame');}
 function exportObjs(){return O.filter(function(o){return EXPFRAME||!isFrame(o);});}
+/* ترتيب بلوكات الألوان في التصدير */
+var CORDERKEY='tz_color_order';
+function corderGet(){try{return JSON.parse(localStorage.getItem(CORDERKEY)||'[]')||[];}catch(e){return [];}}
+function corderSet(v){try{localStorage.setItem(CORDERKEY,JSON.stringify(v));}catch(e){}}
+function colorList(){
+  var seen=[],out=[];
+  O.forEach(function(o){var c=(o.color||'#000000').toLowerCase();if(seen.indexOf(c)<0){seen.push(c);out.push(c);}});
+  var co=corderGet();
+  out.sort(function(x,y){var ix=co.indexOf(x),iy=co.indexOf(y);if(ix<0)ix=999;if(iy<0)iy=999;return ix-iy;});
+  return out;
+}
+function orderedForExport(list){
+  var co=corderGet();
+  if(!co.length)return list;
+  return list.slice().sort(function(a,b){
+    var ia=co.indexOf((a.color||'').toLowerCase()),ib=co.indexOf((b.color||'').toLowerCase());
+    if(ia<0)ia=999;if(ib<0)ib=999;
+    return ia-ib;
+  });
+}
+function renderColorOrder(){
+  var box=el('colorOrder');if(!box)return;
+  var cs=colorList();box.innerHTML='';
+  if(cs.length<2){box.innerHTML='<div class="empty" style="font-size:12px;opacity:.6">لون واحد بس — الترتيب يبان لما يبقى فيه أكتر من لون</div>';return;}
+  cs.forEach(function(c,i){
+    var n=O.filter(function(o){return (o.color||'').toLowerCase()===c;}).length;
+    var d=document.createElement('div');d.className='cr';
+    d.innerHTML='<span class="sw" style="background:'+c+'"></span><span class="nm">'+c+'</span><span class="n">'+n+' عنصر</span>';
+    var up=document.createElement('button');up.textContent='▲';up.title='قدّم اللون';
+    var dn=document.createElement('button');dn.textContent='▼';dn.title='أخّر اللون';
+    up.onclick=function(){var arr=colorList();if(i<=0)return;var t=arr[i-1];arr[i-1]=arr[i];arr[i]=t;corderSet(arr);renderColorOrder();el('warn').textContent='🎨 ترتيب الألوان اتغيّر — بيتطبق على التصدير';};
+    dn.onclick=function(){var arr=colorList();if(i>=arr.length-1)return;var t=arr[i+1];arr[i+1]=arr[i];arr[i]=t;corderSet(arr);renderColorOrder();el('warn').textContent='🎨 ترتيب الألوان اتغيّر — بيتطبق على التصدير';};
+    d.appendChild(up);d.appendChild(dn);box.appendChild(d);
+  });
+}
 /* ---------- ترتيب أنواع الغرز حسب الاستخدام ---------- */
 var STITCH_DEF=['satin','fill','tatami','outline','running'];
 var STITCH_LBL={satin:'ساتان (أعمدة)',fill:'تعبئة',tatami:'تاتامي',outline:'حدود (أوتلاين)',running:'عادية'};
@@ -142,7 +177,9 @@ function objStitches(o){
 }
 function buildBlocks(list){
   var blocks=[];
-  (list||O).forEach(function(o){
+  var src=(list||O);
+  if(list&&list!==O)src=orderedForExport(src); /* مسار التصدير */
+  src.forEach(function(o){
     var st=objStitches(o);
     if(!st.length)return;
     blocks.push({color:o.color,stitches:st,role:o.role||''});
@@ -340,6 +377,7 @@ if(el('lreset'))el('lreset').onclick=function(){
   draw();refreshProps();
 };
 function refreshLayers(){
+  if(typeof renderColorOrder==='function')renderColorOrder();
   var L=el('layers');L.innerHTML='';
   O.forEach(function(o,i){
     var d=document.createElement('div');
