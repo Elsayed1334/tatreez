@@ -192,3 +192,7 @@ html body img,html body video,html body iframe,html body canvas,html body svg{ma
 .chips .ch.on{background:#c9a227;color:#12212f;border-color:#c9a227}
 .chips .ch.sp{opacity:.65;font-size:13px}
 .chips .ch-empty{opacity:.6;font-size:12px}
+
+/* محاكاة الغرز */
+#simbtn.on{background:#c9a227;color:#12212f}
+.simstat{font-weight:700;color:#c9a227}

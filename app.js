@@ -845,6 +845,64 @@ function loadAllFonts(cb){
   var list=Object.keys(names),i=0;
   (function step(){if(i>=list.length){cb();return;}ensureFont(list[i++],step);})();
 }
+/* ---------- محاكاة الغرز خطوة بخطوة ---------- */
+var SIM={on:false,i:0,raf:0,speed:8,list:[],bg:null};
+function simList(){
+  var out=[];
+  buildBlocks(exportObjs()).forEach(function(bl){
+    bl.stitches.forEach(function(s){out.push({x:s.x,y:s.y,c:bl.color,jump:!!s.jump});});
+  });
+  return out;
+}
+function simStop(){
+  if(SIM.raf)cancelAnimationFrame(SIM.raf);
+  SIM.raf=0;SIM.on=false;
+  var b=el('simbtn');if(b){b.textContent='▶';b.classList.remove('on');}
+  var st=el('simstat');if(st)st.textContent='';
+  draw();
+}
+function simStart(){
+  SIM.list=simList();
+  if(!SIM.list.length){alert('ضيف عنصر الأول');return;}
+  draw();
+  SIM.bg=document.createElement('canvas');SIM.bg.width=cv.width;SIM.bg.height=cv.height;
+  SIM.bg.getContext('2d').drawImage(cv,0,0);
+  SIM.on=true;SIM.i=0;
+  var b=el('simbtn');if(b){b.textContent='⏸';b.classList.add('on');}
+  (function step(){
+    if(!SIM.on)return;
+    SIM.i+=SIM.speed;
+    if(SIM.i>=SIM.list.length){SIM.i=SIM.list.length;simDraw();
+      SIM.on=false;var b2=el('simbtn');if(b2){b2.textContent='▶';b2.classList.remove('on');}
+      var st=el('simstat');if(st)st.textContent='خلصت المحاكاة: '+SIM.list.length+' غرزة';return;}
+    simDraw();
+    SIM.raf=requestAnimationFrame(step);
+  })();
+}
+function simDraw(){
+  if(SIM.bg)ctx.drawImage(SIM.bg,0,0);
+  var list=SIM.list;
+  ctx.save();
+  ctx.fillStyle='rgba(255,255,255,.8)';ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.strokeStyle='#8fa6c8';ctx.lineWidth=2;ctx.strokeRect(view.ox,view.oy,HOOP.w*view.z,HOOP.h*view.z);
+  ctx.lineWidth=Math.max(1,view.z*0.22);
+  var prev=null;
+  for(var k=0;k<SIM.i&&k<list.length;k++){
+    var s=list[k];
+    if(s.jump||!prev){prev=s;continue;}
+    var p1=toScreen(prev.x,prev.y),p2=toScreen(s.x,s.y);
+    ctx.strokeStyle=s.c;ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+    prev=s;
+  }
+  if(SIM.i>0){
+    var cur=list[Math.min(SIM.i,list.length)-1],p=toScreen(cur.x,cur.y);
+    ctx.beginPath();ctx.arc(p[0],p[1],Math.max(4,view.z*0.9),0,Math.PI*2);
+    ctx.fillStyle='#e53935';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
+  }
+  ctx.restore();
+  var st=el('simstat');if(st)st.textContent='محاكاة: '+SIM.i+' / '+list.length+' غرزة';
+}
+if(el('simbtn'))el('simbtn').onclick=function(){if(SIM.on)simStop();else simStart();};
 el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');var pn=(el('pname').value||'').trim();if(!pn||pn==='تصميم جديد')pn='tatreez';var dz=Emb.toDST(r.blocks,pn);download(dz,pn.replace(/[\\/:*?"<>|]+/g,'-')+'.dst');el('warn').textContent='✅ الملف: '+dz.blockCount+' عنصر منفصل — '+dz.trims+' قصّة خيط — '+dz.colorChanges+' وقفة لون'+(EXPFRAME?'':' — من غير الإطار');});};
 el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;download(Emb.toEXP(r.blocks),'tatreez.exp');});};
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tatreez.png';a.click();});};
