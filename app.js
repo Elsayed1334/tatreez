@@ -276,6 +276,8 @@ function refreshProps(){
   if(el('p_len'))el('p_len').value=o.len||3;
   if(el('p_underlay'))el('p_underlay').checked=o.underlay!==false;
   if(el('p_frame'))el('p_frame').checked=isFrame(o);
+  if(el('imgOpts'))el('imgOpts').hidden=!(o.type==='img'&&IMG.data);
+  if(o.type==='img')IMG.obj=o;
   el('dv').textContent=(o.density||0.45).toFixed(2);el('av').textContent=o.angle||45;
   if(el('p_arc'))el('p_arc').value=o.arc||0;
   if(el('arcv'))el('arcv').textContent=(o.arc||0);
@@ -416,6 +418,26 @@ function newText(t){
   var sp=freeSpot(100,36);
   addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:45});
 }
+var IMG={data:null,w:0,h:0,obj:null};
+function retraceImg(){
+  if(!IMG.data){el('warn').textContent='استورد صورة الأول';return;}
+  var thr=parseInt((el('imgThr')&&el('imgThr').value)||128,10);
+  if(el('imgInv')&&el('imgInv').checked)thr=255-thr;
+  var eps=parseFloat((el('imgEps')&&el('imgEps').value)||1.1);
+  var loops=parseInt((el('imgLoops')&&el('imgLoops').value)||40,10);
+  var res=Emb.imageToPolys(IMG.data,IMG.w,IMG.h,{threshold:thr,targetMM:80,eps:eps,maxLoops:loops});
+  if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
+  var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
+  if(o){pushUndo();o.polys=res.polys;}
+  else{
+    var SZ=110, sp=(O.length===0)?[HOOP.w/2,HOOP.h/2]:freeSpot(SZ,SZ);
+    o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'running',density:0.45,angle:45};
+    IMG.obj=o; addObj(o);
+  }
+  fitView(); refresh();
+  var n=objStitches(o).length;
+  el('warn').textContent='✅ الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة لـ«تعبئة» لو عايزها مليانة.';
+}
 function importImageFile(file){
   if(!file){el('warn').textContent='مفيش صورة';return;}
   var url=URL.createObjectURL(file), img=new Image();
@@ -427,16 +449,9 @@ function importImageFile(file){
     g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
     var data;
     try{data=g.getImageData(0,0,w,h).data;}catch(e){el('warn').textContent='مش قادر أقرأ الصورة';URL.revokeObjectURL(url);return;}
-    var res=Emb.imageToPolys(data,w,h,{threshold:128,targetMM:80,eps:1.1,maxLoops:40});
     URL.revokeObjectURL(url);
-    if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة في الصورة — جرّب صورة أوضح وأعلى تباين';return;}
-    var SZ=110;
-    var sp=(O.length===0)?[HOOP.w/2,HOOP.h/2]:freeSpot(SZ,SZ);
-    var o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'running',density:0.45,angle:45};
-    addObj(o);
-    var n=objStitches(o).length;
-    fitView(); refresh();
-    el('warn').textContent='✅ الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة لـ«تعبئة» من الخصائص لو عايزها مليانة.';
+    IMG.data=data;IMG.w=w;IMG.h=h;IMG.obj=null;
+    retraceImg();
   };
   img.onerror=function(){el('warn').textContent='الصورة مش مقروءة';URL.revokeObjectURL(url);};
   img.src=url;
@@ -829,6 +844,54 @@ el('savep').onclick=function(){
 };
 el('openp').onclick=function(){el('warn').textContent='📂 اختار ملف .tjson من جهازك';el('filein').click();};
 el('imgin').onchange=function(e){var f=e.target.files&&e.target.files[0];importImageFile(f);e.target.value='';};
+if(el('imgRe'))el('imgRe').onclick=function(){retraceImg();};
+if(el('imgThr'))el('imgThr').addEventListener('input',function(){if(el('imgThrv'))el('imgThrv').textContent=this.value;});
+if(el('imgThr'))el('imgThr').addEventListener('change',function(){retraceImg();});
+if(el('imgInv'))el('imgInv').onchange=function(){retraceImg();};
+if(el('imgEps'))el('imgEps').onchange=function(){retraceImg();};
+if(el('imgLoops'))el('imgLoops').onchange=function(){retraceImg();};
+
+/* ---------- مكتبة التصاميم ---------- */
+var LIBKEY='tz_library_v1';
+function libGet(){try{return JSON.parse(localStorage.getItem(LIBKEY)||'[]')||[];}catch(e){return [];}}
+function libPut(arr){try{localStorage.setItem(LIBKEY,JSON.stringify(arr));return true;}catch(e){alert('مساحة التخزين اتملّت — امسح تصميم قديم الأول');return false;}}
+function libThumb(){
+  var t=document.createElement('canvas');t.width=150;t.height=100;
+  var g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,150,100);
+  var sc=Math.min(150/cv.width,100/cv.height);
+  g.drawImage(cv,(150-cv.width*sc)/2,(100-cv.height*sc)/2,cv.width*sc,cv.height*sc);
+  return t.toDataURL('image/jpeg',0.6);
+}
+function libRender(){
+  var box=el('libList');if(!box)return;
+  var arr=libGet();box.innerHTML='';
+  if(!arr.length){box.innerHTML='<div class="empty">لسه مفيش تصاميم محفوظة</div>';return;}
+  arr.slice().reverse().forEach(function(it){
+    var d=document.createElement('div');d.className='it';
+    d.innerHTML='<img src="'+(it.thumb||'')+'" alt=""><div class="nm">'+String(it.name||'بدون اسم').replace(/[<>&]/g,'')+'</div>'
+      +'<div class="row"><button data-a="open">افتح</button><button class="dl" data-a="del">امسح</button></div>';
+    d.querySelector('[data-a="open"]').onclick=function(){
+      pushUndo();O=JSON.parse(JSON.stringify(it.objects||[]));sel=-1;
+      if(it.hoop&&it.hoop.w){HOOP.w=it.hoop.w;HOOP.h=it.hoop.h;}
+      el('pname').value=it.name||'تصميم';fitView();refresh();
+      el('warn').textContent='📂 فتحت: '+(it.name||'تصميم');
+    };
+    d.querySelector('[data-a="del"]').onclick=function(){
+      if(!confirm('تمسح «'+(it.name||'تصميم')+'» من المكتبة؟'))return;
+      libPut(libGet().filter(function(x){return x.id!==it.id;}));libRender();
+    };
+    box.appendChild(d);
+  });
+}
+if(el('libSave'))el('libSave').onclick=function(){
+  if(!O.length){el('warn').textContent='مفيش حاجة تتحفظ';return;}
+  draw();
+  var arr=libGet();
+  arr.push({id:'d'+Date.now(),name:(el('pname').value||'تصميم').trim()||'تصميم',ts:Date.now(),
+            hoop:{w:HOOP.w,h:HOOP.h},objects:JSON.parse(JSON.stringify(O)),thumb:libThumb()});
+  if(libPut(arr)){libRender();el('warn').textContent='✅ اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';}
+};
+libRender();
 el('filein').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
   var r=new FileReader();

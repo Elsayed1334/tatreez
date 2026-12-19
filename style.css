@@ -196,3 +196,14 @@ html body img,html body video,html body iframe,html body canvas,html body svg{ma
 /* محاكاة الغرز */
 #simbtn.on{background:#c9a227;color:#12212f}
 .simstat{font-weight:700;color:#c9a227}
+
+/* مكتبة التصاميم */
+.libbar{margin:6px 0}
+.lib{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.lib .it{border:1px solid rgba(128,128,128,.35);border-radius:12px;padding:6px;background:rgba(255,255,255,.03);text-align:center}
+.lib .it img{width:100%;height:62px;object-fit:contain;background:#fff;border-radius:8px;display:block}
+.lib .it .nm{font-size:11.5px;font-weight:700;margin:5px 0 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lib .it .row{display:flex;gap:4px;justify-content:center}
+.lib .it button{font:700 11px/1 "Cairo",sans-serif;border-radius:8px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;padding:6px 8px;cursor:pointer}
+.lib .it button.dl{border-color:#e53935;color:#e53935}
+.lib .empty{grid-column:1/-1;opacity:.6;font-size:12px;text-align:center;padding:8px}
