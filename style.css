@@ -160,3 +160,26 @@ html,body{max-width:100%;overflow-x:hidden}
 html body > main,html body > #app,html body > #main,html body > .app,html body > .wrap,html body > .page{
   width:100%!important;box-sizing:border-box}
 html body img,html body video,html body iframe,html body canvas,html body svg{max-width:100%}
+
+/* ===== 🔎 دوّر على الاسم (١٩ ديسمبر) ===== */
+.nsmodal{position:fixed;inset:0;background:#050c18cc;z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+.nsmodal[hidden]{display:none}
+.nsbox{background:var(--panel);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;
+  border-top:2px solid var(--gold);padding:14px 14px 20px;box-shadow:0 -10px 40px #000a}
+.nshead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:16px;color:var(--gold)}
+.nsx{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;width:38px;height:38px;font-size:16px;cursor:pointer}
+.nsname{width:100%;margin-bottom:4px;font-size:16px}
+.nslabel{font-size:12px;color:var(--muted);font-weight:700;margin:10px 0 6px}
+.nschips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.nschips::-webkit-scrollbar{display:none}
+.nschip{flex:0 0 auto;border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:999px;
+  padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:38px}
+.nschip.on{background:var(--gold);color:#2a1e00;border-color:transparent}
+.nsgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.nscard{display:flex;flex-direction:column;gap:5px;align-items:center;background:var(--panel2);border:1px solid var(--line);
+  border-radius:12px;padding:7px;cursor:pointer;font-family:inherit}
+.nscard:active{border-color:var(--gold)}
+.nscard canvas{width:100%;height:auto;display:block;border-radius:8px;background:#fff}
+.nscard span{font-size:11.5px;font-weight:700;color:var(--muted)}
+.nsfoot{font-size:12px;color:var(--muted);margin-top:12px;text-align:center;line-height:1.6}
+.nslab{grid-column:1/-1;text-align:center;font-size:13px;color:var(--muted);padding:18px}

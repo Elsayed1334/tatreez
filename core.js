@@ -394,7 +394,7 @@ function toDST(blocks,name){
   var colorChanges=0;
   for(var q=1;q<seq.length;q++){if((seq[q].color||'').toLowerCase()!==(seq[q-1].color||'').toLowerCase())colorChanges++;}
   var hdr='LA:'+(name||'TATREEZ').slice(0,16).padEnd(16,' ')+'\r'
-    +'ST:'+String(total+colorChanges+seq.length).padStart(7,' ')+'\r'
+    +'ST:'+String(0).padStart(7,' ')+'\r'
     +'CO:'+String(colorChanges).padStart(3,' ')+'\r'
     +'+X:'+String(Math.abs(Math.round(b[2]-ccx))).padStart(5,' ')+'\r'
     +'-X:'+String(Math.abs(Math.round(b[0]-ccx))).padStart(5,' ')+'\r'
@@ -403,12 +403,12 @@ function toDST(blocks,name){
     +'AX:+'+String(0).padStart(5,' ')+'\r'+'AY:+'+String(0).padStart(5,' ')+'\r'
     +'MX:+'+String(0).padStart(5,' ')+'\r'+'MY:+'+String(0).padStart(5,' ')+'\r'
     +'PD:'+'******'+'\r';
-  var bytes=[];
-  for(var i=0;i<hdr.length;i++)bytes.push(hdr.charCodeAt(i)&0xFF);
-  bytes.push(0x1A);
-  while(bytes.length<512)bytes.push(0x20);
+  /* الغرز بتتولّد الأول في مصفوفة لوحدها، عشان ترويسة ST تتحسب من عدد السجلات
+     الحقيقي (غرز + jumps + trims + تغييرات اللون) مش من تقدير. بعض برامج
+     الماكينات بتقرا ST وتقارنها بعدد السجلات اللي بتقراها. */
+  var body=[];
   var px=0,py=0,trims=0,lastJump=false;
-  function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);bytes.push(r[0],r[1],r[2]);}
+  function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);body.push(r[0],r[1],r[2]);}
   function trim(){rec(0,0,'jump');trims++;lastJump=true;}
   function moveTo(x,y,isJump){
     /* لازم الإحداثيات تتحوّل لعدد صحيح قبل حساب الفرق، وإلا التقريب بيتراكم
@@ -444,6 +444,12 @@ function toDST(blocks,name){
     }
   });
   rec(0,0,'end');
+  var bytes=[];
+  var hdr2=hdr.replace(/ST: *(\d+)/,'ST:'+String(Math.round(body.length/3)).padStart(7,' '));
+  for(var hi=0;hi<hdr2.length;hi++)bytes.push(hdr2.charCodeAt(hi)&0xFF);
+  bytes.push(0x1A);
+  while(bytes.length<512)bytes.push(0x20);
+  for(var bi2=0;bi2<body.length;bi2++)bytes.push(body[bi2]);
   var out=new Uint8Array(bytes);
   out.trims=trims;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;
   return out;

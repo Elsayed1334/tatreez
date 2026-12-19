@@ -76,7 +76,7 @@ function objPolys(o){
       lp.forEach(function(p){p.forEach(function(q){if(q[0]<lb[0])lb[0]=q[0];if(q[0]>lb[2])lb[2]=q[0];});});
       var cw=(lb[0]+lb[2])/2;
       var dy=(i-(lines.length-1)/2)*lh;
-      lp.forEach(function(p){polys.push(p.map(function(q){return [q[0]-cw,q[1]+dy];}));});
+      lp.forEach(function(p){polys.push(p.map(function(q){return [q[0]-cw,-q[1]+dy];}));});
     });
     FONT=oldF;
   }
@@ -590,6 +590,9 @@ function fitText(txt,shape,ratio,dyRatio){
 var TPL=[
  ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0,role:'frame'};
    return [fr,fitText('محمد',fr,0.74,0)];}],
+ ['وسام',function(){var fr={type:'shape',gen:'frameOval',x:150,y:150,w:190,h:170,rot:0,color:PAL[3],stitch:'fill',density:0.45,angle:45,role:'frame'};
+   var st={type:'shape',gen:'star5',x:150,y:52,w:46,h:46,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:45};
+   return [fr,st,fitText('محمد',fr,0.62,0.03)];}],
  ['قلب واسم',function(){var h={type:'shape',shape:'heart',x:150,y:150,w:160,h:140,rot:0,color:PAL[0],stitch:'fill',density:0.5,angle:0};
    var t=fitText('محمد',h,0.80,-0.02);t.density=0.3;t.angle=45;return [h,t];}],
  ['نجمة',function(){var s={type:'shape',shape:'star',x:150,y:150,w:170,h:170,rot:0,color:PAL[3],stitch:'fill',density:0.5,angle:30};
@@ -623,6 +626,8 @@ function renderTpl(){
   bu.onclick=newUnderlay;t.appendChild(bu);
   var bn=document.createElement('button');bn.className='tpl';bn.textContent='✍️ تصميم باسم';
   bn.onclick=openName;t.appendChild(bn);
+  var bs=document.createElement('button');bs.className='tpl';bs.id='nsBtn';bs.textContent='🔎 دوّر على الاسم';
+  bs.onclick=nsOpen;t.appendChild(bs);
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
   b2.onclick=function(){pushUndo();O=[];sel=-1;refresh();};
   t.appendChild(b2);
@@ -656,7 +661,8 @@ function applyHoop(){
     el('warn').textContent=msg;
   }else{
     if(el('customsz'))el('customsz').hidden=true;
-    if(v==='100')HOOP={w:100,h:100};
+    if(v==='180x23')HOOP={w:180,h:23};
+    else if(v==='100')HOOP={w:100,h:100};
     else if(v==='130x180')HOOP={w:130,h:180};
     else if(v==='180x300')HOOP={w:180,h:300};
     else HOOP={w:300,h:300};
@@ -702,4 +708,117 @@ if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,colo
 sel=0;refresh();fitView();
 window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClientRect();cv.width=Math.max(320,Math.round(r.width));cv.height=Math.max(240,Math.round(r.height));fitView();draw();});
 setTimeout(function(){syncCanvasAspect();},60);
+
+/* ---------- 🔎 دوّر على الاسم: الاسم بكل الخطوط والقوالب، معاينة واختيار وتصدير ---------- */
+var NFONT=[['default','نسخ سميك'],['naskh','نسخ'],['kufi','كوفي'],['cairo','القاهرة'],['tajawal','تجوال'],['amiri','أميري'],['almarai','المراعي'],['changa','تشانجا'],['messiri','المسيري']];
+var NSIZES=[['180x23','١٨٠×٢٣',180,23],['180x96','١٨٠×٩٦',180,96],['200x200','٢٠٠×٢٠٠',200,200],['100x100','١٠٠×١٠٠',100,100]];
+var NTPL=[['frame','اسم في إطار'],['medal','وسام'],['star','نجمة'],['circle','دائرة'],['heart','قلب']];
+var nsState={tpl:'frame',size:0,name:'محمد'};
+function nsDesign(name,tpl,W,H,font){
+  var cx=W/2, cy=H/2, objs=[], s=Math.min(W,H);
+  function txt(w,h,dy,col,stitch,dens,ang){var t={type:'text',text:name,x:cx,y:cy+(dy||0),w:Math.max(6,Math.round(w)),h:Math.max(6,Math.round(h)),rot:0,color:col||'#000000',stitch:stitch||'fill',density:dens||0.4,angle:ang||45};if(font&&font!=='default')t.font=font;return t;}
+  function shp(o){o.type='shape';o.rot=0;o.density=o.density||0.45;o.angle=o.angle||45;return o;}
+  if(tpl==='frame'){
+    objs.push(shp({shape:'frame',x:cx,y:cy,w:Math.round(W*0.96),h:Math.round(H*0.9),color:PAL[3],stitch:'running',density:0.6,angle:0,role:'frame'}));
+    objs.push(txt(W*0.8,Math.max(9,H*0.55),0));
+  }else if(tpl==='medal'){
+    var r=Math.min(W,H);
+    objs.push(shp({gen:'frameOval',x:cx,y:cy,w:Math.round(W*0.96),h:Math.round(H*0.88),color:PAL[3],stitch:'fill',density:0.45,role:'frame'}));
+    objs.push(shp({gen:'star5',x:cx,y:cy-Math.round(H*0.3),w:Math.round(Math.max(6,r*0.2)),h:Math.round(Math.max(6,r*0.2)),color:PAL[3],stitch:'fill',density:0.5}));
+    objs.push(txt(W*0.56,Math.max(9,H*0.5),r*0.06));
+  }else if(tpl==='star'){
+    objs.push(shp({shape:'star',x:cx,y:cy,w:Math.round(W*0.92),h:Math.round(H*0.92),color:PAL[3],stitch:'fill',density:0.5,angle:30}));
+    objs.push(txt(W*0.44,Math.max(9,H*0.42),0));
+  }else if(tpl==='circle'){
+    objs.push(shp({shape:'circle',x:cx,y:cy,w:Math.round(W*0.92),h:Math.round(H*0.92),color:PAL[1],stitch:'running',density:0.5,angle:0}));
+    objs.push(txt(W*0.6,Math.max(9,H*0.5),0));
+  }else{
+    var rh=Math.min(W,H);
+    objs.push(shp({shape:'heart',x:cx,y:cy,w:Math.round(W*0.9),h:Math.round(H*0.88),color:PAL[0],stitch:'fill',density:0.5,angle:0}));
+    objs.push(txt(W*0.46,Math.max(9,H*0.42),rh*0.04));
+  }
+  return objs;
+}
+function nsPaint(canvas,objs,W,H){
+  /* المعاينة بتترسم من كانفس التطبيق نفسه، فمهما اتغيّر الرسم تفضل مطابقة */
+  var sO=O,sSel=sel,sHoop=HOOP,sView={z:view.z,ox:view.ox,oy:view.oy};
+  try{
+    O=objs;sel=-1;HOOP={w:W,h:H};
+    fitView();draw();
+    var p0=toScreen(0,0),p1=toScreen(W,H);
+    var c=canvas.getContext('2d');
+    c.setTransform(1,0,0,1,0,0);
+    c.fillStyle='#ffffff';c.fillRect(0,0,canvas.width,canvas.height);
+    var sw=Math.max(1,p1[0]-p0[0]),sh=Math.max(1,p1[1]-p0[1]);
+    var k=Math.min((canvas.width-8)/sw,(canvas.height-8)/sh);
+    var dw=sw*k,dh=sh*k;
+    c.drawImage(cv,p0[0],p0[1],sw,sh,(canvas.width-dw)/2,(canvas.height-dh)/2,dw,dh);
+  }catch(err){}
+  O=sO;sel=sSel;HOOP=sHoop;view.z=sView.z;view.ox=sView.ox;view.oy=sView.oy;
+  draw();
+}
+function nsBuild(){
+  if(el('nsmodal'))return;
+  var m=document.createElement('div');m.id='nsmodal';m.className='nsmodal';m.hidden=true;
+  m.innerHTML='<div class="nsbox"><div class="nshead"><b>🔎 دوّر على الاسم</b><button class="nsx" id="nsclose" aria-label="إغلاق">✕</button></div>'
+   +'<input id="nsname" class="inp nsname" placeholder="اكتب الاسم" autocomplete="off">'
+   +'<div class="nslabel">الشكل</div><div class="nschips" id="nstpl"></div>'
+   +'<div class="nslabel">المقاس</div><div class="nschips" id="nssize"></div>'
+   +'<div class="nsgrid" id="nsgrid"></div>'
+   +'<div class="nsfoot">دوس على أي شكل عشان تحطه على الكانفس، وبعدها «تصدير ← DST».</div></div>';
+  document.body.appendChild(m);
+  el('nsclose').onclick=function(){m.hidden=true;};
+  m.addEventListener('click',function(e){if(e.target===m)m.hidden=true;});
+  el('nsname').oninput=function(){nsState.name=this.value.trim()||'محمد';nsFill();};
+}
+function nsChips(){
+  var t=el('nstpl'),s=el('nssize');
+  t.innerHTML='';s.innerHTML='';
+  NTPL.forEach(function(p){var b=document.createElement('button');b.className='nschip'+(nsState.tpl===p[0]?' on':'');b.textContent=p[1];
+    b.onclick=function(){nsState.tpl=p[0];nsChips();nsFill();};t.appendChild(b);});
+  NSIZES.forEach(function(p,i){var b=document.createElement('button');b.className='nschip'+(nsState.size===i?' on':'');b.textContent=p[1]+' مم';
+    b.onclick=function(){nsState.size=i;nsChips();nsFill();};s.appendChild(b);});
+}
+function nsFill(){
+  var g=el('nsgrid');if(!g)return;
+  g.innerHTML='<div class="nslab">بنجهّز الخطوط…</div>';
+  var sz=NSIZES[nsState.size],W=sz[2],H=sz[3],pending=NFONT.length;
+  NFONT.forEach(function(f){
+    ensureFont(f[0],function(){
+      if(--pending>0)return;
+      g.innerHTML='';
+      NFONT.forEach(function(f2){
+        var card=document.createElement('button');card.className='nscard';
+        var c=document.createElement('canvas');
+        c.width=300;c.height=Math.max(56,Math.min(210,Math.round(300*H/W)));
+        var lab=document.createElement('span');lab.textContent=f2[1];
+        card.appendChild(c);card.appendChild(lab);
+        card.onclick=function(){nsApply(f2[0]);};
+        g.appendChild(card);
+        try{nsPaint(c,nsDesign(nsState.name,nsState.tpl,W,H,f2[0]),W,H);}catch(e){}
+      });
+    });
+  });
+}
+function nsOpen(){
+  nsBuild();
+  var m=el('nsmodal');m.hidden=false;
+  el('nsname').value=nsState.name;
+  nsChips();nsFill();
+}
+function nsApply(font){
+  var sz=NSIZES[nsState.size];
+  pushUndo();
+  if(el('hoop'))el('hoop').value=(sz[0]==='180x23')?'180x23':'custom';
+  if(el('hw'))el('hw').value=sz[2];
+  if(el('hh'))el('hh').value=sz[3];
+  if(el('hunit'))el('hunit').value='mm';
+  O=nsDesign(nsState.name,nsState.tpl,sz[2],sz[3],font);
+  sel=O.length-1;
+  applyHoop();
+  fitView();refresh();
+  el('nsmodal').hidden=true;
+  el('warn').textContent='✅ '+nsState.tpl+' — '+font+' — '+sz[2]+'×'+sz[3]+' مم. اضغط «تصدير» ← DST.';
+}
+
 })();
