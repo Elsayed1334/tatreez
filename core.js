@@ -164,7 +164,7 @@ function pointInPoly(pt,poly){
   }
   return inside;
 }
-function scanFill(polys,spacing,angle,stitchLen,satinMax){
+function scanFill(polys,spacing,angle,stitchLen,satinMax,stagger){
   var rad=angle*Math.PI/180,ca=Math.cos(-rad),sa=Math.sin(-rad);
   var rot=polys.map(function(p){return p.map(function(pt){return [pt[0]*ca-pt[1]*sa, pt[0]*sa+pt[1]*ca];});});
   var b=polyBounds(rot),out=[],rowIdx=0;
@@ -210,6 +210,7 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax){
       var x0=order[k][0],x1v=order[k][1],w=x1v-x0;
       if(w<=0.01)continue;
       var pts=[];
+      if(stagger&&(rowIdx%2===1)){x0=x0+Math.min(w*0.5,stitchLen*0.5);x1v=x1v;if(x1v-x0<=0.01)continue;w=x1v-x0;}
       if(satinMax&&w<=satinMax){
         var n=Math.max(2,Math.round(w/Math.max(0.15,spacing*0.35)));
         for(var q=0;q<=n;q++){var t2=q/n;pts.push([x0+w*t2,y]);}
@@ -252,20 +253,48 @@ function groupContours(polys){
   });
   return groups;
 }
-function buildStitches(polys,mode,density,angle,stitchLen,colorCount){
+function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
+  opts=opts||{};
   var groups=groupContours(polys),all=[],last=null;
-  groups.forEach(function(g){
-    var st;
-    if(mode==='running'){st=running(g,stitchLen);}
-    else{
-      st=running([g[0]],2.5);
-      st=st.concat(scanFill(g,density,angle,stitchLen,mode==='satin'?6:0));
-    }
+  var len=opts.stitchLen||stitchLen||3;
+  var isFill=(mode==='fill'||mode==='satin'||mode==='tatami');
+  function push(st){
     st.forEach(function(p){
       var jump=!last||Math.sqrt(Math.pow(p.x-last.x,2)+Math.pow(p.y-last.y,2))>6.0;
       all.push({x:p.x,y:p.y,jump:jump});
       last={x:p.x,y:p.y};
     });
+  }
+  function centerLine(g){
+    /* خط تثبيت في نص الشكل باتجاه التعبئة */
+    var b=[1e9,1e9,-1e9,-1e9];
+    g.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+    var cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
+    var rad=(angle||0)*Math.PI/180, dx=Math.cos(rad), dy=Math.sin(rad);
+    var half=Math.min(b[2]-b[0],b[3]-b[1])*0.45;
+    if(half<0.5)return [];
+    return [[ [cx-dx*half,cy-dy*half], [cx+dx*half,cy+dy*half] ]];
+  }
+  groups.forEach(function(g){
+    if(isFill){
+      if(opts.underlay!==false){
+        /* طبقة التثبيت: حدود الشكل بغرزة عادية + خط نص الشكل */
+        push(running(g,2.5));
+        var cl=centerLine(g);
+        if(cl.length)push(running(cl,2.5));
+      }
+      if(mode==='tatami'){
+        push(scanFill(g,density,angle,Math.min(len,2.6),0,true));
+      }else if(mode==='satin'){
+        push(running([g[0]],2.5));
+        push(scanFill(g,density,angle,len,6,false));
+      }else{
+        push(running([g[0]],2.5));
+        push(scanFill(g,density,angle,len,0,false));
+      }
+    }else{
+      push(running(g,len));
+    }
   });
   return [{color:0,stitches:all}];
 }

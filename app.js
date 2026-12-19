@@ -6,8 +6,8 @@ var handles=[]; /* مقابض تحجيم العنصر المحدد */
 function isFrame(o){return !!(o&&o.role==='frame');}
 function exportObjs(){return O.filter(function(o){return EXPFRAME||!isFrame(o);});}
 /* ---------- ترتيب أنواع الغرز حسب الاستخدام ---------- */
-var STITCH_DEF=['satin','fill','running'];
-var STITCH_LBL={satin:'ساتان',fill:'تعبئة',running:'عادية'};
+var STITCH_DEF=['satin','fill','tatami','outline','running'];
+var STITCH_LBL={satin:'ساتان (أعمدة)',fill:'تعبئة',tatami:'تاتامي',outline:'حدود (أوتلاين)',running:'عادية'};
 function stitchCounts(){try{return JSON.parse(localStorage.getItem('tz_stitch_use')||'{}')||{};}catch(e){return {};}}
 function stitchOrder(){
   var c=stitchCounts();
@@ -100,7 +100,8 @@ function objStart(o){
   return [b[0],b[1]];
 }
 function objStitches(o){
-  var st=Emb.buildStitches(objPolys(o),o.stitch||'fill',o.density||0.45,o.angle||45,3,1)[0].stitches;
+  var md=o.stitch||'fill';
+  var st=Emb.buildStitches(objPolys(o),md,o.density||0.45,o.angle||45,o.len||3,1,{underlay:o.underlay!==false})[0].stitches;
   if(!st.length)return st;
   var s=objStart(o),bi=0,bd=1e18;
   for(var i=0;i<st.length;i++){var dx=st[i].x-s[0],dy=st[i].y-s[1],d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}
@@ -240,6 +241,8 @@ function refreshProps(){
   el('p_stitch').value=o.stitch||'fill';
   el('p_dens').value=Math.round((o.density||0.45)*100);
   el('p_ang').value=o.angle||45;
+  if(el('p_len'))el('p_len').value=o.len||3;
+  if(el('p_underlay'))el('p_underlay').checked=o.underlay!==false;
   if(el('p_frame'))el('p_frame').checked=isFrame(o);
   el('dv').textContent=(o.density||0.45).toFixed(2);el('av').textContent=o.angle||45;
 }
@@ -370,7 +373,7 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
 });
 el('zin').onclick=function(){view.z=clamp(view.z*1.25,0.2,12);draw();};
 el('zout').onclick=function(){view.z=clamp(view.z/1.25,0.2,12);draw();};
-el('zfit').onclick=function(){fitView();draw();};
+el('zfit').onclick=function(){el('warn').textContent='⤢ ملاءمة العرض للإطار';fitView();draw();};
 /* ---------- ماوس/لمس ---------- */
 function hit(wx,wy){
   for(var i=O.length-1;i>=0;i--){
@@ -461,7 +464,7 @@ bind('p_y',function(o,v){o.y=clamp(tom(v),0,HOOP.h);});
 bind('p_rot',function(o,v){o.rot=num(v,0);});
 if(el('p_frame'))el('p_frame').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].role='frame';else delete O[sel].role;refresh();};
 if(el('expframe'))el('expframe').onchange=function(){EXPFRAME=this.checked;refresh();};
-if(el('ctr'))el('ctr').onclick=function(){if(sel<0)return;pushUndo();O[sel].x=HOOP.w/2;O[sel].y=HOOP.h/2;refresh();el('warn').textContent='⊙ العنصر اتوسّط في الإطار';};
+if(el('ctr'))el('ctr').onclick=function(){if(sel<0||!O[sel]){el('warn').textContent='⊙ اختار عنصر الأول عشان يتوسّط في الإطار';return;}pushUndo();O[sel].x=HOOP.w/2;O[sel].y=HOOP.h/2;refresh();el('warn').textContent='⊙ العنصر اتوسّط في الإطار';};
 if(el('rst'))/* ---------- أفقي / عمودي: دوران التصميم كله ٩٠° وتبديل مقاس الإطار ---------- */
 function rotateAll(){
   if(!O.length){el('warn').textContent='ضيف عنصر الأول';return;}
@@ -484,13 +487,23 @@ function rotateAll(){
   el('warn').textContent='التصميم بقى '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم ('+(HOOP.h>HOOP.w?'عمودي':'أفقي')+') — التصدير هيطلع بالدوران ده.';
 }
 if(el('rotbtn'))el('rotbtn').onclick=rotateAll;
-el('rst').onclick=function(){if(sel<0)return;pushUndo();var o=O[sel];if(o._w0)o.w=o._w0;if(o._h0)o.h=o._h0;refresh();el('warn').textContent='↺ رجع للمقاس الأصلي';};
+el('rst').onclick=function(){
+  if(sel<0||!O[sel]){el('warn').textContent='↺ اختار عنصر الأول (دوس عليه في الكانفس)، وبعدها الزرار ده بيرجّعه لمقاسه الأصلي ويلغي الدوران';return;}
+  pushUndo();var o=O[sel];
+  if(o._w0)o.w=o._w0;
+  if(o._h0)o.h=o._h0;
+  o.rot=0;o.fx=false;o.fy=false;
+  refresh();
+  el('warn').textContent='↺ العنصر رجع لمقاسه الأصلي ومن غير دوران';
+};
 bind('p_color',function(o,v){o.color=v;});
 bind('p_stitch',function(o,v){o.stitch=v;});
 el('p_stitch').addEventListener('change',function(){learnStitch(el('p_stitch').value);});
 reorderStitch();
 bind('p_dens',function(o,v){o.density=num(v,45)/100;});
 bind('p_ang',function(o,v){o.angle=num(v,45);});
+bind('p_len',function(o,v){o.len=Math.max(1,Math.min(10,num(v,3)));});
+if(el('p_underlay'))el('p_underlay').onchange=function(){if(sel<0)return;pushUndo();O[sel].underlay=this.checked;refresh();};
 /* ---------- لوحة الألوان ---------- */
 function renderPalette(){
   var p=el('palette');p.innerHTML='';
@@ -700,13 +713,30 @@ if(el('hw'))el('hw').oninput=applyHoop;
 if(el('hh'))el('hh').oninput=applyHoop;
 if(el('hunit'))el('hunit').onchange=applyHoop;
 el('unit').onchange=function(){UNIT=this.value;refreshProps();};
+/* ---------- نسخ وحذف العنصر (كانت أزرار من غير وظيفة) ---------- */
+if(el('dup'))el('dup').onclick=function(){
+  if(sel<0||!O[sel]){el('warn').textContent='⧉ اختار عنصر الأول عشان يتنسخ';return;}
+  pushUndo();
+  var cp=JSON.parse(JSON.stringify(O[sel]));
+  cp.x=Math.min(HOOP.w-1,(cp.x||0)+6);cp.y=Math.min(HOOP.h-1,(cp.y||0)+6);
+  delete cp.role;delete cp._w0;delete cp._h0;
+  O.splice(sel+1,0,cp);sel=sel+1;
+  refresh();
+  el('warn').textContent='⧉ اتنسخ عنصر جديد — حرّكه من مكانه';
+};
+if(el('del'))el('del').onclick=function(){
+  if(sel<0||!O[sel]){el('warn').textContent='🗑 اختار عنصر الأول عشان يتحذف';return;}
+  pushUndo();O.splice(sel,1);sel=-1;refresh();
+  el('warn').textContent='🗑 العنصر اتحذف — تقدر ترجّعه بـ↶ تراجع';
+};
 el('savep').onclick=function(){
   var data={name:el('pname').value,objects:O,v:2};
   try{localStorage.setItem('tatreez_project',JSON.stringify(data));}catch(e){}
   var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(el('pname').value||'tatreez')+'.tjson';a.click();
+  el('warn').textContent='💾 المشروع اتحفظ على الجهاز + نزل ملف .tjson (تقدر تفتحه بـ📂)';
 };
-el('openp').onclick=function(){el('filein').click();};
+el('openp').onclick=function(){el('warn').textContent='📂 اختار ملف .tjson من جهازك';el('filein').click();};
 el('imgin').onchange=function(e){var f=e.target.files&&e.target.files[0];importImageFile(f);e.target.value='';};
 el('filein').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
