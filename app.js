@@ -462,17 +462,28 @@ bind('p_rot',function(o,v){o.rot=num(v,0);});
 if(el('p_frame'))el('p_frame').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].role='frame';else delete O[sel].role;refresh();};
 if(el('expframe'))el('expframe').onchange=function(){EXPFRAME=this.checked;refresh();};
 if(el('ctr'))el('ctr').onclick=function(){if(sel<0)return;pushUndo();O[sel].x=HOOP.w/2;O[sel].y=HOOP.h/2;refresh();el('warn').textContent='⊙ العنصر اتوسّط في الإطار';};
-if(el('rst'))/* ---------- قلب التصميم أفقي/رأسي (بيتطبق على الشاشة وعلى ملف DST) ---------- */
-function flipSel(axis){
-  /* القلب بيطبق على التصميم كله — زي قلب الصورة — وعلى ملف DST بنفس الشكل */
+if(el('rst'))/* ---------- أفقي / عمودي: دوران التصميم كله ٩٠° وتبديل مقاس الإطار ---------- */
+function rotateAll(){
   if(!O.length){el('warn').textContent='ضيف عنصر الأول';return;}
   pushUndo();
-  O.forEach(function(o){if(axis==='x')o.fx=!o.fx;else o.fy=!o.fy;});
-  refresh();
-  el('warn').textContent='التصميم كله اتقلب '+(axis==='x'?'أفقي ⇋':'رأسي ⇅')+' — التصدير هيطلع بنفس القلب.';
+  var W=HOOP.w,H=HOOP.h;
+  O.forEach(function(o){
+    var x=o.x,y=o.y;
+    o.x=H-y; o.y=x;
+    o.rot=((o.rot||0)+90)%360;
+    if(o.start&&o.start.length===2){var sx=o.start[0],sy=o.start[1];o.start=[H-sy,sx];}
+  });
+  HOOP={w:H,h:W};
+  if(el('hoop')){
+    var map={'180x23':'23x180','23x180':'180x23','130x180':'180x130','180x130':'130x180','180x300':'300x180','300x180':'180x300'};
+    var cur=el('hoop').value, nxt=map[cur];
+    if(nxt){el('hoop').value=nxt;}
+    else{el('hoop').value='custom';if(el('hw'))el('hw').value=Math.round(HOOP.w);if(el('hh'))el('hh').value=Math.round(HOOP.h);if(el('hunit'))el('hunit').value='mm';}
+  }
+  syncCanvasAspect();fitView();refresh();
+  el('warn').textContent='التصميم بقى '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم ('+(HOOP.h>HOOP.w?'عمودي':'أفقي')+') — التصدير هيطلع بالدوران ده.';
 }
-if(el('fliph'))el('fliph').onclick=function(){flipSel('x');};
-if(el('flipv'))el('flipv').onclick=function(){flipSel('y');};
+if(el('rotbtn'))el('rotbtn').onclick=rotateAll;
 el('rst').onclick=function(){if(sel<0)return;pushUndo();var o=O[sel];if(o._w0)o.w=o._w0;if(o._h0)o.h=o._h0;refresh();el('warn').textContent='↺ رجع للمقاس الأصلي';};
 bind('p_color',function(o,v){o.color=v;});
 bind('p_stitch',function(o,v){o.stitch=v;});
@@ -674,6 +685,8 @@ function applyHoop(){
   }else{
     if(el('customsz'))el('customsz').hidden=true;
     if(v==='180x23')HOOP={w:180,h:23};
+    else if(v==='23x180')HOOP={w:23,h:180};
+    else if(v==='180x130')HOOP={w:180,h:130};
     else if(v==='100')HOOP={w:100,h:100};
     else if(v==='130x180')HOOP={w:130,h:180};
     else if(v==='180x300')HOOP={w:180,h:300};
@@ -723,7 +736,7 @@ setTimeout(function(){syncCanvasAspect();},60);
 
 /* ---------- 🔎 دوّر على الاسم: الاسم بكل الخطوط والقوالب، معاينة واختيار وتصدير ---------- */
 var NFONT=[['default','نسخ سميك'],['naskh','نسخ'],['kufi','كوفي'],['cairo','القاهرة'],['tajawal','تجوال'],['amiri','أميري'],['almarai','المراعي'],['changa','تشانجا'],['messiri','المسيري']];
-var NSIZES=[['180x23','١٨٠×٢٣',180,23],['180x96','١٨٠×٩٦',180,96],['200x200','٢٠٠×٢٠٠',200,200],['100x100','١٠٠×١٠٠',100,100]];
+var NSIZES=[['180x23','١٨٠×٢٣',180,23],['23x180','٢٣×١٨٠ (عمودي)',23,180],['180x96','١٨٠×٩٦',180,96],['200x200','٢٠٠×٢٠٠',200,200],['100x100','١٠٠×١٠٠',100,100]];
 var NTPL=[['frame','اسم في إطار'],['medal','وسام'],['star','نجمة'],['circle','دائرة'],['heart','قلب']];
 var nsState={tpl:'frame',size:0,name:'محمد'};
 function nsDesign(name,tpl,W,H,font){
@@ -821,7 +834,7 @@ function nsOpen(){
 function nsApply(font){
   var sz=NSIZES[nsState.size];
   pushUndo();
-  if(el('hoop'))el('hoop').value=(sz[0]==='180x23')?'180x23':'custom';
+  if(el('hoop'))el('hoop').value=(sz[0]==='180x23'||sz[0]==='23x180')?sz[0]:'custom';
   if(el('hw'))el('hw').value=sz[2];
   if(el('hh'))el('hh').value=sz[3];
   if(el('hunit'))el('hunit').value='mm';
