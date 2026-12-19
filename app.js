@@ -61,6 +61,15 @@ function unitShape(name){
 function textLines(txt){
   return [String(txt||'').trim()||' '];
 }
+function textGlyphs(o){
+  if(!o||o.type!=='text')return [];
+  var fd=(o.font&&FONTDATA[o.font])?FONTDATA[o.font]:null, oldF=FONT;
+  if(fd)FONT=fd;
+  var em=Math.max(6,o.h||40), lg=(o.ls===undefined?0.25:o.ls);
+  var g=Emb.glyphList(textLines(o.text||' ')[0],em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.28:o.ws),arc:(o.arc||0),letters:(o.letters||{})});
+  FONT=oldF;
+  return g;
+}
 /* ---------- هندسة العنصر ---------- */
 function objPolys(o){
   var polys;
@@ -69,14 +78,19 @@ function objPolys(o){
     if(fd)FONT=fd;
     var lines=textLines(o.text||' ');
     var em=Math.max(6,o.h||40), lh=em*1.45;
-    polys=[];
+    polys=[]; var gids=[];
     lines.forEach(function(L,i){
-      var lp=Emb.textPolys(L,em,0.25);
+      var lg=(o.ls===undefined?0.25:o.ls);
+      /* تعديل الحروف بيتطبق بعد ملاءمة الصندوق، عشان يبان فعلاً */
+      var lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.28:o.ws),arcPct:(o.arc||0)});
+      var lp=lay.polys, gidx=new Array(lp.length);
+      for(var z=0;z<gidx.length;z++)gidx[z]=-1;
+      (lay.glyphs||[]).forEach(function(g){for(var k=g.from;k<g.to;k++)gidx[k]=g.i;});
       var lb=[1e9,1e9,-1e9,-1e9];
       lp.forEach(function(p){p.forEach(function(q){if(q[0]<lb[0])lb[0]=q[0];if(q[0]>lb[2])lb[2]=q[0];});});
       var cw=(lb[0]+lb[2])/2;
       var dy=(i-(lines.length-1)/2)*lh;
-      lp.forEach(function(p){polys.push(p.map(function(q){return [q[0]-cw,-q[1]+dy];}));});
+      lp.forEach(function(p,k){polys.push(p.map(function(q){return [q[0]-cw,-q[1]+dy];}));gids.push(gidx[k]);});
     });
     FONT=oldF;
   }
@@ -86,7 +100,25 @@ function objPolys(o){
   var b=[1e9,1e9,-1e9,-1e9];
   polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
   var pw=Math.max(0.01,b[2]-b[0]),ph=Math.max(0.01,b[3]-b[1]);
-  var s=Math.min(o.w/pw,o.h/ph),rad=(o.rot||0)*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
+  var s=Math.min(o.w/pw,o.h/ph);
+  /* تعديل حرف حرف: الحجم/الرفع/الدوران في ملّيمترات التصميم النهائية */
+  if(o.type==='text'&&o.letters){
+    var byG={};
+    for(var gi2=0;gi2<polys.length;gi2++){var gk=gids[gi2];if(gk>=0&&o.letters[gk]){(byG[gk]=byG[gk]||[]).push(polys[gi2]);}}
+    Object.keys(byG).forEach(function(gk){
+      var ov=o.letters[gk]||{}, ps=byG[gk], c2=[1e9,1e9,-1e9,-1e9];
+      ps.forEach(function(p){p.forEach(function(q){if(q[0]<c2[0])c2[0]=q[0];if(q[0]>c2[2])c2[2]=q[0];if(q[1]<c2[1])c2[1]=q[1];if(q[1]>c2[3])c2[3]=q[1];});});
+      if(c2[0]>c2[2])return;
+      var cx2=(c2[0]+c2[2])/2, cy2=(c2[1]+c2[3])/2;
+      var sc2=(ov.s>0?ov.s:1), rr2=(ov.rot||0)*Math.PI/180, ca2=Math.cos(rr2), sa2=Math.sin(rr2), dy2=(ov.dy||0)/s;
+      ps.forEach(function(p){for(var k=0;k<p.length;k++){
+        var ux=(p[k][0]-cx2)*sc2, uy=(p[k][1]-cy2)*sc2;
+        p[k][0]=cx2+ux*ca2-uy*sa2;
+        p[k][1]=cy2+ux*sa2+uy*ca2+dy2;
+      }});
+    });
+  }
+  var rad=(o.rot||0)*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
   var fx=o.fx?-1:1, fy=o.fy?-1:1;
   return polys.map(function(p){return p.map(function(q){
     var X=(q[0]-b[0]-pw/2)*s*fx, Y=(q[1]-b[1]-ph/2)*s*fy;
@@ -245,7 +277,66 @@ function refreshProps(){
   if(el('p_underlay'))el('p_underlay').checked=o.underlay!==false;
   if(el('p_frame'))el('p_frame').checked=isFrame(o);
   el('dv').textContent=(o.density||0.45).toFixed(2);el('av').textContent=o.angle||45;
+  if(el('p_arc'))el('p_arc').value=o.arc||0;
+  if(el('arcv'))el('arcv').textContent=(o.arc||0);
+  if(el('p_ls'))el('p_ls').value=(o.ls===undefined?0.25:o.ls);
+  if(el('lsv'))el('lsv').textContent=(o.ls===undefined?0.25:o.ls).toFixed(2);
+  if(el('p_ws'))el('p_ws').value=(o.ws===undefined?0.28:o.ws);
+  if(el('wsv'))el('wsv').textContent=(o.ws===undefined?0.28:o.ws).toFixed(2);
+  renderChips(o);
+  var lv=(o.letters&&o.letters[LSEL])||{};
+  if(el('p_lsz'))el('p_lsz').value=Math.round((lv.s||1)*100);
+  if(el('lszv'))el('lszv').textContent=Math.round((lv.s||1)*100)+'٪';
+  if(el('p_ldy'))el('p_ldy').value=lv.dy||0;
+  if(el('ldyv'))el('ldyv').textContent=(lv.dy||0);
+  if(el('p_lrot'))el('p_lrot').value=lv.rot||0;
+  if(el('lrotv'))el('lrotv').textContent=(lv.rot||0);
 }
+var LSEL=-1;
+function renderChips(o){
+  var box=el('chips'); if(!box)return;
+  box.innerHTML='';
+  if(!o||o.type!=='text'){LSEL=-1;box.innerHTML='<span class="ch-empty">اختار نص الأول</span>';return;}
+  var gs=textGlyphs(o);
+  if(LSEL>=gs.length)LSEL=-1;
+  gs.forEach(function(g,i){
+    var b=document.createElement('button');
+    b.className='ch'+(i===LSEL?' on':'')+(g.ch===' '?' sp':'');
+    b.textContent=g.ch===' '?'␣':g.ch;
+    if(o.letters&&o.letters[i])b.className+=' ed';
+    b.onclick=function(){LSEL=(LSEL===i?-1:i);refreshProps();};
+    box.appendChild(b);
+  });
+}
+function lset(key,val){
+  var o=O[sel]; if(!o||o.type!=='text'||LSEL<0)return;
+  o.letters=o.letters||{};
+  var cur=o.letters[LSEL]||{};
+  cur[key]=val;
+  if(key==='s'&&Math.abs(val-1)<1e-9)delete cur.s;
+  if((key==='dy'||key==='rot')&&Math.abs(val)<1e-9)delete cur[key];
+  if(cur.s||cur.dy||cur.rot)o.letters[LSEL]=cur; else delete o.letters[LSEL];
+  draw();refreshProps();
+}
+['p_arc','p_ls','p_ws'].forEach(function(id){
+  var e=el(id); if(!e)return;
+  e.addEventListener('input',function(){
+    if(sel<0)return;
+    var o=O[sel];
+    if(id==='p_arc')o.arc=num(this.value,0);
+    if(id==='p_ls')o.ls=num(this.value,0.25);
+    if(id==='p_ws')o.ws=num(this.value,0.28);
+    draw();refreshProps();
+  });
+});
+if(el('p_lsz'))el('p_lsz').addEventListener('input',function(){lset('s',Math.max(0.3,num(this.value,100)/100));});
+if(el('p_ldy'))el('p_ldy').addEventListener('input',function(){lset('dy',num(this.value,0));});
+if(el('p_lrot'))el('p_lrot').addEventListener('input',function(){lset('rot',num(this.value,0));});
+if(el('lreset'))el('lreset').onclick=function(){
+  var o=O[sel]; if(!o||o.type!=='text'||LSEL<0)return;
+  if(o.letters)delete o.letters[LSEL];
+  draw();refreshProps();
+};
 function refreshLayers(){
   var L=el('layers');L.innerHTML='';
   O.forEach(function(o,i){
@@ -432,7 +523,7 @@ cv.addEventListener('pointercancel',function(){drag=null;});
 cv.addEventListener('wheel',function(e){e.preventDefault();view.z=clamp(view.z*(e.deltaY<0?1.1:0.9),0.2,12);draw();},{passive:false});
 /* ---------- ربط الخصائص ---------- */
 function bind(id,fn){el(id).addEventListener('input',function(){if(sel<0)return;fn(O[sel],el(id).value);draw();refreshProps();refreshLayers();});}
-bind('p_text',function(o,v){if(o.type==='text')o.text=v;});
+bind('p_text',function(o,v){if(o.type==='text'){if((o.text||'')!==v){o.letters={};LSEL=-1;}o.text=v;}});
 function activeTextObj(){
   if(sel>=0&&O[sel]&&O[sel].type==='text')return O[sel];
   for(var i=O.length-1;i>=0;i--){if(O[i].type==='text')return O[i];}
