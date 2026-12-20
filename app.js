@@ -1202,11 +1202,23 @@ if(el('del'))el('del').onclick=function(){
   pushUndo();O.splice(sel,1);sel=-1;refresh();
   el('warn').textContent='العنصر اتحذف — تقدر ترجّعه بـ↶ تراجع';
 };
-el('savep').onclick=function(){
+el('savep').onclick=async function(){
   var data={name:el('pname').value,objects:O,v:2};
   try{localStorage.setItem('tatreez_project',JSON.stringify(data));}catch(e){}
+  var fname=latinName(designName())+'.TJSON';
   var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=latinName(designName())+'.TJSON';a.click();
+  /* iOS Safari: التنزيل المباشر ساعات بيفتح معاينة — بنجرّب share sheet الأول لو متاح */
+  try{
+    var f=new File([blob],fname,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){
+      await navigator.share({files:[f],title:fname});
+      el('warn').textContent='اتحفظ مشروعك (.TJSON) عن طريق قائمة المشاركة — اختار «حفظ في الملفات».';
+      return;
+    }
+  }catch(e){}
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;
+  a.rel='noopener';document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},4000);
   el('warn').textContent='اتحفظ مشروعك (.TJSON) — ده ملف شغل تقدر تفتحه تاني، مش ملف تطريز. للماكينة اضغط «تصدير DST».';
 };
 el('openp').onclick=function(){el('warn').textContent='اختار ملف .tjson من جهازك';el('filein').click();};

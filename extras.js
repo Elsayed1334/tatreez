@@ -486,10 +486,25 @@
   }
   function parseDST(buf) {
     var u8 = new Uint8Array(buf);
-    if (u8.length < 515) throw new Error('الملف صغير أوي');
+    if (u8.length < 515) throw new Error('الملف ده مش DST، جرّب ملف تاني');
     var head = String.fromCharCode.apply(null, u8.subarray(0, 3));
-    if (head !== 'LA:') throw new Error('مش ملف DST سليم (الترويسة مش LA:)');
-    return parseStitchStream(u8, 512);
+    if (head === 'LA:') return parseStitchStream(u8, 512);
+    /* ملف من غير ترويسة LA: (زي ملفات Welcom) — بنقراه بالبنية:
+       ترويسة ٥١٢ بايت + سجلات ٣ بايت + آخر سجلين F3 1A */
+    var body = u8.length - 512;
+    var recs = (body - 1) / 3;
+    var endOk = u8[u8.length - 2] === 0xF3 && u8[u8.length - 1] === 0x1A;
+    var recsOk = body > 0 && Math.abs(recs - Math.round(recs)) < 1e-9;
+    if (recsOk && endOk && recs >= 10 && recs <= 500000) {
+      var r = parseStitchStream(u8, 512);
+      if (r.stitches.length) { r.headerless = true; return r; }
+    }
+    /* بنية مش DST خالص */
+    var headTxt = String.fromCharCode.apply(null, u8.subarray(0, 4));
+    if (headTxt === '\x89PNG' || (u8[0] === 0xFF && u8[1] === 0xD8) || headTxt === 'GIF8' || headTxt === 'RIFF') {
+      throw new Error('الملف ده صورة مش DST — استوردها من زرار «استيراد صورة»');
+    }
+    throw new Error('الملف ده مش DST، جرّب ملف تاني');
   }
   function parsePES(buf) {
     /* بنقرا بلوك PEC اللي جوه PES: بنلاقي توقيع PEC وبعده ٥١٢ بايت ترويسة ثم الغرز */
