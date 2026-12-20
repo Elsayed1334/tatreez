@@ -421,7 +421,9 @@ function refreshProps(){
   if(el('p_font')){el('p_font').value=o.type==='text'?(o.font||'default'):'default';el('p_font').disabled=o.type!=='text';}
   el('p_w').value=fmt(o.w);el('p_h').value=fmt(o.h);
   el('p_x').value=fmt(o.x);el('p_y').value=fmt(o.y);
-  el('p_rot').value=o.rot||0;
+  el('p_rot').value=Math.round(o.rot||0);
+  if(el('p_rotsl'))el('p_rotsl').value=((Math.round(o.rot||0)%360)+360)%360;
+  if(el('rotv'))el('rotv').textContent=Math.round(o.rot||0)+'°';
   el('p_color').value=o.color;
   el('p_stitch').value=o.stitch||'fill';
   el('p_dens').value=Math.round((o.density||0.45)*100);
@@ -770,6 +772,21 @@ bind('p_h',function(o,v){o.h=clamp(tom(v),5,HOOP.h);});
 bind('p_x',function(o,v){o.x=clamp(tom(v),0,HOOP.w);});
 bind('p_y',function(o,v){o.y=clamp(tom(v),0,HOOP.h);});
 bind('p_rot',function(o,v){o.rot=num(v,0);});
+/* لف حر ٠–٣٦٠: سلايدر + أزرار ٩٠ درجة + إدخال رقمي */
+function setRot(v){
+  if(sel<0||!O[sel])return;
+  var o=O[sel];
+  v=((Math.round(v)%360)+360)%360;
+  o.rot=v;
+  if(el('p_rot'))el('p_rot').value=v;
+  if(el('p_rotsl'))el('p_rotsl').value=v;
+  if(el('rotv'))el('rotv').textContent=v+'°';
+  draw();refreshProps();refreshLayers();
+}
+if(el('p_rotsl'))el('p_rotsl').addEventListener('input',function(){setRot(+this.value);});
+if(el('rotR'))el('rotR').onclick=function(){if(sel>=0&&O[sel])setRot((O[sel].rot||0)+90);};
+if(el('rotL'))el('rotL').onclick=function(){if(sel>=0&&O[sel])setRot((O[sel].rot||0)-90);};
+if(el('rotZ'))el('rotZ').onclick=function(){if(sel>=0&&O[sel])setRot(0);};
 if(el('p_frame'))el('p_frame').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].role='frame';else delete O[sel].role;refresh();};
 if(el('expframe'))el('expframe').onchange=function(){EXPFRAME=this.checked;refresh();};
 if(el('ctr'))el('ctr').onclick=function(){if(sel<0||!O[sel]){el('warn').textContent='⊙ اختار عنصر الأول عشان يتوسّط في الإطار';return;}pushUndo();O[sel].x=HOOP.w/2;O[sel].y=HOOP.h/2;refresh();el('warn').textContent='⊙ العنصر اتوسّط في الإطار';};
