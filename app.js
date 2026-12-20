@@ -902,6 +902,28 @@ function saveImgShape(){
   el('warn').textContent='اتحفظ «'+nm+'» في مكتبة الأشكال — هتلاقيه في أدوات ← مكتبة الأشكال ← شكلي';
 }
 if(el('imgSaveShape'))el('imgSaveShape').onclick=saveImgShape;
+if(el('shapesJson'))el('shapesJson').onchange=function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      var list=(d&&d.shapes)||(Array.isArray(d)?d:null);
+      if(!list||!list.length){alert('الملف مش فيه أشكال');return;}
+      var arr=myShapesGet(),added=0;
+      list.forEach(function(s){
+        if(!s||!s.polys||!s.polys.length)return;
+        arr.push({id:'my'+Date.now()+'_'+added,name:(s.name||'شكل'),polys:s.polys,ts:Date.now()});
+        added++;
+      });
+      myShapesSet(arr);
+      alert('اتضاف '+added+' شكل للمكتبة');
+      var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+    }catch(err){alert('الملف مش صالح');}
+  };
+  r.readAsText(f);
+};
 function addMyShape(s){
   pushUndo();
   var side=Math.min(HOOP.w,HOOP.h)*0.34;
@@ -925,11 +947,16 @@ function openLib(){
         var cell=document.createElement('div');cell.style.cssText='display:flex;align-items:center;gap:6px';
         var b=document.createElement('button');b.className='libbtn';b.textContent=s.name;b.style.flex='1';
         b.onclick=function(){addMyShape(s);};
+        var ren=document.createElement('button');ren.textContent='✎';ren.title='تغيير الاسم';
+        ren.style.cssText='background:#1f4f7a;color:#fff;border:0;border-radius:8px;width:34px;height:34px;font-size:16px;line-height:1';
+        ren.onclick=function(ev){ev.stopPropagation();
+          var nn=prompt('الاسم الجديد:',s.name);if(nn===null)return;nn=(nn||'').trim();if(!nn)return;
+          var arr=myShapesGet();arr.forEach(function(x){if(x.id===s.id)x.name=nn;});myShapesSet(arr);show('شكلي');};
         var del=document.createElement('button');del.textContent='×';del.title='حذف الشكل';
         del.style.cssText='background:#7a1f2b;color:#fff;border:0;border-radius:8px;width:34px;height:34px;font-size:18px;line-height:1';
         del.onclick=function(ev){ev.stopPropagation();if(!confirm('تحذف «'+s.name+'» من المكتبة؟'))return;
           myShapesSet(myShapesGet().filter(function(x){return x.id!==s.id;}));show('شكلي');};
-        cell.appendChild(b);cell.appendChild(del);grid.appendChild(cell);
+        cell.appendChild(b);cell.appendChild(ren);cell.appendChild(del);grid.appendChild(cell);
       });
       return;
     }
@@ -951,8 +978,20 @@ function openLib(){
     t.onclick=function(){[].slice.call(tabs.children).forEach(function(x){x.classList.remove('active');});t.classList.add('active');show(c);};
     tabs.appendChild(t);
   });
+  var io=document.createElement('div');io.style.cssText='display:flex;gap:8px;margin-top:10px';
+  var ex=document.createElement('button');ex.className='btn sm';ex.textContent='تصدير المكتبة (JSON)';
+  ex.onclick=function(){
+    var data={v:1,ts:Date.now(),shapes:myShapesGet()};
+    var blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='tatreez-shapes.json';
+    document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},3000);
+  };
+  var im=document.createElement('button');im.className='btn sm';im.textContent='استيراد مكتبة';
+  im.onclick=function(){var f=el('shapesJson');if(f)f.click();};
+  io.appendChild(ex);io.appendChild(im);
+  wrap.appendChild(io);
   wrap.appendChild(tabs);wrap.appendChild(grid);show(cats[0]);
-  modal('مكتبة الأشكال ('+Object.keys(window.SHAPELIB.G).length+' شكل)',wrap);
+  modal('مكتبة الأشكال ('+Object.keys(window.SHAPELIB.G).length+' جاهز + '+myShapesGet().length+' شكلي)',wrap);
 }
 function openName(){
   var wrap=document.createElement('div');
@@ -1134,7 +1173,42 @@ el('savep').onclick=function(){
   el('warn').textContent='اتحفظ مشروعك (.TJSON) — ده ملف شغل تقدر تفتحه تاني، مش ملف تطريز. للماكينة اضغط «تصدير DST».';
 };
 el('openp').onclick=function(){el('warn').textContent='اختار ملف .tjson من جهازك';el('filein').click();};
-el('imgin').onchange=function(e){var f=e.target.files&&e.target.files[0];importImageFile(f);e.target.value='';};
+function batchShapes(files){
+  var arr=myShapesGet(),done=0,failed=0,i=0;
+  el('warn').textContent='بستورد '+files.length+' صورة…';
+  (function next(){
+    if(i>=files.length){
+      myShapesSet(arr);
+      el('warn').textContent='اتحفظ '+done+' شكل في المكتبة'+(failed?(' — '+failed+' فشل'):'')+' (أدوات ← مكتبة الأشكال ← شكلي)';
+      return;
+    }
+    var f=files[i++],url=URL.createObjectURL(f),img=new Image();
+    img.onload=function(){
+      var MAX=280,sc=Math.min(1,MAX/Math.max(img.width,img.height));
+      var w=Math.max(8,Math.round(img.width*sc)),h=Math.max(8,Math.round(img.height*sc));
+      var c=document.createElement('canvas');c.width=w;c.height=h;
+      var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+      try{
+        var data=g.getImageData(0,0,w,h).data;
+        var res=Emb.imageToPolys(data,w,h,{threshold:'auto',targetMM:80});
+        if(res.polys&&res.polys.length){
+          arr.push({id:'my'+Date.now()+'_'+done,name:(f.name||'شكل').replace(/\.[a-z0-9]+$/i,''),polys:res.polys,ts:Date.now()});
+          done++;
+        }else failed++;
+      }catch(e){failed++;}
+      URL.revokeObjectURL(url);next();
+    };
+    img.onerror=function(){failed++;URL.revokeObjectURL(url);next();};
+    img.src=url;
+  })();
+}
+el('imgin').onchange=function(e){
+  var files=[].slice.call(e.target.files||[]);
+  e.target.value='';
+  if(!files.length)return;
+  if(files.length>1){batchShapes(files);return;}
+  importImageFile(files[0]);
+};
 if(el('imgRe'))el('imgRe').onclick=function(){retraceImg();};
 if(el('imgThr'))el('imgThr').addEventListener('input',function(){if(el('imgThrv'))el('imgThrv').textContent=this.value;});
 if(el('imgThr'))el('imgThr').addEventListener('change',function(){retraceImg();});
