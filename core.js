@@ -549,7 +549,7 @@ function toDST(blocks,name){
     +'-X:'+String(Math.abs(Math.round(b[0]-ccx))).padStart(5,' ')+'\r'
     +'+Y:'+String(Math.abs(Math.round(b[3]-ccy))).padStart(5,' ')+'\r'
     +'-Y:'+String(Math.abs(Math.round(b[1]-ccy))).padStart(5,' ')+'\r'
-    +'AX:'+'@AX@'+'\r'+'AY:'+'@AY@'+'\r'
+    +'AX:+'+String(0).padStart(5,' ')+'\r'+'AY:+'+String(0).padStart(5,' ')+'\r'
     +'MX:+'+String(0).padStart(5,' ')+'\r'+'MY:+'+String(0).padStart(5,' ')+'\r'
     +'PD:'+'******'+'\r';
   /* الغرز بتتولّد الأول في مصفوفة لوحدها، عشان ترويسة ST تتحسب من عدد السجلات
@@ -599,15 +599,13 @@ function toDST(blocks,name){
   });
   rec(0,0,'end');
   var bytes=[];
-  var ax=px, ay=-py;
-  var axS=(ax>=0?'+':'-')+String(Math.abs(ax)).padStart(5,' ');
-  var ayS=(ay>=0?'+':'-')+String(Math.abs(ay)).padStart(5,' ');
-  var hdr2=hdr.replace('@AX@',axS).replace('@AY@',ayS)
-    .replace(/ST: *(\d+)/,'ST:'+String(Math.round(body.length/3)-trims*2).padStart(7,' '));
+  /* ST = عدد السجلات الفيزيائية كلها (زي ملفات SWF بالظبط): الحجم = 512 + 3*ST + 1 */
+  var hdr2=hdr.replace(/ST: *(\d+)/,'ST:'+String(Math.round(body.length/3)).padStart(7,' '));
   for(var hi=0;hi<hdr2.length;hi++)bytes.push(hdr2.charCodeAt(hi)&0xFF);
   bytes.push(0x1A);
   while(bytes.length<512)bytes.push(0x20);
   for(var bi2=0;bi2<body.length;bi2++)bytes.push(body[bi2]);
+  bytes.push(0x1A); /* DOS EOF بعد سجل النهاية — ملفات SWF كلها كده */
   var out=new Uint8Array(bytes);
   out.trims=trims;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;
   return out;
