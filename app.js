@@ -575,8 +575,10 @@ function newText(t){
 var IMG={data:null,w:0,h:0,obj:null};
 function retraceImg(){
   if(!IMG.data){el('warn').textContent='استورد صورة الأول';return;}
-  var thr=parseInt((el('imgThr')&&el('imgThr').value)||128,10);
-  if(el('imgInv')&&el('imgInv').checked)thr=255-thr;
+  var thrV=parseInt((el('imgThr')&&el('imgThr').value)||0,10);
+  /* 0 أو 128 = تلقائي (بيعرف الشكل حتى لو فاتح قوي)، وأي قيمة تانية = يدوي */
+  var thr=(!thrV||thrV===128)?'auto':thrV;
+  if(thr!=='auto'&&el('imgInv')&&el('imgInv').checked)thr=255-thr;
   var eps=parseFloat((el('imgEps')&&el('imgEps').value)||1.1);
   var loops=parseInt((el('imgLoops')&&el('imgLoops').value)||40,10);
   var res=Emb.imageToPolys(IMG.data,IMG.w,IMG.h,{threshold:thr,targetMM:80,eps:eps,maxLoops:loops});
@@ -585,12 +587,12 @@ function retraceImg(){
   if(o){pushUndo();o.polys=res.polys;}
   else{
     var SZ=110, sp=(O.length===0)?[HOOP.w/2,HOOP.h/2]:freeSpot(SZ,SZ);
-    o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'running',density:0.45,angle:45};
+    o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'fill',density:0.4,angle:0};
     IMG.obj=o; addObj(o);
   }
   fitView(); refresh();
   var n=objStitches(o).length;
-  el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة لـ«تعبئة» لو عايزها مليانة.';
+  el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة من «غرزة عادية» لو عايزها إطار بس.';
 }
 function importImageFile(file){
   if(!file){el('warn').textContent='مفيش صورة';return;}

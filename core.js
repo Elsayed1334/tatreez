@@ -424,6 +424,45 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
 }
 /* ---- تصدير DST ---- */
 /* ---- استيراد صورة: عتبة + تتبع حدود (Moore) + تبسيط المسار ---- */
+
+/* عتبة تلقائية: بتفصل الشكل عن الخلفية حتى لو الشكل فاتح قوي (زي النجمة الدهبي على أبيض) */
+function imgAutoThreshold(data,w,h){
+  var hist=new Array(256),i;
+  for(i=0;i<256;i++)hist[i]=0;
+  var n=0;
+  for(i=0;i<data.length;i+=4){
+    if(data[i+3]<40)continue;
+    var v=Math.round(0.299*data[i]+0.587*data[i+1]+0.114*data[i+2]);
+    hist[v]++;n++;
+  }
+  if(!n)return 128;
+  function otsu(lo,hi){
+    var tot=0,sum=0,k;
+    for(k=lo;k<=hi;k++){tot+=hist[k];sum+=k*hist[k];}
+    if(!tot)return -1;
+    var sumB=0,wB=0,best=-1,bestVar=-1;
+    for(k=lo;k<=hi;k++){
+      wB+=hist[k];if(!wB)continue;
+      var wF=tot-wB;if(!wF)break;
+      sumB+=k*hist[k];
+      var mB=sumB/wB,mF=(sum-sumB)/wF,d=mB-mF;
+      var v=wB*wF*d*d;
+      if(v>bestVar){bestVar=v;best=k;}
+    }
+    return best;
+  }
+  /* الخلفية = القيمة الأكثر تكرارًا؛ العتبة تبقى تحتها بهامش صغير */
+  var mode=0,mc=-1;
+  for(i=0;i<256;i++)if(hist[i]>mc){mc=hist[i];mode=i;}
+  var o=otsu(0,255); if(o<=0)o=128;
+  function ratio(t){var ink=0;for(var k=0;k<=t;k++)ink+=hist[k];return ink/n;}
+  /* الخلفية معروفة (mode): أي حاجة أغمق منها بـ3 درجات تبقى شكل — بيشتغل مع الشكل الفاتح */
+  if(mode>8){
+    var t2=mode-3,r2=ratio(t2);
+    if(r2>=0.002&&r2<=0.8)return t2;
+  }
+  return o;
+}
 function imgThreshold(data,w,h,thr){
   var bin=new Uint8Array(w*h),i,j;
   for(i=0;i<w*h;i++){
@@ -596,7 +635,7 @@ function imgArea(pts){
 }
 function imageToPolys(data,w,h,opts){
   opts=opts||{};
-  var thr=(opts.threshold==null)?128:opts.threshold;
+  var thr=(opts.threshold==null||opts.threshold==='auto')?imgAutoThreshold(data,w,h):opts.threshold;
   var bin=imgThreshold(data,w,h,thr);
   var bb=imgBBox(bin,w,h);
   var bw=Math.max(1,bb[2]-bb[0]), bh=Math.max(1,bb[3]-bb[1]);
@@ -627,6 +666,10 @@ function imageToPolys(data,w,h,opts){
   }
   loops.forEach(function(lp){
     if(imgArea(lp)<minArea)return;
+    var lx0=1e9,lx1=-1e9,ly0=1e9,ly1=-1e9;
+    for(var q5=0;q5<lp.length;q5++){var pp=lp[q5];if(pp[0]<lx0)lx0=pp[0];if(pp[0]>lx1)lx1=pp[0];if(pp[1]<ly0)ly0=pp[1];if(pp[1]>ly1)ly1=pp[1];}
+    var lw=lx1-lx0,lh=ly1-ly0;
+    if((lw>w*0.95&&lh<h*0.03)||(lh>h*0.95&&lw<w*0.03))return; /* شريط سينما/حدود الصورة */
     if(addLoop(lp))kept++;
   });
   /* الفتحات: المتتبع بيلاقيها كمسارات لوحدها؛ التمريرة دي احتياطية لو مالقاهاش */
@@ -792,7 +835,7 @@ function toEXP(blocks){
   });
   return new Uint8Array(bytes);
 }
-return {shapeText:shapeText,textPolys:textPolys,layoutText:layoutText,glyphList:glyphList,running:running,scanFill:scanFill,buildStitches:buildStitches,imgThreshold:imgThreshold,imgTraceContours:imgTraceContours,imgSimplify:imgSimplify,imageToPolys:imageToPolys,
+return {imgAutoThreshold:imgAutoThreshold,shapeText:shapeText,textPolys:textPolys,layoutText:layoutText,glyphList:glyphList,running:running,scanFill:scanFill,buildStitches:buildStitches,imgThreshold:imgThreshold,imgTraceContours:imgTraceContours,imgSimplify:imgSimplify,imageToPolys:imageToPolys,
         toDST:toDST,toEXP:toEXP,parsePath:parsePath,polyBounds:polyBounds,photoToPolys:photoToPolys,quantize:quantize};
 })();
 if(typeof module!=='undefined')module.exports=Emb;
