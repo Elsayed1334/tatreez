@@ -1467,7 +1467,9 @@ window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClien
 setTimeout(function(){syncCanvasAspect();},60);
 
 /* ---------- 🔎 دوّر على الاسم: الاسم بكل الخطوط والقوالب، معاينة واختيار وتصدير ---------- */
-var NFONT=[['default','نسخ سميك'],['naskh','نسخ'],['kufi','كوفي'],['cairo','القاهرة'],['tajawal','تجوال'],['amiri','أميري'],['almarai','المراعي'],['changa','تشانجا'],['messiri','المسيري']];
+var NFONT=[['default','نسخ سميك'],['naskh','نسخ'],['kufi','كوفي'],['cairo','القاهرة'],['tajawal','تجوال'],['amiri','أميري'],['almarai','المراعي'],['changa','تشانجا'],['messiri','المسيري'],
+ ['rakkas','ركّاز (ديواني عريض)'],['lalezar','لاله زار (عريض)'],['markazi','مركزي'],['amiri2','أميري خفيف'],['notonaskh','نوتو نسخ'],['messiri2','المسيري عريض'],
+ ['harmattan','هرمتان'],['mada','مدى'],['lateef','لطيف'],['arefruqaa','عارف رقعة'],['notokufi','نوتو كوفي'],['kufam','كوفام'],['marhey','مرحّي'],['alkalami','القلمي'],['qahiri','قاهري']];
 var NSIZES=[['180x23','١٨٠×٢٣',180,23],['23x180','٢٣×١٨٠ (عمودي)',23,180],['180x96','١٨٠×٩٦',180,96],['200x200','٢٠٠×٢٠٠',200,200],['100x100','١٠٠×١٠٠',100,100]];
 var NTPL=[['frame','اسم في إطار'],['medal','وسام'],['star','نجمة'],['circle','دائرة'],['heart','قلب']];
 var nsState={tpl:'frame',size:0,name:'محمد'};
