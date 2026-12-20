@@ -86,7 +86,9 @@ function learnStitch(v){
 
 var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJWAAL',
   amiri:'FONT_AMIRI',almarai:'FONT_ALMARAI',changa:'FONT_CHANGA',messiri:'FONT_MESSIRI',
-  rakkas:'FONT_RAKKAS',lalezar:'FONT_LALEZAR',markazi:'FONT_MARKAZI',amiri2:'FONT_AMIRI2',notonaskh:'FONT_NOTONASKH',messiri2:'FONT_MESSIRI2'};
+  rakkas:'FONT_RAKKAS',lalezar:'FONT_LALEZAR',markazi:'FONT_MARKAZI',amiri2:'FONT_AMIRI2',notonaskh:'FONT_NOTONASKH',messiri2:'FONT_MESSIRI2',
+  harmattan:'FONT_HARMATTAN2',mada:'FONT_MADA2',lateef:'FONT_LATEEF2',arefruqaa:'FONT_AREFFRUQAA2',
+  notokufi:'FONT_NOTOKUFI',kufam:'FONT_KUFAM',marhey:'FONT_MARHEY',alkalami:'FONT_ALKALAMI',qahiri:'FONT_QAHIRI'};
 FONTVARS.tajawal='FONT_TAJAWAL';
 function ensureFont(name,cb){
   if(!name||name==='default'||FONTDATA[name]){if(cb)cb();return;}
