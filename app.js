@@ -131,6 +131,15 @@ function textGlyphs(o){
 /* ---------- هندسة العنصر ---------- */
 function objPolys(o){
   var polys;
+  if(o.raw&&o.raw.length){
+    /* عنصر مستورد من DST/PES: بنرسم صندوقه بس — الغرز نفسها بتيجي من objStitches */
+    var rb0=o._rb||(o._rb=rawBBox(o.raw));
+    var rcx0=(rb0[0]+rb0[2])/2, rcy0=(rb0[1]+rb0[3])/2;
+    var rrad0=(o.rot||0)*Math.PI/180, rca0=Math.cos(rrad0), rsa0=Math.sin(rrad0);
+    return [[[-o.w/2,-o.h/2],[o.w/2,-o.h/2],[o.w/2,o.h/2],[-o.w/2,o.h/2],[-o.w/2,-o.h/2]]].map(function(pp){
+      return pp.map(function(q){return [o.x+q[0]*rca0-q[1]*rsa0, o.y+q[0]*rsa0+q[1]*rca0];});
+    });
+  }
   if(o.type==='text'){
     var fd=(o.font&&FONTDATA[o.font])?FONTDATA[o.font]:null, oldF=FONT;
     if(fd)FONT=fd;
@@ -189,7 +198,19 @@ function objStart(o){
   objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
   return [b[0],b[1]];
 }
+function rawBBox(st){var b=[1e9,1e9,-1e9,-1e9];st.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});return b;}
 function objStitches(o){
+  /* عنصر مستورد (DST/PES): غرزه جاهزة، بيتحوّل بمقاسه ودورانه */
+  if(o.raw&&o.raw.length){
+    var b=o._rb||(o._rb=rawBBox(o.raw));
+    var bw=Math.max(0.01,b[2]-b[0]), bh=Math.max(0.01,b[3]-b[1]);
+    var sx=o.w/bw, sy=o.h/bh, cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
+    var rad=(o.rot||0)*Math.PI/180, ca=Math.cos(rad), sa=Math.sin(rad);
+    return o.raw.map(function(p){
+      var X=(p.x-cx)*sx, Y=(p.y-cy)*sy;
+      return {x:o.x+X*ca-Y*sa, y:o.y+X*sa+Y*ca, jump:!!p.jump};
+    });
+  }
   var md=o.stitch||'fill';
   var st=Emb.buildStitches(objPolys(o),md,o.density||0.45,o.angle||45,o.len||3,1,{underlay:o.underlay!==false})[0].stitches;
   if(!st.length)return st;

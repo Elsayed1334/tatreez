@@ -412,9 +412,213 @@
   }
 
   /* ---------- الشريط ---------- */
+  /* ---------- ١) القماش وتعويض الشد ---------- */
+  var FAB = [
+    { id: 'cotton',  n: 'قطن',   d: 0.42, u: true,  len: 3.0, pull: 0.20 },
+    { id: 'jersey',  n: 'تريكو', d: 0.34, u: true,  len: 2.6, pull: 0.35 },
+    { id: 'fleece',  n: 'فليس',  d: 0.50, u: true,  len: 3.4, pull: 0.30 },
+    { id: 'leather', n: 'جلد',   d: 0.55, u: false, len: 3.8, pull: 0.10 },
+    { id: 'chiffon', n: 'شيفون', d: 0.32, u: true,  len: 2.4, pull: 0.40 }
+  ];
+  var FKEY = 'tz_fabric';
+  function fabricPick() { try { return localStorage.getItem(FKEY) || 'cotton'; } catch (e) { return 'cotton'; } }
+  function applyFabric(id) {
+    var f = FAB.filter(function (x) { return x.id === id; })[0] || FAB[0];
+    var t = T(); if (!t) return;
+    t.pushUndo();
+    var n = 0;
+    (t.O || []).forEach(function (o) {
+      if (o.raw) return;
+      o.density = f.d; o.underlay = f.u; o.len = f.len;
+      if (o.stitch === 'fill' || o.stitch === 'satin' || o.stitch === 'tatami') {
+        o.w = Math.round((o.w + f.pull * 2) * 10) / 10;
+        o.h = Math.round((o.h + f.pull * 2) * 10) / 10;
+      }
+      n++;
+    });
+    try { localStorage.setItem(FKEY, f.id); } catch (e) { }
+    t.refresh();
+    toast('القماش: ' + f.n + ' — الكثافة ' + f.d + ' مم، ' + (f.u ? 'أندرلاي شغال' : 'بدون أندرلاي') + '، طول الغرزة ' + f.len + ' مم، تعويض شد ' + f.pull + ' مم (' + n + ' عنصر)');
+  }
+  function fabricTool() {
+    var body = win('القماش وتعويض الشد');
+    var cur = fabricPick();
+    body.innerHTML = '<div class="hint">اختار القماش اللي هتطرّز عليه، والإعدادات هتتظبط على كل عناصر التصميم مرة واحدة. تعويض الشد بيوسّع الشكل شويّة عشان القماش بيمطّ بعد التطريز.</div>' +
+      FAB.map(function (f) {
+        return '<div class="xi"><div class="t">' + f.n + (f.id === cur ? ' — المختار حاليًا' : '') + '</div>' +
+          '<div class="m">كثافة ' + f.d + ' مم · ' + (f.u ? 'أندرلاي' : 'بدون أندرلاي') + ' · غرزة ' + f.len + ' مم · تعويض شد ' + f.pull + ' مم</div>' +
+          '<div class="acts"><button data-fab="' + f.id + '" type="button">طبّق ' + f.n + '</button></div></div>';
+      }).join('');
+    body.querySelectorAll('[data-fab]').forEach(function (b) {
+      b.onclick = function () { applyFabric(b.getAttribute('data-fab')); if (el('xw')) el('xw').classList.remove('on'); };
+    });
+  }
+
+  /* ---------- ٢) استيراد DST / PES ---------- */
+  function dstRec(b0, b1, b2) {
+    var dx = 0, dy = 0;
+    if (b2 & 0x01) dx += 1; if (b2 & 0x02) dx -= 1;
+    if (b0 & 0x01) dx += 1; if (b0 & 0x02) dx -= 1;
+    if (b1 & 0x01) dx += 3; if (b1 & 0x02) dx -= 3;
+    if (b0 & 0x04) dx += 9; if (b0 & 0x08) dx -= 9;
+    if (b1 & 0x04) dx += 27; if (b1 & 0x08) dx -= 27;
+    if (b2 & 0x04) dx += 81; if (b2 & 0x08) dx -= 81;
+    if (b2 & 0x20) dy -= 81; if (b2 & 0x10) dy += 81;
+    if (b1 & 0x20) dy -= 27; if (b1 & 0x10) dy += 27;
+    if (b0 & 0x20) dy -= 9; if (b0 & 0x10) dy += 9;
+    if (b1 & 0x80) dy -= 3; if (b1 & 0x40) dy += 3;
+    if (b0 & 0x80) dy -= 1; if (b0 & 0x40) dy += 1;
+    return { dx: dx, dy: dy, jump: !!(b2 & 0x80) };
+  }
+  function parseStitchStream(u8, start, stopByte) {
+    var x = 0, y = 0, out = [], jumps = 0, colors = 0, i = start;
+    while (i + 2 < u8.length) {
+      var b0 = u8[i], b1 = u8[i + 1], b2 = u8[i + 2];
+      i += 3;
+      if (b2 === 0xF3) break;
+      if (b2 === 0xC3) { colors++; continue; }
+      var r = dstRec(b0, b1, b2);
+      x += r.dx; y += r.dy;
+      if (r.jump) { jumps++; out.push({ x: x / 10, y: y / 10, jump: true }); }
+      else out.push({ x: x / 10, y: y / 10, jump: false });
+    }
+    return { stitches: out, jumps: jumps, colors: colors };
+  }
+  function parseDST(buf) {
+    var u8 = new Uint8Array(buf);
+    if (u8.length < 515) throw new Error('الملف صغير أوي');
+    var head = String.fromCharCode.apply(null, u8.subarray(0, 3));
+    if (head !== 'LA:') throw new Error('مش ملف DST سليم (الترويسة مش LA:)');
+    return parseStitchStream(u8, 512);
+  }
+  function parsePES(buf) {
+    /* بنقرا بلوك PEC اللي جوه PES: بنلاقي توقيع PEC وبعده ٥١٢ بايت ترويسة ثم الغرز */
+    var u8 = new Uint8Array(buf), i, pec = -1;
+    for (i = 8; i < Math.min(u8.length - 4, 400000); i++) {
+      if (u8[i] === 0x50 && u8[i + 1] === 0x45 && u8[i + 2] === 0x43) { pec = i; break; }
+    }
+    if (pec < 0) throw new Error('مفيش بلوك PEC جوه الملف');
+    var start = pec + 3 + 509;
+    return parseStitchStream(u8, start);
+  }
+  function importStitch() {
+    var body = win('استيراد ملف تطريز');
+    body.innerHTML = '<div class="hint">يفتح ملف عميل جاهز (DST أو PES)، وبعدها تقدر تكبّره أو تصغّره أو تلفّه، والتصدير بيعيد حساب الغرز على المقاس الجديد.</div>' +
+      '<input id="impFile" type="file" accept=".dst,.pes,application/octet-stream" />' +
+      '<div class="hint" id="impInfo"></div>' +
+      '<div class="row"><label style="flex:1">العرض (مم)<input id="impW" type="number" value="100" min="10" max="300" /></label>' +
+      '<label style="flex:1">الطول (مم)<input id="impH" type="number" value="100" min="10" max="300" /></label></div>' +
+      '<label class="hl-chk" style="margin-top:8px"><input type="checkbox" id="impLock" checked> حافظ على النسبة</label>' +
+      '<button class="btn wide gold" id="impGo" type="button">حط الملف على التصميم</button>';
+    var parsed = null;
+    el('impFile').onchange = function (ev) {
+      var f = ev.target.files && ev.target.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          parsed = /\.pes$/i.test(f.name) ? parsePES(rd.result) : parseDST(rd.result);
+          if (!parsed.stitches.length) throw new Error('مفيش غرز في الملف');
+          var b = [1e9, 1e9, -1e9, -1e9];
+          parsed.stitches.forEach(function (p) { if (p.x < b[0]) b[0] = p.x; if (p.y < b[1]) b[1] = p.y; if (p.x > b[2]) b[2] = p.x; if (p.y > b[3]) b[3] = p.y; });
+          parsed.w = Math.max(1, b[2] - b[0]); parsed.h = Math.max(1, b[3] - b[1]);
+          parsed.name = f.name;
+          el('impW').value = Math.round(parsed.w); el('impH').value = Math.round(parsed.h);
+          el('impInfo').textContent = f.name + ': ' + parsed.stitches.length.toLocaleString('en-US') + ' غرزة، ' +
+            parsed.jumps + ' قفزة، ' + parsed.colors + ' تغيير لون، المقاس ' + Math.round(parsed.w) + '×' + Math.round(parsed.h) + ' مم.';
+        } catch (e) {
+          parsed = null;
+          el('impInfo').textContent = 'مش قادر أقرا الملف: ' + (e.message || e) + ' — جرّب ملف DST.';
+        }
+      };
+      rd.readAsArrayBuffer(f);
+    };
+    el('impW').oninput = function () { if (parsed && el('impLock').checked) el('impH').value = Math.round(+el('impW').value * parsed.h / parsed.w); };
+    el('impGo').onclick = function () {
+      if (!parsed) { toast('اختار ملف الأول'); return; }
+      var t = T(); if (!t) return;
+      var hp = t.hoop();
+      t.pushUndo();
+      t.O.push({
+        type: 'import', raw: parsed.stitches, x: hp.w / 2, y: hp.h / 2,
+        w: +el('impW').value || parsed.w, h: +el('impH').value || parsed.h,
+        rot: 0, color: t.PAL[8], stitch: 'import', name: parsed.name
+      });
+      t.sel = t.O.length - 1;
+      t.refresh();
+      if (el('xw')) el('xw').classList.remove('on');
+      toast('الملف اتحط على التصميم — كبّره أو لفّه من المقابض، والتصدير بيعيد حساب الغرز');
+    };
+  }
+
+  /* ---------- ٣) أسماء بالجملة + ملف ZIP ---------- */
+  var CRC_T = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { var c = 0xFFFFFFFF, i; for (i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function zipStore(files) {
+    var chunks = [], central = [], offset = 0;
+    function u16(v) { return [v & 0xFF, (v >>> 8) & 0xFF]; }
+    function u32(v) { return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+    files.forEach(function (f) {
+      var nameB = new TextEncoder().encode(f.name);
+      var crc = crc32(f.data);
+      var local = [].concat([0x50, 0x4b, 0x03, 0x04], u16(20), u16(0), u16(0), u16(0), u16(0), u32(crc), u32(f.data.length), u32(f.data.length), u16(nameB.length), u16(0));
+      chunks.push(new Uint8Array(local), nameB, f.data);
+      central.push({ nameB: nameB, crc: crc, size: f.data.length, off: offset });
+      offset += local.length + nameB.length + f.data.length;
+    });
+    var cdStart = offset, cd = [];
+    central.forEach(function (c) {
+      var h = [].concat([0x50, 0x4b, 0x01, 0x02], u16(20), u16(20), u16(0), u16(0), u16(0), u16(0), u32(c.crc), u32(c.size), u32(c.size), u16(c.nameB.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.off));
+      cd.push(new Uint8Array(h), c.nameB);
+      offset += h.length + c.nameB.length;
+    });
+    var end = new Uint8Array([].concat([0x50, 0x4b, 0x05, 0x06], u16(0), u16(0), u16(central.length), u16(central.length), u32(offset - cdStart), u32(cdStart), u16(0)));
+    var all = chunks.concat(cd, [end]);
+    var total = all.reduce(function (a, b) { return a + b.length; }, 0);
+    var out = new Uint8Array(total), p = 0;
+    all.forEach(function (a) { out.set(a, p); p += a.length; });
+    return out;
+  }
+  function bulkNames() {
+    var body = win('أسماء بالجملة');
+    body.innerHTML = '<div class="hint">كل اسم في سطر لوحده. هياخد التصميم الحالي ويغيّر الاسم بس، ويطلع ملف DST لكل اسم في ملف ZIP واحد.</div>' +
+      '<textarea id="bnList" rows="8" style="width:100%;box-sizing:border-box;background:#16233c;color:#eef3ef;border:1px solid #2a3a58;border-radius:10px;padding:10px;font:inherit" placeholder="محمد&#10;إبراهيم&#10;فاطمة"></textarea>' +
+      '<div class="hint" id="bnInfo"></div>' +
+      '<button class="btn wide gold" id="bnGo" type="button">اعمل الملفات</button>';
+    el('bnList').oninput = function () {
+      var names = el('bnList').value.split(/[\n,،]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      el('bnInfo').textContent = names.length + ' اسم';
+    };
+    el('bnGo').onclick = function () {
+      var t = T(); if (!t) return;
+      var names = el('bnList').value.split(/[\n,،]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (!names.length) { toast('الصق الأسماء الأول'); return; }
+      var txtObj = null;
+      for (var i = 0; i < t.O.length; i++) { if (t.O[i].type === 'text' && !t.O[i].role) { txtObj = t.O[i]; break; } }
+      if (!txtObj) { toast('التصميم مفيش فيه اسم — اعمل «اسم في إطار» الأول'); return; }
+      var oldText = txtObj.text, files = [], done = 0, failed = [];
+      try {
+        names.forEach(function (nm) {
+          txtObj.text = nm; txtObj.letters = {};
+          var r = t.draw();
+          if (!r || !r.total) { failed.push(nm); return; }
+          var bytes = Emb.toDST(r.blocks, nm);
+          var safe = nm.replace(/[\\/:*?"<>|\s]+/g, '-');
+          files.push({ name: safe + '.dst', data: new Uint8Array(bytes) });
+          done++;
+        });
+      } catch (e) { failed.push('خطأ: ' + e.message); }
+      txtObj.text = oldText;
+      t.refresh();
+      if (!files.length) { toast('مفيش ملفات اتولدت'); return; }
+      var zip = zipStore(files);
+      (window.TZ && window.TZ.download ? window.TZ.download : function () { })(zip, 'names-' + names.length + '-' + new Date().toISOString().slice(0, 10) + '.zip');
+      toast('اتعمل ' + done + ' ملف DST في ZIP واحد' + (failed.length ? ' — فشل: ' + failed.length : ''));
+    };
+  }
+
   function menu() {
     var body = win('أدوات التطريز');
-    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates]];
+    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates], ['القماش وتعويض الشد', fabricTool], ['استيراد ملف DST/PES', importStitch], ['أسماء بالجملة', bulkNames]];
     body.innerHTML = '<div class="hint">كل أداة بتفتح لوحدها — اقفلها وارجع للتصميم.</div>' +
       items.map(function (p, i) { return '<div class="xi"><div class="t">' + p[0] + '</div><div class="acts"><button data-x="' + i + '" type="button">افتح</button></div></div>'; }).join('');
     body.querySelectorAll('[data-x]').forEach(function (b) {
