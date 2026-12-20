@@ -43,8 +43,7 @@
   .sizeline .dsz{flex:1 0 100%;order:9;font-size:10.5px;padding-top:3px;border-top:1px dashed rgba(255,255,255,.12)}
   #xdk{bottom:calc(80px + env(safe-area-inset-bottom))!important;z-index:93!important}
   /* أيقونات الإيموجي بتبان مربعات فاضية على الموبايل — نص بدالها */
-  #pasteBtn{font-size:0!important}
-  #pasteBtn:after{content:'لصق';font-size:10px;font-weight:800;letter-spacing:0}
+  #pasteBtn{font-size:10px!important;font-weight:800;letter-spacing:0;padding:0!important}
   .tb-sec #dup,.tb-sec #del{font-size:0!important;justify-content:flex-start}
   .tb-sec #dup:after{content:'نسخ العنصر';font-size:13px}
   .tb-sec #del:after{content:'حذف العنصر';font-size:13px}
@@ -117,7 +116,7 @@
       <button class="tool" id="zout" title="تصغير">－</button>
       <button class="tool" id="zfit" title="ملاءمة">⤢</button>
       <div class="rail-sep"></div>
-      <button class="tool" id="pasteBtn" title="لصق صورة أو ملف DST/PES — أو Ctrl+V، أو اسحب الملف على اللوحة">📋</button>
+      <button class="tool" id="pasteBtn" title="لصق صورة أو ملف DST/PES — أو Ctrl+V، أو اسحب الملف على اللوحة">لصق</button>
       <button class="tool" id="rotbtn" title="أفقي / عمودي — يبدّل الاسم بين الوضع الأفقي والوضع العمودي (بيتطبق على DST)">⇄</button>
       <button class="tool" id="simbtn" title="محاكاة الغرز خطوة بخطوة (تشوف الماكينة بتحط الغرزة فين وبنهي لون)">▶</button>
       <button class="tool" id="ctr" title="توسيط العنصر في الإطار">⊙</button>
