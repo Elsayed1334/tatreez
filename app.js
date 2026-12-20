@@ -583,7 +583,8 @@ function retraceImg(){
   if(thr!=='auto'&&el('imgInv')&&el('imgInv').checked)thr=255-thr;
   var eps=parseFloat((el('imgEps')&&el('imgEps').value)||1.1);
   var loops=parseInt((el('imgLoops')&&el('imgLoops').value)||40,10);
-  var res=Emb.imageToPolys(IMG.data,IMG.w,IMG.h,{threshold:thr,targetMM:80,eps:eps,maxLoops:loops});
+  var invFlag=(el('imgInv')&&el('imgInv').checked)?true:((IMG.inv===true)?true:false);
+  var res=Emb.imageToPolys(IMG.data,IMG.w,IMG.h,{threshold:thr,targetMM:80,eps:eps,maxLoops:loops,invert:(thr==='auto'&&!invFlag)?undefined:invFlag});
   if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
   var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
   if(o){pushUndo();o.polys=res.polys;}
@@ -902,6 +903,14 @@ function saveImgShape(){
   el('warn').textContent='اتحفظ «'+nm+'» في مكتبة الأشكال — هتلاقيه في أدوات ← مكتبة الأشكال ← شكلي';
 }
 if(el('imgSaveShape'))el('imgSaveShape').onclick=saveImgShape;
+/* عكس الشكل المستورد بضغطة */
+if(el('imgFlip')){
+  el('imgFlip').onclick=function(){
+    if(!IMG.data){el('warn').textContent='استورد صورة الأول';return;}
+    IMG.inv=!IMG.inv;
+    retraceImg();
+  };
+}
 if(el('shapesJson'))el('shapesJson').onchange=function(e){
   var f=e.target.files&&e.target.files[0];e.target.value='';
   if(!f)return;

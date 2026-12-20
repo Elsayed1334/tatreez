@@ -455,22 +455,39 @@ function imgAutoThreshold(data,w,h){
   var mode=0,mc=-1;
   for(i=0;i<256;i++)if(hist[i]>mc){mc=hist[i];mode=i;}
   var o=otsu(0,255); if(o<=0)o=128;
+  var bm=imgBorderMedian(data,w,h);
+  /* الخلفية غامقة والشكل فاتح → نتبع الفاتح */
+  if(bm<128){
+    var tl=Math.min(255,mode+3),above=0,k2;
+    for(k2=Math.max(0,tl);k2<256;k2++)above+=hist[k2];
+    var ra=above/n;
+    if(ra>=0.002&&ra<=0.8)return {thr:tl,inv:true};
+    return {thr:o,inv:true};
+  }
   function ratio(t){var ink=0;for(var k=0;k<=t;k++)ink+=hist[k];return ink/n;}
-  /* الخلفية معروفة (mode): أي حاجة أغمق منها بـ3 درجات تبقى شكل — بيشتغل مع الشكل الفاتح */
   if(mode>8){
     var t2=mode-3,r2=ratio(t2);
-    if(r2>=0.002&&r2<=0.8)return t2;
+    if(r2>=0.002&&r2<=0.8)return {thr:t2,inv:false};
   }
-  return o;
+  return {thr:o,inv:false};
 }
-function imgThreshold(data,w,h,thr){
-  var bin=new Uint8Array(w*h),i,j;
+function imgThreshold(data,w,h,thr,invert){
+  var bin=new Uint8Array(w*h),i;
   for(i=0;i<w*h;i++){
     var o=i*4,r=data[o],g=data[o+1],b=data[o+2],a=data[o+3];
     var v=(a<40)?255:(0.299*r+0.587*g+0.114*b);
-    bin[i]=(v<thr)?1:0;
+    bin[i]=invert?((v>thr)?1:0):((v<thr)?1:0);
   }
   return bin;
+}
+function imgBorderMedian(data,w,h){
+  var vals=[],x,y;
+  function push(xx,yy){var o=(yy*w+xx)*4;if(data[o+3]>40)vals.push(0.299*data[o]+0.587*data[o+1]+0.114*data[o+2]);}
+  for(x=0;x<w;x++){push(x,0);push(x,h-1);}
+  for(y=0;y<h;y++){push(0,y);push(w-1,y);}
+  if(!vals.length)return 255;
+  vals.sort(function(a,b){return a-b;});
+  return vals[Math.floor(vals.length/2)];
 }
 function imgBBox(bin,w,h){
   var b=[1e9,1e9,-1e9,-1e9],any=false;
@@ -635,8 +652,14 @@ function imgArea(pts){
 }
 function imageToPolys(data,w,h,opts){
   opts=opts||{};
-  var thr=(opts.threshold==null||opts.threshold==='auto')?imgAutoThreshold(data,w,h):opts.threshold;
-  var bin=imgThreshold(data,w,h,thr);
+  var inv=(opts.invert===true);
+  var thr;
+  if(opts.threshold==null||opts.threshold==='auto'){
+    var at=imgAutoThreshold(data,w,h);
+    thr=at.thr; if(opts.invert!==true&&at.inv)inv=true;
+    if(opts.invert===false)inv=false;
+  }else{thr=opts.threshold;}
+  var bin=imgThreshold(data,w,h,thr,inv);
   var bb=imgBBox(bin,w,h);
   var bw=Math.max(1,bb[2]-bb[0]), bh=Math.max(1,bb[3]-bb[1]);
   var maxLoops=opts.maxLoops||160;
@@ -700,7 +723,7 @@ function imageToPolys(data,w,h,opts){
     if(hl.length&&hl[0].length>6){ if(addLoop(hl[0]))kept++; }
   }
   }
-  return {polys:polys,bin:bin,bbox:bb,loops:loops.length,kept:kept};
+  return {polys:polys,bin:bin,bbox:bb,loops:loops.length,kept:kept,thr:thr,inverted:inv};
 }
 function dstEncode(dx,dy,flags){
   dy=-dy;
