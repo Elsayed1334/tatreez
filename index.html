@@ -42,6 +42,14 @@
   .sizeline .csz{flex:1 1 100%;order:8}
   .sizeline .dsz{flex:1 0 100%;order:9;font-size:10.5px;padding-top:3px;border-top:1px dashed rgba(255,255,255,.12)}
   #xdk{bottom:calc(80px + env(safe-area-inset-bottom))!important;z-index:93!important}
+  /* أيقونات الإيموجي بتبان مربعات فاضية على الموبايل — نص بدالها */
+  #pasteBtn{font-size:0!important}
+  #pasteBtn:after{content:'لصق';font-size:10px;font-weight:800;letter-spacing:0}
+  .tb-sec #dup,.tb-sec #del{font-size:0!important;justify-content:flex-start}
+  .tb-sec #dup:after{content:'نسخ العنصر';font-size:13px}
+  .tb-sec #del:after{content:'حذف العنصر';font-size:13px}
+  .sizeline .inp.sm{min-height:30px!important;padding:3px 6px!important;font-size:11px!important}
+  .sizeline{max-height:118px;overflow-y:auto!important}
   body{overflow-x:hidden}
   .app{max-width:100vw}
   /* لوحة الخصائص: sheet من تحت بعرض الشاشة + تمرير جوه */
