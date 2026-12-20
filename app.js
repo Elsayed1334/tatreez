@@ -777,7 +777,8 @@ if(el('p_font'))el('p_font').onchange=function(){
 /* المقاس مفتوح لحد ١٠٠٠ مم — لو أكبر من الإطار ننبّه بس ومش نرفض */
 function sizeWarn(o){
   var over=(o.w>HOOP.w+0.5||o.h>HOOP.h+0.5);
-  el('warn').textContent=over?('العنصر '+Math.round(o.w)+'×'+Math.round(o.h)+' مم أكبر من الإطار '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم — هيطلع بره الإطار، كمّل أو كبّر الإطار من ▣'):'';
+  var msg=over?('العنصر '+Math.round(o.w)+'×'+Math.round(o.h)+' مم أكبر من الإطار '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم — هيطلع بره الإطار، تقدر تكمّل أو تكبّر الإطار من ▣'):'';
+  setTimeout(function(){if(el('warn'))el('warn').textContent=msg;},60);  /* بعد ما refresh يفضّي السطر */
 }
 bind('p_w',function(o,v){
   var raw=parseFloat(v); if(!isFinite(raw))return;         /* الخانة فاضية: نسيبها زي ما هي */
