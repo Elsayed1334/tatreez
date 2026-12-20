@@ -1384,31 +1384,82 @@ if(el('libSave'))el('libSave').onclick=function(){
   }
 };
 libRender();
+function hashDesign(it){
+  var str=String(it.name||'')+'|'+JSON.stringify(it.hoop||{})+'|'+JSON.stringify(it.objects||[]);
+  var h=5381;
+  for(var i=0;i<str.length;i++){h=((h<<5)+h+str.charCodeAt(i))|0;}
+  return 'h'+(h>>>0).toString(36)+'_'+str.length.toString(36);
+}
 window.libRender=libRender;
 /* استيراد مكتبة كاملة من ملف واحد */
 if(el('libImport'))el('libImport').onclick=function(){el('libFile').click();};
 if(el('libFile'))el('libFile').onchange=function(e){
-  var f=this.files&&this.files[0];this.value='';
-  if(!f)return;
-  var r=new FileReader();
-  r.onload=function(){
-    try{
-      var d=JSON.parse(r.result);
-      var arr=Array.isArray(d)?d:(d.designs||[]);
-      if(!arr.length)throw new Error('مفيش تصاميم في الملف');
-      var cur=libGet(), have={};
-      cur.forEach(function(x){have[x.name]=1;});
-      var add=0;
-      arr.forEach(function(it){
-        if(!it||!it.objects)return;
-        if(have[it.name])return;
-        it.id=it.id||('d'+Date.now()+Math.random().toString(36).slice(2,7));
-        cur.push(it);have[it.name]=1;add++;
-      });
-      if(libPut(cur)){libRender();el('warn').textContent='اتضاف '+add+' تصميم للمكتبة (الإجمالي '+cur.length+')';}
-    }catch(err){el('warn').textContent='ملف المكتبة مش صالح: '+(err.message||err);}
-  };
-  r.readAsText(f);
+  var files=[].slice.call(this.files||[]);this.value='';
+  if(!files.length)return;
+  var cur=libGet();
+  var seenHash={},seenName={};
+  cur.forEach(function(x){
+    seenName[x.name]=1;
+    try{seenHash[hashDesign(x)]=1;}catch(err){}
+  });
+  var added=0,dups=0,bad=[],pending=files.length;
+  function done(){
+    if(--pending>0)return;
+    libRender();
+    var msg='اتضاف '+added+' تصميم للمكتبة (الإجمالي '+cur.length+')';
+    if(dups)msg+=' · اتخطى '+dups+' مكرر';
+    if(bad.length)msg+=' · ملفات مش سليمة: '+bad.join('، ');
+    el('warn').textContent=msg;
+  }
+  files.forEach(function(f){
+    var nm=(f.name||'').toLowerCase();
+    if(/\.json$/.test(nm)){
+      var rj=new FileReader();
+      rj.onload=function(){
+        try{
+          var d=JSON.parse(rj.result),arr=Array.isArray(d)?d:(d.designs||[]);
+          arr.forEach(function(it){
+            if(!it||!it.objects)return;
+            var h='';try{h=hashDesign(it);}catch(err){}
+            if((h&&seenHash[h])||seenName[it.name]){dups++;return;}
+            it.id=it.id||('d'+Date.now()+Math.random().toString(36).slice(2,7));
+            cur.push(it);seenName[it.name]=1;if(h)seenHash[h]=1;added++;
+          });
+        }catch(err){bad.push(f.name);}
+        done();
+      };
+      rj.readAsText(f);return;
+    }
+    /* ملف تطريز */
+    var rb=new FileReader();
+    rb.onload=function(){
+      try{
+        var X=window.TZEXTRA;if(!X)throw new Error('no parser');
+        var p=X.parseDST(rb.result);
+        if(!p.stitches.length)throw new Error('مفيش غرز');
+        var b=[1e9,1e9,-1e9,-1e9];
+        p.stitches.forEach(function(q){if(q.x<b[0])b[0]=q.x;if(q.y<b[1])b[1]=q.y;if(q.x>b[2])b[2]=q.x;if(q.y>b[3])b[3]=q.y;});
+        var w=Math.max(1,b[2]-b[0]),h=Math.max(1,b[3]-b[1]);
+        var obj={type:'import',raw:p.stitches,x:Math.round(w)/2+5,y:Math.round(h)/2+5,w:Math.round(w),h:Math.round(h),rot:0,color:PAL[8],stitch:'import',name:f.name};
+        var entry={id:'d'+Date.now()+Math.random().toString(36).slice(2,7),
+                   name:'DST '+(cur.length+1)+' — '+Math.round(w)+'×'+Math.round(h)+' مم — '+p.stitches.length+' غرزة',
+                   ts:Date.now(),hoop:{w:Math.min(300,Math.ceil(w*1.1)),h:Math.min(300,Math.ceil(h*1.1))},
+                   objects:packObjects([obj]),thumb:''};
+        var hh=hashDesign(entry);
+        if(seenHash[hh]||seenName[entry.name]){dups++;done();return;}
+        /* صورة مصغّرة من التصميم نفسه */
+        var keepO=O,keepSel=sel;
+        try{
+          O=[obj];sel=0;draw();
+          entry.thumb=libThumb();
+        }catch(err){}
+        O=keepO;sel=keepSel;
+        cur.push(entry);seenName[entry.name]=1;seenHash[hh]=1;added++;
+      }catch(err){bad.push(f.name);}
+      done();
+    };
+    rb.readAsArrayBuffer(f);
+  });
 };
 el('filein').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
