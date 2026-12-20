@@ -772,8 +772,34 @@ if(el('p_font'))el('p_font').onchange=function(){
   var v=this.value;if(sel<0||!O[sel]||O[sel].type!=='text')return;
   pushUndo();O[sel].font=v;ensureFont(v,function(){refresh();});
 };
-bind('p_w',function(o,v){o.w=clamp(tom(v),5,HOOP.w);});
-bind('p_h',function(o,v){o.h=clamp(tom(v),5,HOOP.h);});
+bind('p_w',function(o,v){
+  var nw=clamp(tom(v),5,HOOP.w), r=o.h/Math.max(1,o.w);
+  o.w=nw;
+  if(el('p_lock')&&el('p_lock').checked){o.h=clamp(nw*r,5,HOOP.h);if(el('p_h'))el('p_h').value=Math.round(o.h);}
+});
+bind('p_h',function(o,v){
+  var nh=clamp(tom(v),5,HOOP.h), r=o.w/Math.max(1,o.h);
+  o.h=nh;
+  if(el('p_lock')&&el('p_lock').checked){o.w=clamp(nh*r,5,HOOP.w);if(el('p_w'))el('p_w').value=Math.round(o.w);}
+});
+document.querySelectorAll('[data-sw]').forEach(function(b){
+  b.onclick=function(){
+    if(sel<0||!O[sel])return;
+    var o=O[sel],nw=clamp(+b.dataset.sw,5,HOOP.w),r=o.h/Math.max(1,o.w);
+    pushUndo();o.w=nw;
+    if(el('p_lock')&&el('p_lock').checked)o.h=clamp(nw*r,5,HOOP.h);
+    refresh();refreshProps();
+    el('warn').textContent='عرض الاسم بقى '+Math.round(o.w)+' مم — الإطار زي ما هو ('+HOOP.w+'×'+HOOP.h+' مم)';
+  };
+});
+if(el('p_fit'))el('p_fit').onclick=function(){
+  if(sel<0||!O[sel])return;
+  var o=O[sel],r=o.h/Math.max(1,o.w),lim=HOOP.w*0.94;
+  pushUndo();
+  if(o.w>lim){o.w=lim;if(el('p_lock')&&el('p_lock').checked)o.h=clamp(o.w*r,5,HOOP.h);}
+  refresh();refreshProps();
+  el('warn').textContent='الاسم اتظبط على عرض الإطار ('+Math.round(o.w)+' مم) — مقاس الإطار نفسه ما اتغيّرش';
+};
 bind('p_x',function(o,v){o.x=clamp(tom(v),0,HOOP.w);});
 bind('p_y',function(o,v){o.y=clamp(tom(v),0,HOOP.h);});
 bind('p_rot',function(o,v){o.rot=num(v,0);});
