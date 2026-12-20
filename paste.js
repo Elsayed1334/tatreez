@@ -49,7 +49,7 @@
       rd.readAsArrayBuffer(file);
       return;
     }
-    if(/^image\//.test(tp)){
+    if(/^image\//.test(tp) || /\.(png|jpe?g|webp|gif|bmp)$/.test(nm)){
       var T=window.TZ;
       if(!T||!T.importImageFile){say('الاستيراد لسه بيحمّل — جرّب تاني');return;}
       T.importImageFile(file);
