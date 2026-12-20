@@ -107,6 +107,20 @@
     };
   }
 
+  function thicken(polys,mm){
+    /* توسيع الحدود للخارج بمقدار mm (متوسط اتجاه العمود على الضلعين المجاورين) */
+    return polys.map(function(p){
+      var q=p.map(function(pt,i){
+        var a=p[(i-1+p.length)%p.length],b=p[(i+1)%p.length];
+        var n1=[pt[1]-a[1],-(pt[0]-a[0])],n2=[b[1]-pt[1],-(b[0]-pt[0])];
+        var l1=Math.hypot(n1[0],n1[1])||1,l2=Math.hypot(n2[0],n2[1])||1;
+        var nx=n1[0]/l1+n2[0]/l2,ny=n1[1]/l1+n2[1]/l2;
+        var ln=Math.hypot(nx,ny)||1;
+        return [pt[0]+nx/ln*mm,pt[1]+ny/ln*mm];
+      });
+      return q;
+    });
+  }
   function resample(polys,step){
     /* resample على مسافة خطوة بالمم + حذف الرحلة الذهاب-رجوع */
     var out=[];
@@ -144,53 +158,62 @@
     row('jumps','قفزات',A.jumps+' قفزة',A.jumps>0,'ربط');
 
     ov.innerHTML='<div class="aibox"><div class="aih">محلل الرسمة<span class="aix">✕</span></div><div class="aibody">'+
-      '<div class="aihint">قبل: <b>'+A.stitches.toLocaleString('en-US')+'</b> غرزة · '+A.jumps+' قفزة · '+A.polys+' مسار · '+Math.round(o.w)+'×'+Math.round(o.h)+' مم</div>'+
+      '<div class="aihint" id="aiBase">قبل: <b>'+A.stitches.toLocaleString('en-US')+'</b> غرزة · '+A.jumps+' قفزة · '+A.polys+' مسار · '+Math.round(o.w)+'×'+Math.round(o.h)+' مم · أرفع خط ≈ '+A.thinMm.toFixed(1)+' مم</div>'+
       '<div class="airows">'+rows.map(function(r){
         return '<div class="airow'+(r.bad?' bad':'')+'"><span>'+r.label+'</span><b>'+r.val+'</b>'+
           (r.bad?'<button class="btn sm" data-fix="'+r.key+'" type="button">صلّح</button>':'<span class="aitag">تمام</span>')+'</div>';
       }).join('')+'</div>'+
-      '<div class="aihint">مستوى التنظيف للغرز:</div>'+
-      '<div class="aiden"><button class="btn sm on" data-d="0.4">كثيفة ٠٫٤</button><button class="btn sm" data-d="0.6">متوسطة ٠٫٦</button><button class="btn sm" data-d="0.9">خفيفة ٠٫٩</button></div>'+
+      '<label class="lbl" style="display:block;margin-top:8px">كثافة التعبئة: <span id="aiDv">'+(o.density||0.45).toFixed(2)+'</span> مم بين الصفوف</label>'+
+      '<input id="aiDsl" type="range" min="30" max="90" step="5" value="'+Math.round((o.density||0.45)*100)+'" class="rng" style="width:100%">'+
+      '<div class="aiden"><button class="btn sm" id="aiMore" type="button">زوّد الغرز</button><button class="btn sm" id="aiLess" type="button">قلّل الغرز</button></div>'+
+      '<div id="aiLive" class="aihint"></div>'+
       '<button class="btn gold wide" id="aiFixAll" type="button">صلّح الكل</button>'+
       '<div id="aiRep" class="aires"></div></div></div>';
     document.body.appendChild(ov);
     ov.querySelector('.aix').onclick=function(){ov.remove();};
     ov.onclick=function(e){if(e.target===ov)ov.remove();};
-    var step=0.4;
-    ov.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){ov.querySelectorAll('[data-d]').forEach(function(x){x.classList.remove('on');});b.classList.add('on');step=+b.dataset.d;};});
 
-    function apply(stepMm){
-      var before={st:A.stitches,jumps:A.jumps};
-      var np=resample(o.polys,stepMm);
-      var cand=JSON.parse(JSON.stringify({type:'img',polys:np,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot,color:o.color,stitch:o.stitch,density:o.density,angle:o.angle}));
-      var st2=[];try{st2=T().objStitches(cand)||[];}catch(e){}
-      /* تشابه الشكل: IoU بين الماسك الأصلي والجديد */
-      var A2=analyze(Object.assign({},o,{polys:np}));
-      var iou=1;
-      try{
-        var R1=raster(o.polys),R2=raster(np),inter=0,uni=0;
-        for(var i=0;i<S*S;i++){if(R1.m[i]&&R2.m[i])inter++;if(R1.m[i]||R2.m[i])uni++;}
-        iou=uni?inter/uni:0;
-      }catch(e){}
-      return {polys:np,stitches:st2.length,jumps:A2?A2.jumps:0,iou:iou,before:before};
+    var dens=o.density||0.45, thick=0, under=true;
+    function cand(densMm,thickMm){
+      var polys=thickMm>0?thicken(o.polys,thickMm):o.polys;
+      var c=JSON.parse(JSON.stringify({type:'img',polys:polys,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot,color:o.color,stitch:o.stitch,density:densMm,angle:o.angle,underlay:under}));
+      var st=[];try{st=T().objStitches(c)||[];}catch(e){}
+      return {polys:polys,stitches:st.length,dens:densMm,thick:thickMm,
+              mins:Math.round(st.length/700),
+              maxThick:+(A.thinMm+2*thickMm).toFixed(1)};
     }
-    function report(res){
-      var pct=res.before.st?Math.round((1-res.stitches/res.before.st)*100):0;
-      var ok=res.iou>=0.9&&res.stitches<=res.before.st;
+    function live(){
+      var r=cand(dens,thick);
+      el('aiDv').textContent=dens.toFixed(2);
+      el('aiLive').innerHTML='هتطلع: <b>'+r.stitches.toLocaleString('en-US')+'</b> غرزة · وقت ≈ <b>'+r.mins+'</b> د · أقصى سماكة خط ≈ <b>'+r.maxThick+'</b> مم';
+      return r;
+    }
+    el('aiDsl').oninput=function(){dens=+this.value/100;live();};
+    el('aiMore').onclick=function(){dens=0.3;thick=1.2;under=true;el('aiDsl').value=30;live();};
+    el('aiLess').onclick=function(){dens=0.9;thick=0;under=true;el('aiDsl').value=90;live();};
+
+    function apply(r){
+      var ok=r.stitches>0;
+      var pct=A.stitches?Math.round((r.stitches/A.stitches-1)*100):0;
       el('aiRep').innerHTML='<div class="aicard'+(ok?'':' bad')+'"><b>'+(ok?'النتيجة':'مرفوض')+'</b>'+
-        '<span>غرز '+res.before.st.toLocaleString('en-US')+' ← '+res.stitches.toLocaleString('en-US')+' ('+(pct>=0?'−':'+')+Math.abs(pct)+'٪) · قفزات '+res.before.jumps+' ← '+res.jumps+'</span>'+
-        '<span class="aitag">تشابه الشكل '+Math.round(res.iou*100)+'٪'+(ok?'':' — أقل من ٩٠٪ أو مفيش توفير، مش هيتطبق')+'</span>'+
+        '<span>غرز '+A.stitches.toLocaleString('en-US')+' ← '+r.stitches.toLocaleString('en-US')+' ('+(pct>=0?'+':'')+pct+'٪) · وقت ≈ '+Math.round(A.stitches/700)+' ← '+r.mins+' د · أقصى سماكة '+r.maxThick+' مم</span>'+
         (ok?'<button class="btn sm" id="aiApply" type="button">طبّق النتيجة</button>':'')+'</div>';
       if(ok)el('aiApply').onclick=function(){
-        T().pushUndo();o.polys=res.polys;T().refresh();
-        say('اتحسّن: '+res.before.st.toLocaleString('en-US')+' ← '+res.stitches.toLocaleString('en-US')+' غرزة ('+pct+'٪ توفير، تشابه '+Math.round(res.iou*100)+'٪)');
+        T().pushUndo();
+        o.polys=r.polys;o.density=r.dens;o.underlay=true;
+        T().refresh();
+        say('اتحدّث: '+A.stitches.toLocaleString('en-US')+' ← '+r.stitches.toLocaleString('en-US')+' غرزة · كثافة '+r.dens.toFixed(2)+' مم · سماكة '+r.maxThick+' مم');
         ov.remove();
       };
     }
-    ov.querySelectorAll('[data-fix]').forEach(function(b){
-      b.onclick=function(){ report(apply(step)); };
-    });
-    el('aiFixAll').onclick=function(){ report(apply(step)); };
+    ov.querySelectorAll('[data-fix]').forEach(function(b){b.onclick=function(){apply(live());};});
+    el('aiFixAll').onclick=function(){
+      /* الافتراضي: زيادة لو فيه خطوط أرفع من ٠٫٨ مم، وإلا تقليل معتدل */
+      if(A.thinMm>0&&A.thinMm<0.8){dens=0.3;thick=1.2;}else{dens=0.45;thick=0.6;}
+      el('aiDsl').value=Math.round(dens*100);
+      apply(live());
+    };
+    live();
   }
   window.TZAI2={panel:panel,analyze:analyze};
   function wire(){
