@@ -561,6 +561,8 @@ function toDST(blocks,name){
      الماكينات بتقرا ST وتقارنها بعدد السجلات اللي بتقراها. */
   var body=[];
   var px=0,py=0,trims=0,lastJump=false;
+  /* أول سجل قفزة صفرية من نقطة الصفر — ملفات SWF الشغالة كلها بتبدأ كده */
+  rec(0,0,'jump');
   function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);body.push(r[0],r[1],r[2]);}
   function trim(){
     /* TRIM بالطريقة القياسية: ٣ قفزات صغيرة (٢ مم / -٤ مم / ٢ مم) صافيها صفر.
