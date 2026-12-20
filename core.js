@@ -549,7 +549,7 @@ function toDST(blocks,name){
     +'-X:'+String(Math.abs(Math.round(b[0]-ccx))).padStart(5,' ')+'\r'
     +'+Y:'+String(Math.abs(Math.round(b[3]-ccy))).padStart(5,' ')+'\r'
     +'-Y:'+String(Math.abs(Math.round(b[1]-ccy))).padStart(5,' ')+'\r'
-    +'AX:+'+String(0).padStart(5,' ')+'\r'+'AY:+'+String(0).padStart(5,' ')+'\r'
+    +'AX:'+'@AX@'+'\r'+'AY:'+'@AY@'+'\r'
     +'MX:+'+String(0).padStart(5,' ')+'\r'+'MY:+'+String(0).padStart(5,' ')+'\r'
     +'PD:'+'******'+'\r';
   /* الغرز بتتولّد الأول في مصفوفة لوحدها، عشان ترويسة ST تتحسب من عدد السجلات
@@ -558,7 +558,12 @@ function toDST(blocks,name){
   var body=[];
   var px=0,py=0,trims=0,lastJump=false;
   function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);body.push(r[0],r[1],r[2]);}
-  function trim(){rec(0,0,'jump');trims++;lastJump=true;}
+  function trim(){
+    /* TRIM بالطريقة القياسية: ٣ قفزات صغيرة (٢ مم / -٤ مم / ٢ مم) صافيها صفر.
+       سجل قفزة فارغ (0,0) بعض الماكينات بتتجاهله أو ترفضه. */
+    rec(2,2,'jump');rec(-4,-4,'jump');rec(2,2,'jump');
+    trims++;lastJump=true;
+  }
   function moveTo(x,y,isJump){
     /* لازم الإحداثيات تتحوّل لعدد صحيح قبل حساب الفرق، وإلا التقريب بيتراكم
        على آلاف الغرز ويطلع التصميم مزحوم عن المركز */
@@ -594,7 +599,11 @@ function toDST(blocks,name){
   });
   rec(0,0,'end');
   var bytes=[];
-  var hdr2=hdr.replace(/ST: *(\d+)/,'ST:'+String(Math.round(body.length/3)).padStart(7,' '));
+  var ax=px, ay=-py;
+  var axS=(ax>=0?'+':'-')+String(Math.abs(ax)).padStart(5,' ');
+  var ayS=(ay>=0?'+':'-')+String(Math.abs(ay)).padStart(5,' ');
+  var hdr2=hdr.replace('@AX@',axS).replace('@AY@',ayS)
+    .replace(/ST: *(\d+)/,'ST:'+String(Math.round(body.length/3)-trims*2).padStart(7,' '));
   for(var hi=0;hi<hdr2.length;hi++)bytes.push(hdr2.charCodeAt(hi)&0xFF);
   bytes.push(0x1A);
   while(bytes.length<512)bytes.push(0x20);
