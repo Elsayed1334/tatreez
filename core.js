@@ -287,6 +287,24 @@ function groupContours(polys){
     b.forEach(function(p){p.forEach(function(q){if(q[0]<bx)bx=q[0];});});
     return ax-bx;
   });
+  /* ترتيب المسارات بالجار الأقرب لتقليل القفزات (خيط أقل على الماكينة) */
+  if(groups.length>2){
+    var pool=groups.slice(),ord=[pool.shift()];
+    while(pool.length){
+      var lastG=ord[ord.length-1],lp=lastG[lastG.length-1][0],best=0,bd=1e18;
+      for(var k=0;k<pool.length;k++){
+        for(var m=0;m<pool[k].length;m++){
+          var pts=pool[k][m];
+          for(var n2=0;n2<pts.length;n2++){
+            var dd=Math.pow(pts[n2][0]-lp[0],2)+Math.pow(pts[n2][1]-lp[1],2);
+            if(dd<bd){bd=dd;best=k;}
+          }
+        }
+      }
+      ord.push(pool.splice(best,1)[0]);
+    }
+    groups=ord;
+  }
   return groups;
 }
 function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
@@ -294,9 +312,30 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
   var groups=groupContours(polys),all=[],last=null;
   var len=opts.stitchLen||stitchLen||3;
   var isFill=(mode==='fill'||mode==='satin'||mode==='tatami');
-  function push(st){
+  function segInside(a,b,polys){
+    /* هل القطعة بين النقطتين داخل الشكل نفسه؟ (تمنع غرز بره الحرف) */
+    var n=5,i,t,px,py,c,j;
+    for(i=1;i<n;i++){
+      t=i/n;px=a.x+(b.x-a.x)*t;py=a.y+(b.y-a.y)*t;
+      c=0;
+      for(j=0;j<polys.length;j++){if(polys[j].length>2&&pointInPoly([px,py],polys[j]))c++;}
+      if(c%2===0)return false;
+    }
+    return true;
+  }
+  function push(st,grp){
     st.forEach(function(p){
-      var jump=!last||Math.sqrt(Math.pow(p.x-last.x,2)+Math.pow(p.y-last.y,2))>6.0;
+      var d=last?Math.sqrt(Math.pow(p.x-last.x,2)+Math.pow(p.y-last.y,2)):1e9;
+      var jump=!last||d>6.0;
+      /* أي انتقال جوه حدود الحرف نفسه يتحول غرزات متصلة، مفيش قفزة ولا خيط بره الحرف */
+      if(jump&&last&&grp&&segInside(last,p,grp)){
+        var steps=Math.max(1,Math.round(d/2.5)),q;
+        for(q=1;q<steps;q++){
+          var t=q/steps;
+          all.push({x:last.x+(p.x-last.x)*t,y:last.y+(p.y-last.y)*t,jump:false});
+        }
+        jump=false;
+      }
       all.push({x:p.x,y:p.y,jump:jump});
       last={x:p.x,y:p.y};
     });
@@ -315,21 +354,21 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     if(isFill){
       if(opts.underlay!==false){
         /* طبقة التثبيت: حدود الشكل بغرزة عادية + خط نص الشكل */
-        push(running(g,2.5));
+        push(running(g,2.5),g);
         var cl=centerLine(g);
-        if(cl.length)push(running(cl,2.5));
+        if(cl.length)push(running(cl,2.5),g);
       }
       if(mode==='tatami'){
-        push(scanFill(g,density,angle,Math.min(len,2.6),0,true));
+        push(scanFill(g,density,angle,Math.min(len,2.6),0,true),g);
       }else if(mode==='satin'){
-        push(running([g[0]],2.5));
-        push(scanFill(g,density,angle,len,6,false));
+        push(running([g[0]],2.5),g);
+        push(scanFill(g,density,angle,len,6,false),g);
       }else{
-        push(running([g[0]],2.5));
-        push(scanFill(g,density,angle,len,0,false));
+        push(running([g[0]],2.5),g);
+        push(scanFill(g,density,angle,len,0,false),g);
       }
     }else{
-      push(running(g,len));
+      push(running(g,len),g);
     }
   });
   return [{color:0,stitches:all}];

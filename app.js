@@ -196,7 +196,8 @@ function objStart(o){
   if(o.start&&o.start.length===2)return o.start;
   var b=[1e9,1e9,-1e9,-1e9];
   objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
-  return [b[0],b[1]];
+  /* الافتراضي: نقطة البداية الأقرب لمركز التصميم — أقل مشوار للإبرة وأقل خيط ظاهر */
+  return [(b[0]+b[2])/2,(b[1]+b[3])/2];
 }
 function rotSign(o){ return (o && o.type === 'text') ? -1 : 1; } /* العربي العمودي بيتلف عكس عقارب الساعة عشان أول حرف يطلع فوق */
 function rawBBox(st){var b=[1e9,1e9,-1e9,-1e9];st.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});return b;}
@@ -213,7 +214,7 @@ function objStitches(o){
     });
   }
   var md=o.stitch||'fill';
-  var st=Emb.buildStitches(objPolys(o),md,o.density||0.45,o.angle||45,o.len||3,1,{underlay:o.underlay!==false})[0].stitches;
+  var st=Emb.buildStitches(objPolys(o),md,o.density||0.45,(o.angle===0?0:(o.angle||0)),o.len||3,1,{underlay:o.underlay!==false})[0].stitches;
   if(!st.length)return st;
   var s=objStart(o),bi=0,bd=1e18;
   for(var i=0;i<st.length;i++){var dx=st[i].x-s[0],dy=st[i].y-s[1],d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}
@@ -389,7 +390,7 @@ function refreshProps(){
   el('p_color').value=o.color;
   el('p_stitch').value=o.stitch||'fill';
   el('p_dens').value=Math.round((o.density||0.45)*100);
-  el('p_ang').value=o.angle||45;
+  el('p_ang').value=(o.angle===0?0:(o.angle||0));
   if(el('p_len'))el('p_len').value=o.len||3;
   if(el('p_underlay'))el('p_underlay').checked=o.underlay!==false;
   if(el('p_frame'))el('p_frame').checked=isFrame(o);
@@ -534,7 +535,7 @@ function newUnderlay(){
 }
 function newText(t){
   var sp=freeSpot(100,36);
-  addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:45});
+  addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:0});
 }
 var IMG={data:null,w:0,h:0,obj:null};
 function retraceImg(){
@@ -576,7 +577,7 @@ function importImageFile(file){
 }
 function newShape(s){
   var sq=freeSpot(80,80);
-  addObj({type:'shape',shape:s,x:sq[0],y:sq[1],w:80,h:80,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:45});
+  addObj({type:'shape',shape:s,x:sq[0],y:sq[1],w:80,h:80,rot:0,color:PAL[0],stitch:'fill',density:0.45,angle:0});
 }
 /* ---------- أدوات ---------- */
 document.querySelectorAll('.tool[data-tool]').forEach(function(b){
@@ -796,7 +797,7 @@ bind('p_stitch',function(o,v){o.stitch=v;});
 el('p_stitch').addEventListener('change',function(){learnStitch(el('p_stitch').value);});
 reorderStitch();
 bind('p_dens',function(o,v){o.density=num(v,45)/100;});
-bind('p_ang',function(o,v){o.angle=num(v,45);});
+bind('p_ang',function(o,v){o.angle=num(v,0);});
 bind('p_len',function(o,v){o.len=Math.max(1,Math.min(10,num(v,3)));});
 if(el('p_underlay'))el('p_underlay').onchange=function(){if(sel<0)return;pushUndo();O[sel].underlay=this.checked;refresh();};
 /* ---------- لوحة الألوان ---------- */
@@ -881,10 +882,10 @@ function buildNameDesign(nm,yr,fr,fn){
   var cx=HOOP.w/2, cy=HOOP.h/2;
   var base=Math.min(HOOP.w,HOOP.h);
   O=[];
-  var nameObj={type:'text',text:nm,x:cx,y:cy-(yr?base*0.08:0),w:Math.round(base*0.6),h:Math.round(base*0.26),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};
+  var nameObj={type:'text',text:nm,x:cx,y:cy-(yr?base*0.08:0),w:Math.round(base*0.6),h:Math.round(base*0.26),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:0,font:fn};
   O.push(nameObj);
   var yrObj=null;
-  if(yr){yrObj={type:'text',text:yr,x:cx,y:cy+base*0.17,w:Math.round(base*0.3),h:Math.round(base*0.15),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:45,font:fn};O.push(yrObj);}
+  if(yr){yrObj={type:'text',text:yr,x:cx,y:cy+base*0.17,w:Math.round(base*0.3),h:Math.round(base*0.15),rot:0,color:'#000000',stitch:'fill',density:0.3,angle:0,font:fn};O.push(yrObj);}
   var b=[1e9,1e9,-1e9,-1e9];
   O.forEach(function(o){objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});});
   var nbw=b[2]-b[0], nbh=b[3]-b[1], ncx=(b[0]+b[2])/2, ncy=(b[1]+b[3])/2;
@@ -916,7 +917,7 @@ function buildNameDesign(nm,yr,fr,fn){
 /* ---------- قوالب ---------- */
 function fitText(txt,shape,ratio,dyRatio){
   var r=ratio||0.78;
-  return {type:'text',text:txt,x:shape.x,y:shape.y+(shape.h*(dyRatio||0)),w:Math.round(shape.w*r),h:Math.round(shape.h*r),rot:0,color:'#000000',stitch:'fill',density:0.4,angle:45};
+  return {type:'text',text:txt,x:shape.x,y:shape.y+(shape.h*(dyRatio||0)),w:Math.round(shape.w*r),h:Math.round(shape.h*r),rot:0,color:'#000000',stitch:'fill',density:0.4,angle:0};
 }
 var TPL=[
  ['اسم في إطار',function(){var fr={type:'shape',shape:'frame',x:150,y:150,w:180,h:96,rot:0,color:PAL[3],stitch:'running',density:0.6,angle:0,role:'frame'};
@@ -1254,7 +1255,7 @@ el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=latinName(designName())+'.PNG';a.click();});};
 /* ---------- بدء ---------- */
 fitView();renderPalette();renderTpl();
-if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}
+if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:0}];}
 sel=0;refresh();fitView();
 window.addEventListener('resize',function(){var r=cv.parentNode.getBoundingClientRect();cv.width=Math.max(320,Math.round(r.width));cv.height=Math.max(240,Math.round(r.height));fitView();draw();});
 setTimeout(function(){syncCanvasAspect();},60);
@@ -1266,7 +1267,7 @@ var NTPL=[['frame','اسم في إطار'],['medal','وسام'],['star','نجم�
 var nsState={tpl:'frame',size:0,name:'محمد'};
 function nsDesign(name,tpl,W,H,font){
   var cx=W/2, cy=H/2, objs=[], s=Math.min(W,H);
-  function txt(w,h,dy,col,stitch,dens,ang){var t={type:'text',text:name,x:cx,y:cy+(dy||0),w:Math.max(6,Math.round(w)),h:Math.max(6,Math.round(h)),rot:0,color:col||'#000000',stitch:stitch||'fill',density:dens||0.4,angle:ang||45};if(font&&font!=='default')t.font=font;return t;}
+  function txt(w,h,dy,col,stitch,dens,ang){var t={type:'text',text:name,x:cx,y:cy+(dy||0),w:Math.max(6,Math.round(w)),h:Math.max(6,Math.round(h)),rot:0,color:col||'#000000',stitch:stitch||'fill',density:dens||0.4,angle:(ang===0?0:(ang||0))};if(font&&font!=='default')t.font=font;return t;}
   function shp(o){o.type='shape';o.rot=0;o.density=o.density||0.45;o.angle=o.angle||45;return o;}
   if(tpl==='frame'){
     objs.push(shp({shape:'frame',x:cx,y:cy,w:Math.round(W*0.96),h:Math.round(H*0.9),color:PAL[3],stitch:'running',density:0.6,angle:0,role:'frame'}));
