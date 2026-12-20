@@ -1292,6 +1292,49 @@ if(el('imgEps'))el('imgEps').onchange=function(){retraceImg();};
 if(el('imgLoops'))el('imgLoops').onchange=function(){retraceImg();};
 
 /* ---------- مكتبة التصاميم ---------- */
+
+/* ---------- ضغط غرز العناصر المستوردة عشان المكتبة تشيل تصميمات كتير ---------- */
+function packRaw(raw){
+  var n=raw.length, buf=new ArrayBuffer(4+n*4+Math.ceil(n/8)), dv=new DataView(buf), u8=new Uint8Array(buf);
+  dv.setUint32(0,n,true);
+  var px=0,py=0;
+  for(var i=0;i<n;i++){
+    var q=raw[i], dx=Math.round((q.x-px)*10), dy=Math.round((q.y-py)*10);
+    px=q.x;py=q.y;
+    dv.setInt16(4+i*4,Math.max(-32768,Math.min(32767,dx)),true);
+    dv.setInt16(6+i*4,Math.max(-32768,Math.min(32767,dy)),true);
+    if(q.jump)u8[4+n*4+(i>>3)]|=(1<<(i&7));
+  }
+  var s='';u8.forEach(function(b){s+=String.fromCharCode(b);});
+  return {p:btoa(s),n:n};
+}
+function unpackRaw(pk){
+  if(!pk||!pk.p)return null;
+  var s=atob(pk.p), u8=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++)u8[i]=s.charCodeAt(i);
+  var dv=new DataView(u8.buffer), n=dv.getUint32(0,true), out=[], px=0,py=0;
+  for(var j=0;j<n;j++){
+    px+=dv.getInt16(4+j*4,true)/10; py+=dv.getInt16(6+j*4,true)/10;
+    var jp=(u8[4+n*4+(j>>3)]>>(j&7))&1;
+    out.push({x:px,y:py,jump:!!jp});
+  }
+  return out;
+}
+function packObjects(objs){
+  return (objs||[]).map(function(o){
+    var c=JSON.parse(JSON.stringify(o));
+    if(c.type==='import'&&c.raw&&c.raw.length){c._pk=packRaw(c.raw);delete c.raw;}
+    return c;
+  });
+}
+function unpackObjects(objs){
+  return (objs||[]).map(function(o){
+    var c=JSON.parse(JSON.stringify(o));
+    if(c._pk){c.raw=unpackRaw(c._pk);delete c._pk;}
+    return c;
+  });
+}
+
 var LIBKEY='tz_library_v1';
 function libGet(){try{return JSON.parse(localStorage.getItem(LIBKEY)||'[]')||[];}catch(e){return [];}}
 function libPut(arr){try{localStorage.setItem(LIBKEY,JSON.stringify(arr));return true;}catch(e){alert('مساحة التخزين اتملّت — امسح تصميم قديم الأول');return false;}}
@@ -1311,7 +1354,7 @@ function libRender(){
     d.innerHTML='<img src="'+(it.thumb||'')+'" alt=""><div class="nm">'+String(it.name||'بدون اسم').replace(/[<>&]/g,'')+'</div>'
       +'<div class="row"><button data-a="open">افتح</button><button class="dl" data-a="del">امسح</button></div>';
     d.querySelector('[data-a="open"]').onclick=function(){
-      pushUndo();O=JSON.parse(JSON.stringify(it.objects||[]));sel=-1;
+      pushUndo();O=unpackObjects(it.objects||[]);sel=-1;
       if(it.hoop&&it.hoop.w){HOOP.w=it.hoop.w;HOOP.h=it.hoop.h;}
       el('pname').value=it.name||'تصميم';fitView();refresh();
       el('warn').textContent='فتحت: '+(it.name||'تصميم');
@@ -1328,7 +1371,7 @@ if(el('libSave'))el('libSave').onclick=function(){
   draw();
   var arr=libGet();
   arr.push({id:'d'+Date.now(),name:(el('pname').value||'تصميم').trim()||'تصميم',ts:Date.now(),
-            hoop:{w:HOOP.w,h:HOOP.h},objects:JSON.parse(JSON.stringify(O)),thumb:libThumb()});
+            hoop:{w:HOOP.w,h:HOOP.h},objects:packObjects(O),thumb:libThumb()});
   if(libPut(arr)){libRender();el('warn').textContent='اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';}
 };
 libRender();
