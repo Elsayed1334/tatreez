@@ -1028,8 +1028,8 @@ el('savep').onclick=function(){
   var data={name:el('pname').value,objects:O,v:2};
   try{localStorage.setItem('tatreez_project',JSON.stringify(data));}catch(e){}
   var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(el('pname').value||'tatreez')+'.tjson';a.click();
-  el('warn').textContent='المشروع اتحفظ على الجهاز + نزل ملف .tjson (تقدر تفتحه من زرار «فتح مشروع»)';
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=latinName(designName())+'.TJSON';a.click();
+  el('warn').textContent='اتحفظ مشروعك (.TJSON) — ده ملف شغل تقدر تفتحه تاني، مش ملف تطريز. للماكينة اضغط «تصدير DST».';
 };
 el('openp').onclick=function(){el('warn').textContent='اختار ملف .tjson من جهازك';el('filein').click();};
 el('imgin').onchange=function(e){var f=e.target.files&&e.target.files[0];importImageFile(f);e.target.value='';};
