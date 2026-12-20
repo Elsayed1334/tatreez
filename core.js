@@ -78,12 +78,12 @@ function shapeText(txt){
     // لام + ألف => وصلة
     if(cp===0x644&&next===0x627){
       var lk=FONT.g['uniFEDF+uniFE8E']||FONT.g['uniFEE0+uniFEDF'];
-      if(lk){out.push({key:'uniFEDF+uniFE8E',g:lk});j++;out.push({skip:true});continue;}
+      if(lk){out.push({key:'uniFEDF+uniFE8E',g:lk,form:'fina',jn:false});j++;out.push({skip:true});continue;}
     }
     var form=pj&&nj?'medi':(pj?'fina':(nj?'init':'isol'));
     var g=FONT.g[('0000'+cp.toString(16).toUpperCase()).slice(-4)+'.'+form];
     if(!g){form='isol';g=FONT.g[('0000'+cp.toString(16).toUpperCase()).slice(-4)+'.isol'];}
-    out.push({key:cp.toString(16),g:g});
+    out.push({key:cp.toString(16),g:g,form:form,jn:joinsNext(cp)});
   }
   return out;
 }
@@ -108,7 +108,7 @@ function layoutText(txt,sizeMM,gapMM,opts){
   var lgap=(opts.letterGap!==undefined&&!isNaN(opts.letterGap))?opts.letterGap:(isNaN(gapMM)?0.25:gapMM);
   var wgap=(opts.wordGap!==undefined&&!isNaN(opts.wordGap))?opts.wordGap:0.28;
   var arc=opts.arc||0, arcPct=opts.arcPct, lets=opts.letters||{};
-  var shaped=fixBidi(shapeText(txt||' ')),scale=sizeMM/FONT.upem,polys=[],glyphs=[];
+  var shaped=fixBidi(shapeText(txt||' ')),scale=sizeMM/FONT.upem,polys=[],glyphs=[],clusters=[],curCl=null,joinNext=false;
   var total=0;
   shaped.forEach(function(s){
     if(s.space){total+=wgap*sizeMM;return;}
@@ -136,9 +136,10 @@ function layoutText(txt,sizeMM,gapMM,opts){
   }
   var x=total/2, lastX=null, lastY=0, gi=0;
   shaped.forEach(function(s){
-    if(s.space){x-=wgap*sizeMM;return;}
+    if(s.space){x-=wgap*sizeMM;curCl=null;joinNext=false;return;}
     if(s.skip)return;
     if(s.mark){
+      if(!curCl){curCl=[];clusters.push(curCl);}
       var m=FONT.g[('0000'+s.mark.toString(16).toUpperCase()).slice(-4)+'.isol'];
       if(m&&lastX!==null){
         var above=(s.mark===0x64E||s.mark===0x64F||s.mark===0x650||s.mark===0x651||s.mark===0x652||s.mark===0x64B||s.mark===0x64D);
@@ -146,7 +147,9 @@ function layoutText(txt,sizeMM,gapMM,opts){
       }
       return;
     }
-    if(!s.g){x-=0.3*sizeMM;return;}
+    if(!s.g){x-=0.3*sizeMM;curCl=null;joinNext=false;return;}
+    if(!joinNext||!curCl){curCl=[];clusters.push(curCl);}
+    joinNext=(s.jn===true);
     var sc=s.scale?sizeMM/s.scale:scale, ox=x-s.w;
     var ov=lets[gi]||{}, gs=(ov.s>0?ov.s:1), gdy=ov.dy||0, grot=(ov.rot||0)*Math.PI/180;
     var raw=[];
@@ -162,17 +165,22 @@ function layoutText(txt,sizeMM,gapMM,opts){
     });});
     var from=polys.length;
     out.forEach(function(p){polys.push(p);});
+    if(!curCl){curCl=[];clusters.push(curCl);}
+    for(var pci=from;pci<polys.length;pci++)curCl.push(pci);
     glyphs.push({i:gi,ch:s.ch,x0:ox,x1:x,cx:ccx,cy:ccy,from:from,to:polys.length});
     lastX=x-s.w/2;lastY=gdy;
     gi++;
     x-=s.w+lgap;
   });
   function glyphPolys(g,ox,oy,sc2){
+    if(!curCl){curCl=[];clusters.push(curCl);}
     parsePath(g.d).forEach(function(p){
-      polys.push(p.map(function(pt){return bend([pt[0]*sc2+ox,(pt[1]*sc2+oy)]);}));
+      var q=p.map(function(pt){return bend([pt[0]*sc2+ox,(pt[1]*sc2+oy)]);});
+      curCl.push(polys.length);
+      polys.push(q);
     });
   }
-  return {polys:polys,glyphs:glyphs,width:total,radius:R};
+  return {polys:polys,glyphs:glyphs,clusters:clusters,width:total,radius:R};
 }
 /* ---- توليد الغرز ---- */
 function polyBounds(polys){var b=[1e9,1e9,-1e9,-1e9];polys.forEach(function(p){p.forEach(function(pt){if(pt[0]<b[0])b[0]=pt[0];if(pt[1]<b[1])b[1]=pt[1];if(pt[0]>b[2])b[2]=pt[0];if(pt[1]>b[3])b[3]=pt[1];});});return b;}
@@ -309,7 +317,22 @@ function groupContours(polys){
 }
 function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
   opts=opts||{};
-  var groups=groupContours(polys),all=[],last=null;
+  function orderPolys(list){
+    if(list.length<3)return list;
+    var pool=list.slice(),ord=[pool.shift()];
+    while(pool.length){
+      var lg=ord[ord.length-1],lp=lg[lg.length-1],best=0,bd=1e18;
+      for(var k=0;k<pool.length;k++){
+        for(var m=0;m<pool[k].length;m++){
+          var q=pool[k][m],dd=(q[0]-lp[0])*(q[0]-lp[0])+(q[1]-lp[1])*(q[1]-lp[1]);
+          if(dd<bd){bd=dd;best=k;}
+        }
+      }
+      ord.push(pool.splice(best,1)[0]);
+    }
+    return ord;
+  }
+  var groups=(opts.clusters&&opts.clusters.length)?opts.clusters.map(function(cl){return orderPolys(cl);}):groupContours(polys),all=[],last=null;
   var len=opts.stitchLen||stitchLen||3;
   var isFill=(mode==='fill'||mode==='satin'||mode==='tatami');
   function segInside(a,b,polys){
@@ -350,7 +373,8 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     if(half<0.5)return [];
     return [[ [cx-dx*half,cy-dy*half], [cx+dx*half,cy+dy*half] ]];
   }
-  groups.forEach(function(g){
+  function buildGroup(g){
+
     if(isFill){
       if(opts.underlay!==false){
         /* طبقة التثبيت: حدود الشكل بغرزة عادية + خط نص الشكل */
@@ -370,7 +394,26 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     }else{
       push(running(g,len),g);
     }
-  });
+  }
+  if(opts.split){
+    var blocks=[],clList=(opts.clusters&&opts.clusters.length)?opts.clusters:null;
+    if(clList){
+      clList.forEach(function(cl){
+        var gs=groupContours(cl);
+        all=[];last=null;
+        gs.forEach(function(g){ buildGroup(g); });
+        if(all.length)blocks.push({color:0,stitches:all.slice()});
+      });
+    }else{
+      groups.forEach(function(g){
+        all=[];last=null;buildGroup(g);
+        if(all.length)blocks.push({color:0,stitches:all.slice()});
+      });
+    }
+    return blocks;
+  }
+  all=[];last=null;
+  groups.forEach(function(g){ buildGroup(g); });
   return [{color:0,stitches:all}];
 }
 /* ---- تصدير DST ---- */
@@ -635,7 +678,7 @@ function toDST(blocks,name){
     for(var k=1;k<sts.length;k++){
       var st=sts[k];
       if(st.jump){
-        if(!lastJump)trim();
+        /* جوه الحرف نفسه: قفزة بدون قص — القص بس بين الحروف (بداية كل بلوك) */
         moveTo(st.x*10-ccx,st.y*10-ccy,true);lastJump=true;
       }else{
         moveTo(st.x*10-ccx,st.y*10-ccy,false);lastJump=false;
