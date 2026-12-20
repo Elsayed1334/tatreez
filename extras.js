@@ -1,0 +1,434 @@
+/* طرّز — إضافات v1: QR على القسيمة، مخزون الخيوط، معاينة القماش، PNG بدقة عالية، مكتبة التصاميم، قوالب المناسبات */
+(function () {
+  'use strict';
+  function el(id) { return document.getElementById(id); }
+  function T() { return window.TZ || null; }
+  function toast(m) { var w = el('warn'); if (w) w.textContent = m; }
+  function ls(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  var SPM = 700;
+
+  var css = '' +
+    '#xdk{position:fixed;left:12px;bottom:86px;z-index:60}' +
+    '#xdk button{background:#175c54;color:#fff;border:0;border-radius:14px;padding:11px 14px;font:800 14px/1 system-ui,"Segoe UI",Tahoma;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}' +
+    '#xw{position:fixed;inset:0;z-index:75;background:rgba(6,10,18,.74);display:none;align-items:flex-end;justify-content:center}' +
+    '#xw.on{display:flex}' +
+    '#xp{background:#0f1a30;color:#eef3ef;width:100%;max-width:560px;max-height:93vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px 14px 24px;font:14px/1.6 system-ui,"Segoe UI",Tahoma;direction:rtl}' +
+    '#xp h3{margin:2px 0 10px;font-size:16px;color:#e3c766}' +
+    '#xp h4{margin:14px 0 6px;font-size:13.5px;color:#9fb2c9}' +
+    '#xp label{display:block;margin:8px 0 3px;font-size:12.5px;color:#b9c4cf}' +
+    '#xp input,#xp select{width:100%;box-sizing:border-box;background:#16233c;color:#eef3ef;border:1px solid #2a3a58;border-radius:10px;padding:9px 10px;font:inherit}' +
+    '#xp .row{display:flex;gap:8px}#xp .row>*{flex:1}' +
+    '#xp .btn{background:#175c54;color:#fff;border:0;border-radius:11px;padding:11px 12px;font:800 13.5px/1 inherit;margin-top:10px;cursor:pointer}' +
+    '#xp .btn.gold{background:#c9a227;color:#101820}#xp .btn.ghost{background:#22314e}#xp .btn.wide{width:100%}' +
+    '#xclose{position:sticky;top:0;float:left;background:#22314e;color:#dbe4ee;border:0;border-radius:10px;padding:8px 11px;font:800 13px/1 inherit;cursor:pointer}' +
+    '.xi{background:#16233c;border:1px solid #26375a;border-radius:12px;padding:9px 10px;margin-top:8px}' +
+    '.xi .t{font-weight:800;color:#e3c766;font-size:13.5px}.xi .m{font-size:12.5px;color:#b9c4cf}' +
+    '.xi .acts{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}' +
+    '.xi .acts button{background:#22314e;color:#dbe4ee;border:0;border-radius:9px;padding:7px 9px;font:700 12px/1 inherit;cursor:pointer}' +
+    '.xi .acts button.del{background:#5a2230}' +
+    '.sw2{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid #3a4b6b;vertical-align:-2px;margin-inline-end:5px}' +
+    '.lowq{color:#ff9f9f;font-weight:800}' +
+    '#xp canvas.prev{width:100%;border-radius:12px;border:1px solid #26375a;background:#fff;display:block}' +
+    '.cr.drophere{outline:2px dashed #c9a227;outline-offset:2px}' +
+    '#xp .hint{font-size:12px;color:#8fa0b3;margin-top:6px}';
+  var sEl = document.createElement('style'); sEl.textContent = css; document.head.appendChild(sEl);
+
+  /* ---------- QR ---------- */
+  function qrCanvas(text, px) {
+    if (typeof qrcode !== 'function') return null;
+    var q = qrcode(0, 'M');
+    q.addData(String(text));
+    q.make();
+    var n = q.getModuleCount();
+    var scale = Math.max(1, Math.floor((px || 240) / (n + 8)));
+    var size = (n + 8) * scale;
+    var c = document.createElement('canvas'); c.width = c.height = size;
+    var x = c.getContext('2d');
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, size, size);
+    x.fillStyle = '#000000';
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 4) * scale, (r + 4) * scale, scale, scale);
+    return c;
+  }
+  window.TZQR = qrCanvas;
+
+  /* ---------- نافذة عامة ---------- */
+  function win(title) {
+    var w = el('xw');
+    if (!w) {
+      w = document.createElement('div'); w.id = 'xw';
+      w.innerHTML = '<div id="xp"><button id="xclose" type="button">إغلاق</button><h3 id="xtitle"></h3><div id="xbody"></div></div>';
+      document.body.appendChild(w);
+      w.addEventListener('click', function (e) { if (e.target === w) w.classList.remove('on'); });
+      el('xclose').onclick = function () { w.classList.remove('on'); };
+    }
+    el('xtitle').textContent = title;
+    el('xbody').innerHTML = '';
+    w.classList.add('on');
+    return el('xbody');
+  }
+
+  /* ---------- مخزون الخيوط ---------- */
+  var IKEY = 'tz_threads';
+  function threads() { return ls(IKEY, []); }
+  function setThreads(a) { lsSet(IKEY, a); }
+  function threadUse() {
+    /* استهلاك الخيط التقديري لكل لون: طول الغرز + ٣٥٪ هوالك (بدايات ونهايات) */
+    var out = [], t = T();
+    if (!t) return out;
+    var blocks;
+    try { blocks = t.buildBlocks(t.exportObjs()); } catch (e) { return out; }
+    var by = {};
+    blocks.forEach(function (bl) {
+      var k = (bl.color || '#000000').toLowerCase();
+      var len = 0, prev = null;
+      bl.stitches.forEach(function (s) {
+        if (prev && !s.jump) len += Math.hypot(s.x - prev.x, s.y - prev.y);
+        prev = s;
+      });
+      var rec = by[k] = by[k] || { color: k, stitches: 0, mm: 0 };
+      rec.stitches += bl.stitches.length; rec.mm += len;
+    });
+    Object.keys(by).forEach(function (k) { out.push(by[k]); });
+    out.sort(function (a, b) { return b.mm - a.mm; });
+    return out;
+  }
+  function invRender() {
+    var body = el('xbody'); if (!body) return;
+    var a = threads(), use = threadUse();
+    var h = '';
+    if (use.length) {
+      h += '<h4>الخيوط اللي التصميم الحالي محتاجها</h4>';
+      use.forEach(function (u) {
+        var m = Math.round(u.mm / 1000 * 1.35 * 10) / 10;
+        h += '<div class="xi"><div class="t"><span class="sw2" style="background:' + u.color + '"></span>' + u.color + '</div>' +
+          '<div class="m">' + u.stitches.toLocaleString('en-US') + ' غرزة — حوالي ' + m + ' متر خيط</div></div>';
+      });
+      h += '<button class="btn wide gold" id="invDeduct" type="button">اخصم استهلاك التصميم من المخزون</button>';
+    } else {
+      h += '<div class="hint">افتح تصميم فيه عناصر عشان تشوف استهلاك الخيوط.</div>';
+    }
+    h += '<h4>المخزون</h4>';
+    if (!a.length) h += '<div class="hint">مفيش خيوط مسجلة. ضيف بكرة أو لون.</div>';
+    a.forEach(function (t, i) {
+      var low = t.qty <= (t.min || 0);
+      h += '<div class="xi"><div class="t"><span class="sw2" style="background:' + (t.color || '#888') + '"></span>' + esc(t.name || 'خيط') +
+        (t.code ? ' <span class="m">(' + esc(t.code) + ')</span>' : '') + '</div>' +
+        '<div class="m">المتوفر: <b class="' + (low ? 'lowq' : '') + '">' + (Math.round(t.qty * 10) / 10) + ' متر</b>' +
+        (t.min ? ' — الحد الأدنى ' + t.min + ' م' : '') + (low ? ' — خلص أو قرّب يخلص' : '') + '</div>' +
+        '<div class="acts"><button data-adj="' + i + '" data-d="-50" type="button">-50م</button>' +
+        '<button data-adj="' + i + '" data-d="50" type="button">+50م</button>' +
+        '<button data-adj="' + i + '" data-d="-100" type="button">-100م</button>' +
+        '<button data-adj="' + i + '" data-d="100" type="button">+100م</button>' +
+        '<button class="del" data-del="' + i + '" type="button">حذف</button></div></div>';
+    });
+    h += '<h4>إضافة خيط</h4><div class="row"><input id="thName" placeholder="اسم اللون (أحمر)" /></div>' +
+      '<div class="row"><input id="thCode" placeholder="كود الخيط (مثال 321)" /></div>' +
+      '<div class="row"><input id="thQty" type="number" placeholder="المتوفر بالمتر" value="100" />' +
+      '<input id="thMin" type="number" placeholder="الحد الأدنى" value="20" /></div>' +
+      '<div class="row"><input id="thColor" type="color" value="#c62828" /></div>' +
+      '<button class="btn wide" id="thAdd" type="button">ضيف للمخزون</button>';
+    body.innerHTML = h;
+    if (el('thAdd')) el('thAdd').onclick = function () {
+      var nm = (el('thName').value || '').trim();
+      if (!nm) { toast('اكتب اسم اللون الأول'); return; }
+      var a2 = threads();
+      a2.push({ name: nm, code: (el('thCode').value || '').trim(), color: el('thColor').value, qty: parseFloat(el('thQty').value) || 0, min: parseFloat(el('thMin').value) || 0 });
+      setThreads(a2); invRender(); toast('الخيط اتضاف للمخزون');
+    };
+    body.querySelectorAll('[data-adj]').forEach(function (b) {
+      b.onclick = function () {
+        var a2 = threads(), i = +b.getAttribute('data-adj'), d = +b.getAttribute('data-d');
+        if (!a2[i]) return; a2[i].qty = Math.max(0, Math.round((a2[i].qty + d) * 10) / 10); setThreads(a2); invRender();
+      };
+    });
+    body.querySelectorAll('[data-del]').forEach(function (b) {
+      b.onclick = function () { var a2 = threads(); a2.splice(+b.getAttribute('data-del'), 1); setThreads(a2); invRender(); };
+    });
+    if (el('invDeduct')) el('invDeduct').onclick = function () {
+      var a2 = threads(), use2 = threadUse(), took = 0;
+      use2.forEach(function (u) {
+        var need = u.mm / 1000 * 1.35;
+        for (var i = 0; i < a2.length; i++) {
+          if ((a2[i].color || '').toLowerCase() === u.color) { a2[i].qty = Math.max(0, Math.round((a2[i].qty - need) * 10) / 10); took++; break; }
+        }
+      });
+      setThreads(a2); invRender();
+      toast(took ? ('تم الخصم من ' + took + ' لون في المخزون') : 'مفيش ألوان مطابقة في المخزون — ضيف الخيوط الأول');
+    };
+  }
+
+  /* ---------- رسم التصميم على كانفس بدقة محددة ---------- */
+  function paintDesign(ctx, opts) {
+    var t = T(); if (!t) return { w: 0, h: 0, blocks: 0 };
+    var pxmm = opts.pxmm, pad = opts.pad || 0;
+    var hp = t.hoop(), blocks = t.buildBlocks(t.exportObjs());
+    var bw = 0, bh = 0;
+    blocks.forEach(function (bl) { bl.stitches.forEach(function (s) { if (s.x > bw) bw = s.x; if (s.y > bh) bh = s.y; }); });
+    var W = Math.ceil((opts.fitW ? bw : Math.max(hp.w, bw)) * pxmm) + pad * 2;
+    var H = Math.ceil((opts.fitH ? bh : Math.max(hp.h, bh)) * pxmm) + pad * 2;
+    if (opts.canvas) { opts.canvas.width = W; opts.canvas.height = H; }
+    if (opts.bg) { ctx.fillStyle = opts.bg; ctx.fillRect(0, 0, W, H); }
+    blocks.forEach(function (bl) {
+      if (bl.color === '#ffffff' && !opts.white) return;
+      if (bl.role === 'frame' && opts.noFrame) return;
+      ctx.strokeStyle = bl.color; ctx.lineWidth = Math.max(1, pxmm * 0.35);
+      ctx.lineCap = 'round'; ctx.beginPath();
+      var up = true;
+      bl.stitches.forEach(function (s) {
+        var x = s.x * pxmm + pad, y = s.y * pxmm + pad;
+        if (s.jump || up) { ctx.moveTo(x, y); up = false; } else { ctx.lineTo(x, y); }
+      });
+      ctx.stroke();
+    });
+    return { w: W, h: H, blocks: blocks.length, bw: bw, bh: bh };
+  }
+
+  /* ---------- معاينة على القماش ---------- */
+  var FABRICS = [
+    { id: 'cotton', name: 'قطن أبيض', bg: '#f3f1ea', weave: '#e2ded2' },
+    { id: 'linen', name: 'كتان بيج', bg: '#e8dcc4', weave: '#d6c8ac' },
+    { id: 'black', name: 'قطن أسود', bg: '#1c1c1e', weave: '#2a2a2d' },
+    { id: 'navy', name: 'كتان كحلي', bg: '#1d2740', weave: '#2a3757' },
+    { id: 'green', name: 'جوخ أخضر', bg: '#1f3b2c', weave: '#2b4d3a' }
+  ];
+  function weave(ctx, W, H, col) {
+    ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.globalAlpha = 0.55;
+    for (var y = 0; y < H; y += 3) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (var x = 0; x < W; x += 3) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+  function fabricPreview() {
+    var body = win('معاينة على القماش');
+    body.innerHTML =
+      '<div class="row"><select id="fpFabric">' + FABRICS.map(function (f, i) { return '<option value="' + i + '">' + f.name + '</option>'; }).join('') + '</select></div>' +
+      '<label>مقاس التصميم على القماش (نسبة الحقيقة)</label>' +
+      '<div class="hint">الرسم بنفس مقاسات الماكينة الحقيقية — لو التصميم أكبر من الإطار مش هيبان كامل.</div>' +
+      '<canvas class="prev" id="fpCv"></canvas>' +
+      '<div class="hint" id="fpInfo"></div>' +
+      '<button class="btn wide gold" id="fpSave" type="button">حمّل الصورة</button>';
+    function paint() {
+      var f = FABRICS[+el('fpFabric').value] || FABRICS[0];
+      var t = T(); if (!t) return;
+      var hp = t.hoop();
+      var pxmm = Math.min(6, Math.max(2, Math.round(1400 / Math.max(hp.w, hp.h) * 10) / 10));
+      var c = el('fpCv');
+      var ctx = c.getContext('2d');
+      var r = paintDesign(ctx, { canvas: c, pxmm: pxmm, pad: 26, bg: f.bg, white: true });
+      weave(ctx, r.w, r.h, f.weave);
+      /* إعادة رسم الغرز فوق نسيج القماش */
+      paintDesign(ctx, { canvas: null, pxmm: pxmm, pad: 26, bg: null, white: true });
+      el('fpInfo').textContent = 'التصميم: ' + Math.round(r.bw) + '×' + Math.round(r.bh) + ' مم على إطار ' + hp.w + '×' + hp.h + ' مم.';
+      c._pxmm = pxmm;
+    }
+    el('fpFabric').onchange = paint;
+    paint();
+    el('fpSave').onclick = function () {
+      var c = el('fpCv'), a = document.createElement('a');
+      c.toBlob(function (b) { a.href = URL.createObjectURL(b); a.download = 'معاينة-القماش-' + today() + '.png'; a.click(); });
+    };
+  }
+
+  /* ---------- تصدير PNG بدقة عالية ---------- */
+  function hires() {
+    var body = win('تصدير صورة PNG');
+    body.innerHTML =
+      '<label>الدقة</label>' +
+      '<div class="row"><select id="hrDpi"><option value="150">150 نقطة/بوصة (سريع)</option><option value="300" selected>300 نقطة/بوصة (طباعة)</option><option value="600">600 نقطة/بوصة (كبير)</option></select></div>' +
+      '<div class="row" style="margin-top:8px"><label style="flex:1"><input type="checkbox" id="hrWhite" checked style="width:auto"> خلفية بيضاء</label>' +
+      '<label style="flex:1"><input type="checkbox" id="hrFrame" checked style="width:auto"> الإطار داخل الصورة</label></div>' +
+      '<div class="hint" id="hrInfo"></div>' +
+      '<canvas class="prev" id="hrCv" style="background:#fff"></canvas>' +
+      '<button class="btn wide gold" id="hrSave" type="button">حمّل PNG</button>';
+    function paint() {
+      var dpi = +el('hrDpi').value, pxmm = dpi / 25.4;
+      var t = T(); if (!t) return;
+      var c = el('hrCv'), ctx = c.getContext('2d');
+      var white = el('hrWhite').checked, frame = el('hrFrame').checked;
+      /* الأول نحسب المقاس على كانفس مؤقت */
+      var probe = document.createElement('canvas');
+      var r = paintDesign(probe.getContext('2d'), { canvas: probe, pxmm: pxmm, pad: 12, bg: '#ffffff', white: white, noFrame: !frame });
+      if (r.w > 6000 || r.h > 6000) {
+        var k = 6000 / Math.max(r.w, r.h);
+        pxmm = pxmm * k;
+        r = paintDesign(probe.getContext('2d'), { canvas: probe, pxmm: pxmm, pad: 12, bg: '#ffffff', white: white, noFrame: !frame });
+      }
+      c.width = r.w; c.height = r.h;
+      paintDesign(ctx, { canvas: null, pxmm: pxmm, pad: 12, bg: '#ffffff', white: white, noFrame: !frame });
+      el('hrInfo').textContent = 'الصورة: ' + r.w + '×' + r.h + ' بكسل — التصميم ' + Math.round(r.bw) + '×' + Math.round(r.bh) + ' مم.';
+    }
+    el('hrDpi').onchange = paint; el('hrWhite').onchange = paint; el('hrFrame').onchange = paint;
+    paint();
+    el('hrSave').onclick = function () {
+      var c = el('hrCv'), a = document.createElement('a');
+      c.toBlob(function (b) { a.href = URL.createObjectURL(b); a.download = 'تصميم-' + today() + '.png'; a.click(); toast('الصورة اتحملت'); }, 'image/png');
+    };
+  }
+
+  /* ---------- مكتبة التصاميم ---------- */
+  var LKEY = 'tz_lib';
+  function lib() { return ls(LKEY, []); }
+  function libSet(a) { lsSet(LKEY, a); }
+  function designJSON() {
+    var t = T(); if (!t) return null;
+    var hp = t.hoop();
+    return { v: 1, hoop: { w: hp.w, h: hp.h }, objs: JSON.parse(JSON.stringify(t.O || [])) };
+  }
+  function libOpen() {
+    var body = win('مكتبة التصاميم');
+    function render() {
+      var a = lib(), h = '';
+      h += '<label>اسم التصميم</label><div class="row"><input id="libName" placeholder="مثال: اسم محمد — تخرج" /></div>' +
+        '<button class="btn wide" id="libSave" type="button">احفظ التصميم الحالي</button>';
+      h += '<h4>المحفوظات (' + a.length + ')</h4>';
+      if (!a.length) h += '<div class="hint">مفيش تصاميم محفوظة بعد.</div>';
+      a.forEach(function (d, i) {
+        h += '<div class="xi"><div class="t">' + esc(d.name) + '</div><div class="m">' + esc(d.date) + ' — ' + (d.objs || []).length + ' عنصر — إطار ' + (d.hoop ? d.hoop.w + '×' + d.hoop.h : '?') + ' مم</div>' +
+          '<div class="acts"><button data-load="' + i + '" type="button">افتح</button>' +
+          '<button data-dup="' + i + '" type="button">نسخة</button>' +
+          '<button class="del" data-ldel="' + i + '" type="button">حذف</button></div></div>';
+      });
+      h += '<h4>نقل التصاميم</h4>' +
+        '<button class="btn wide ghost" id="libExp" type="button">نزّل كل المكتبة كملف</button>' +
+        '<label>استيراد ملف مكتبة</label><input id="libImp" type="file" accept="application/json,.json" />';
+      body.innerHTML = h;
+      el('libSave').onclick = function () {
+        var nm = (el('libName').value || '').trim();
+        if (!nm) { toast('اكتب اسم للتصميم الأول'); return; }
+        var d = designJSON(); if (!d) return;
+        d.name = nm; d.date = today();
+        var a2 = lib(); a2.unshift(d); libSet(a2); render(); toast('التصميم اتحفظ في المكتبة');
+      };
+      body.querySelectorAll('[data-load]').forEach(function (b) {
+        b.onclick = function () {
+          var d = lib()[+b.getAttribute('data-load')]; if (!d) return;
+          var t = T(); if (!t) return;
+          t.pushUndo();
+          if (d.hoop && d.hoop.w && d.hoop.h) t.setHoop(d.hoop.w, d.hoop.h);
+          t.O = JSON.parse(JSON.stringify(d.objs || []));
+          t.sel = t.O.length ? 0 : -1;
+          t.fitView(); t.refresh(); el('xw').classList.remove('on');
+          toast('التصميم اتفتح: ' + d.name);
+        };
+      });
+      body.querySelectorAll('[data-dup]').forEach(function (b) {
+        b.onclick = function () {
+          var a2 = lib(), d = a2[+b.getAttribute('data-dup')]; if (!d) return;
+          var c = JSON.parse(JSON.stringify(d)); c.name = d.name + ' — نسخة'; c.date = today();
+          a2.unshift(c); libSet(a2); render();
+        };
+      });
+      body.querySelectorAll('[data-ldel]').forEach(function (b) {
+        b.onclick = function () { var a2 = lib(); a2.splice(+b.getAttribute('data-ldel'), 1); libSet(a2); render(); };
+      });
+      el('libExp').onclick = function () {
+        var blob = new Blob([JSON.stringify({ v: 1, designs: lib() }, null, 1)], { type: 'application/json' });
+        var a3 = document.createElement('a'); a3.href = URL.createObjectURL(blob); a3.download = 'مكتبة-طرز-' + today() + '.json'; a3.click();
+      };
+      el('libImp').onchange = function (ev) {
+        var f = ev.target.files && ev.target.files[0]; if (!f) return;
+        var rd = new FileReader();
+        rd.onload = function () {
+          try {
+            var j = JSON.parse(rd.result), inc = j.designs || j;
+            if (!Array.isArray(inc)) throw new Error('bad');
+            var a2 = lib();
+            inc.forEach(function (d) { if (d && d.objs) { d.date = d.date || today(); a2.unshift(d); } });
+            libSet(a2); render(); toast('اتضاف ' + inc.length + ' تصميم للمكتبة');
+          } catch (e) { toast('الملف مش مفهوم — لازم يكون ملف مكتبة طرّز'); }
+        };
+        rd.readAsText(f);
+      };
+    }
+    render();
+  }
+
+  /* ---------- قوالب المناسبات (تخرج) ---------- */
+  function closed(ps) {
+    /* لازم نقفل المسار: أول نقطة تتكرر في الآخر، وإلا التعبئة بتطلع نص الشكل */
+    return ps.map(function (p) { var q = p.slice(); var a = q[0], b = q[q.length - 1]; if (a[0] !== b[0] || a[1] !== b[1]) q.push([a[0], a[1]]); return q; });
+  }
+  function capPolys() { return closed([[[0.5, 0.02], [0.99, 0.24], [0.5, 0.46], [0.01, 0.24]]]); }
+  function capBasePolys() { return closed([[[0.29, 0.02], [0.71, 0.02], [0.67, 0.34], [0.33, 0.34]]]); }
+  function tasselPolys() { return closed([[[0.9, 0.3], [0.94, 0.3], [0.96, 0.66], [0.92, 0.66]]]); }
+  function scrollPolys() {
+    return closed([
+      [[0.06, 0.22], [0.94, 0.22], [0.94, 0.78], [0.06, 0.78]],
+      [[0.06, 0.22], [0.0, 0.3], [0.0, 0.7], [0.06, 0.78]],
+      [[0.94, 0.22], [1.0, 0.3], [1.0, 0.7], [0.94, 0.78]]
+    ]);
+  }
+  function starsRow(n, cx, cy, w, h, color) {
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      var x = cx + (i - (n - 1) / 2) * (w * 1.25);
+      out.push({ gen: 'star5', x: x, y: cy, w: w, h: h, rot: 0, color: color, stitch: 'fill', density: 0.5, angle: 45 });
+    }
+    return out;
+  }
+  function tmpl(kind) {
+    var t = T(); if (!t) return;
+    var hp = t.hoop(), cx = hp.w / 2, cy = hp.h / 2;
+    var base = Math.min(hp.w, hp.h);
+    var PAL = t.PAL;
+    var objs = [];
+    if (kind === 'cap') {
+      objs.push({ type: 'img', polys: capPolys(), x: cx, y: cy - base * 0.18, w: base * 0.60, h: base * 0.38, rot: 0, color: PAL[8], stitch: 'fill', density: 0.42, angle: 45 });
+      objs.push({ type: 'img', polys: capBasePolys(), x: cx, y: cy - base * 0.09, w: base * 0.42, h: base * 0.16, rot: 0, color: PAL[8], stitch: 'fill', density: 0.42, angle: 45 });
+      objs.push({ type: 'img', polys: tasselPolys(), x: cx + base * 0.27, y: cy - base * 0.16, w: base * 0.04, h: base * 0.20, rot: 0, color: PAL[3], stitch: 'fill', density: 0.5, angle: 0 });
+      objs.push({ type: 'text', text: 'مبروك التخرج', x: cx, y: cy + base * 0.16, w: base * 0.56, h: base * 0.10, rot: 0, color: PAL[8], stitch: 'fill', density: 0.4, angle: 45 });
+      objs.push({ type: 'text', text: 'اسمك', x: cx, y: cy + base * 0.30, w: base * 0.42, h: base * 0.13, rot: 0, color: PAL[0], stitch: 'fill', density: 0.4, angle: 45 });
+      objs.push({ type: 'text', text: '2026', x: cx, y: cy + base * 0.42, w: base * 0.20, h: base * 0.07, rot: 0, color: PAL[3], stitch: 'fill', density: 0.45, angle: 45 });
+    } else if (kind === 'scroll') {
+      objs.push({ type: 'img', polys: scrollPolys(), x: cx, y: cy - base * 0.17, w: base * 0.70, h: base * 0.32, rot: 0, color: PAL[3], stitch: 'fill', density: 0.45, angle: 45 });
+      objs.push({ type: 'text', text: 'شهادة تخرج', x: cx, y: cy - base * 0.18, w: base * 0.44, h: base * 0.08, rot: 0, color: PAL[8], stitch: 'fill', density: 0.4, angle: 45 });
+      objs.push({ type: 'text', text: 'اسمك', x: cx, y: cy + base * 0.14, w: base * 0.44, h: base * 0.13, rot: 0, color: PAL[0], stitch: 'fill', density: 0.4, angle: 45 });
+      objs.push({ type: 'text', text: '2026', x: cx, y: cy + base * 0.30, w: base * 0.20, h: base * 0.07, rot: 0, color: PAL[8], stitch: 'fill', density: 0.45, angle: 45 });
+    } else {
+      objs = objs.concat(starsRow(5, cx, cy - base * 0.30, base * 0.08, base * 0.08, PAL[3]));
+      objs.push({ type: 'text', text: 'مبروك التخرج', x: cx, y: cy - base * 0.10, w: base * 0.54, h: base * 0.10, rot: 0, color: PAL[8], stitch: 'fill', density: 0.4, angle: 45 });
+      objs.push({ type: 'text', text: 'اسمك', x: cx, y: cy + base * 0.06, w: base * 0.44, h: base * 0.14, rot: 0, color: PAL[1], stitch: 'fill', density: 0.4, angle: 45 });
+      objs = objs.concat(starsRow(5, cx, cy + base * 0.30, base * 0.07, base * 0.07, PAL[3]));
+    }
+    t.pushUndo();
+    t.O = objs;
+    t.sel = objs.length - 1;
+    t.refresh();
+    if (el('xw')) el('xw').classList.remove('on');
+    toast('قالب جاهز — غيّر «اسمك» من لوحة الاسم المطرّز');
+  }
+  function templates() {
+    var body = win('قوالب المناسبات');
+    body.innerHTML =
+      '<div class="hint">قالب جاهز على مقاس الإطار الحالي — بيتحط كعناصر تقدر تعدّل أي جزء فيه.</div>' +
+      '<div class="xi"><div class="t">كاب التخرج</div><div class="m">كاب + مبروك التخرج + الاسم + السنة</div><div class="acts"><button id="tmCap" type="button">استخدم القالب</button></div></div>' +
+      '<div class="xi"><div class="t">شهادة تخرج</div><div class="m">شهادة ملفوفة + الاسم + السنة</div><div class="acts"><button id="tmScroll" type="button">استخدم القالب</button></div></div>' +
+      '<div class="xi"><div class="t">نجوم التخرج</div><div class="m">نجوم فوق وتحت + الاسم</div><div class="acts"><button id="tmStars" type="button">استخدم القالب</button></div></div>';
+    el('tmCap').onclick = function () { tmpl('cap'); };
+    el('tmScroll').onclick = function () { tmpl('scroll'); };
+    el('tmStars').onclick = function () { tmpl('stars'); };
+  }
+
+  /* ---------- الشريط ---------- */
+  function menu() {
+    var body = win('أدوات التطريز');
+    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates]];
+    body.innerHTML = '<div class="hint">كل أداة بتفتح لوحدها — اقفلها وارجع للتصميم.</div>' +
+      items.map(function (p, i) { return '<div class="xi"><div class="t">' + p[0] + '</div><div class="acts"><button data-x="' + i + '" type="button">افتح</button></div></div>'; }).join('');
+    body.querySelectorAll('[data-x]').forEach(function (b) {
+      b.onclick = function () { var it = items[+b.getAttribute('data-x')]; if (el('xw')) el('xw').classList.remove('on'); setTimeout(it[1], 30); };
+    });
+  }
+  function dock() {
+    if (el('xdk') || !window.TZ) return;
+    var d = document.createElement('div'); d.id = 'xdk';
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = 'أدوات'; b.onclick = menu; d.appendChild(b);
+    document.body.appendChild(d);
+  }
+  function invOpen() { win('مخزون الخيوط'); invRender(); }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dock); else setTimeout(dock, 400);
+  setTimeout(dock, 1500);
+})();

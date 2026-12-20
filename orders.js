@@ -2,6 +2,14 @@
 (function () {
   var KEY = 'tz_orders', RKEY = 'tz_rate';
   function el(id) { return document.getElementById(id); }
+  function download(bytes, name) {
+    function b64(b) { var CH = 0x8000, s = '', i; for (i = 0; i < b.length; i += CH) { s += String.fromCharCode.apply(null, b.subarray ? b.subarray(i, i + CH) : Array.prototype.slice.call(b, i, i + CH)); } return btoa(s); }
+    try { if (window.Android && window.Android.saveFileB64) { window.Android.saveFileB64(name, b64(bytes), 'application/octet-stream'); return; } } catch (e) { }
+    var blob = new Blob([bytes], { type: 'application/octet-stream' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  }
   function orders() { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { return []; } }
   function saveOrders(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) { } }
   function rate() { var r = parseFloat(localStorage.getItem(RKEY)); return isFinite(r) && r > 0 ? r : 10; }
@@ -112,9 +120,10 @@
     var design = (el('ordDesign').value || '').trim() || 'تصميم';
     var due = el('ordDue').value || today();
     try {
-      if (typeof loadAllFonts !== 'function' || typeof draw !== 'function' || !window.Emb) { alert('افتح التصميم الأول'); return; }
-      loadAllFonts(function () {
-        var r = draw();
+      var TZ = window.TZ;
+      if (!TZ || !TZ.draw || !TZ.loadAllFonts || !window.Emb) { alert('افتح التصميم الأول'); return; }
+      TZ.loadAllFonts(function () {
+        var r = TZ.draw();
         if (!r || !r.total) { alert('مفيش عناصر في التصميم'); return; }
         var bytes = Emb.toDST(r.blocks, design);
         var base = (cust + '-' + design + '-' + due).replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_');
@@ -129,7 +138,7 @@
     var design = (el('ordDesign').value || '').trim() || 'تصميم';
     var st = parseFloat(el('ordSt').value) || 0, r = parseFloat(el('ordRate').value) || 0;
     var price = st / 1000 * r;
-    var W = 900, H = 1250, c = document.createElement('canvas');
+    var W = 900, H = 1400, c = document.createElement('canvas');
     c.width = W; c.height = H;
     var x = c.getContext('2d');
     x.fillStyle = '#0f1a30'; x.fillRect(0, 0, W, H);
@@ -154,8 +163,23 @@
       x.fillStyle = '#eef3ef'; x.font = '800 34px system-ui,Tahoma'; x.fillText(String(rw[1]), W - 340, y);
       y += 78;
     });
+    /* كود QR على القسيمة: بيانات الطلب كاملة */
+    var ref = 'TZ-' + today().replace(/-/g, '') + '-' + String(Math.round(st)).slice(0, 5);
+    /* نص الكود بالإنجليزي والأرقام بس — عشان يتقرا على أي موبايل من غير مشاكل ترميز */
+    var qrText = ref + ' | stitches ' + Math.round(st) + ' | ' + money(price) + ' SAR | due ' + (el('ordDue').value || '-');
+    var qr = (window.TZQR ? window.TZQR(qrText, 280) : null);
+    if (qr) {
+      x.fillStyle = '#ffffff'; x.fillRect(58, 1010, 284, 284);
+      x.drawImage(qr, 60, 1012, 280, 280);
+      x.textAlign = 'right'; x.fillStyle = '#b9c4cf'; x.font = '600 26px system-ui,Tahoma';
+      x.fillText('كود المتابعة', W - 90, 1060);
+      x.fillStyle = '#e3c766'; x.font = '800 34px system-ui,Tahoma';
+      x.fillText(ref, W - 90, 1110);
+      x.fillStyle = '#8fa0b3'; x.font = '500 22px system-ui,Tahoma';
+      x.fillText('امسح الكود بيطلع لك بيانات الطلب', W - 90, 1160);
+    }
     x.fillStyle = '#8fa0b3'; x.font = '500 24px system-ui,Tahoma'; x.textAlign = 'center';
-    x.fillText('تاريخ الإصدار: ' + today(), W / 2, H - 70);
+    x.fillText('تاريخ الإصدار: ' + today(), W / 2, H - 60);
     c.toBlob(function (b) {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(b);
