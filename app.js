@@ -422,7 +422,9 @@ function refreshProps(){
   el('p_text').value=o.type==='text'?(o.text||''):('شكل: '+(o.shape||''));
   el('p_text').disabled=o.type!=='text';
   if(el('p_font')){el('p_font').value=o.type==='text'?(o.font||'default'):'default';el('p_font').disabled=o.type!=='text';}
-  el('p_w').value=fmt(o.w);el('p_h').value=fmt(o.h);
+  /* منكتبش فوق الخانة اللي المستخدم بيكتب فيها (كان بيمنع المسح والكتابة على الآيفون) */
+  if(document.activeElement!==el('p_w'))el('p_w').value=fmt(o.w);
+  if(document.activeElement!==el('p_h'))el('p_h').value=fmt(o.h);
   el('p_x').value=fmt(o.x);el('p_y').value=fmt(o.y);
   el('p_rot').value=Math.round(o.rot||0);
   if(el('p_rotsl'))el('p_rotsl').value=((Math.round(o.rot||0)%360)+360)%360;
@@ -772,15 +774,24 @@ if(el('p_font'))el('p_font').onchange=function(){
   var v=this.value;if(sel<0||!O[sel]||O[sel].type!=='text')return;
   pushUndo();O[sel].font=v;ensureFont(v,function(){refresh();});
 };
+/* المقاس مفتوح لحد ١٠٠٠ مم — لو أكبر من الإطار ننبّه بس ومش نرفض */
+function sizeWarn(o){
+  var over=(o.w>HOOP.w+0.5||o.h>HOOP.h+0.5);
+  el('warn').textContent=over?('العنصر '+Math.round(o.w)+'×'+Math.round(o.h)+' مم أكبر من الإطار '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم — هيطلع بره الإطار، كمّل أو كبّر الإطار من ▣'):'';
+}
 bind('p_w',function(o,v){
-  var nw=clamp(tom(v),5,HOOP.w), r=o.h/Math.max(1,o.w);
+  var raw=parseFloat(v); if(!isFinite(raw))return;         /* الخانة فاضية: نسيبها زي ما هي */
+  var nw=clamp(tom(v),1,1000), r=o.h/Math.max(1,o.w);
   o.w=nw;
-  if(el('p_lock')&&el('p_lock').checked){o.h=clamp(nw*r,5,HOOP.h);if(el('p_h'))el('p_h').value=Math.round(o.h);}
+  if(el('p_lock')&&el('p_lock').checked){o.h=clamp(nw*r,1,1000);if(el('p_h'))el('p_h').value=Math.round(o.h);}
+  sizeWarn(o);
 });
 bind('p_h',function(o,v){
-  var nh=clamp(tom(v),5,HOOP.h), r=o.w/Math.max(1,o.h);
+  var raw=parseFloat(v); if(!isFinite(raw))return;
+  var nh=clamp(tom(v),1,1000), r=o.w/Math.max(1,o.h);
   o.h=nh;
-  if(el('p_lock')&&el('p_lock').checked){o.w=clamp(nh*r,5,HOOP.w);if(el('p_w'))el('p_w').value=Math.round(o.w);}
+  if(el('p_lock')&&el('p_lock').checked){o.w=clamp(nh*r,1,1000);if(el('p_w'))el('p_w').value=Math.round(o.w);}
+  sizeWarn(o);
 });
 document.querySelectorAll('[data-sw]').forEach(function(b){
   b.onclick=function(){
@@ -1187,12 +1198,14 @@ function applyHoop(){
     if(el('customsz'))el('customsz').hidden=false;
     var u=(el('hunit')&&el('hunit').value)||'mm';
     var f=u==='cm'?10:(u==='in'?25.4:1);
-    var w=parseFloat(el('hw').value||'300')*f, hh=parseFloat(el('hh').value||'300')*f;
-    if(!isFinite(w)||w<=0)w=300; if(!isFinite(hh)||hh<=0)hh=300;
+    var wRaw=parseFloat(el('hw').value), hRaw=parseFloat(el('hh').value);
+    if(!isFinite(wRaw)||!isFinite(hRaw))return;   /* لسه بيكتب أو مسح الخانة — منغيّرش حاجة */
+    var w=wRaw*f, hh=hRaw*f;
+    if(w>1000||hh>1000){w=Math.min(w,1000);hh=Math.min(hh,1000);}
     HOOP={w:w,h:hh};
     var msg='';
-    if(w>300||hh>300)msg='الإطار أكبر من ٣٠٠×٣٠٠ مم — تأكد إن الماكينة بتستوعبه';
-    else if(w<10||hh<10)msg='الإطار أصغر من ١٠ مم — ده صغير جدًا';
+    if(w>300||hh>300)msg='الإطار '+Math.round(w)+'×'+Math.round(hh)+' مم — أكبر من ٣٠٠×٣٠٠، تأكد إن الماكينة بتستوعبه';
+    else if(w<5||hh<5)msg='الإطار أصغر من ٥ مم — ده صغير جدًا';
     el('warn').textContent=msg;
   }else{
     if(el('customsz'))el('customsz').hidden=true;
