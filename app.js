@@ -1854,6 +1854,12 @@ function libEnsureActions(){
   imp.style.minHeight='46px';
   imp.textContent='⤒ استورد ملفات مكتبة (JSON أو DST)';
   acts.insertBefore(imp,acts.firstChild);
+  var one=document.createElement('button');
+  one.type='button';one.className='btn';one.id='lsAddOne';
+  one.setAttribute('data-action','lib-import');
+  one.style.minHeight='46px';
+  one.textContent='＋ أضف ملف تاني (واحد ورا التاني)';
+  acts.insertBefore(one,imp.nextSibling);
   var cb=document.querySelector('.cloudbox');
   if(cb)acts.appendChild(cb);
   libSaveLabel();
@@ -1947,7 +1953,9 @@ document.addEventListener('click',function(e){
       if(e)e.preventDefault();
       var f=el('libFile');
       if(!f)throw new Error('حقل اختيار الملف مش موجود');
-      libDiag('استيراد: فتحت اختيار الملف');
+      f.value='';
+      f.setAttribute('multiple','multiple');
+      libDiag('استيراد: فتحت اختيار الملف — تقدر تختار أكتر من ملف');
       f.click();
     }
     else if(act==='lib-open'){if(e)e.preventDefault();libOpenItem(id);}
