@@ -965,7 +965,13 @@ function renderTpl(){
 }
 /* ---------- حفظ/فتح ---------- */
 el('dockBtn').onclick=function(){document.querySelector('.dock').classList.toggle('open');};
+/* «تصدير DST» بينزّل ملف DST على طول — مفيش قائمة في النص. الصيغ التانية من زرار «⋯» */
 el('expToggle').onclick=function(e){
+  e.stopPropagation();
+  var m=el('expMenu'); if(m)m.classList.remove('open');
+  var d=el('dst'); if(d)d.click();
+};
+if(el('expMore'))el('expMore').onclick=function(e){
   e.stopPropagation();
   var m=el('expMenu'); if(!m)return;
   m.classList.toggle('open');
@@ -1215,7 +1221,7 @@ function sizeWarn(r){
   return false;
 }
 
-el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='الملف: '+dz.blockCount+' عنصر منفصل — '+dz.trims+' قصّة خيط — '+dz.colorChanges+' وقفة لون'+(EXPFRAME?'':' — من غير الإطار');});};
+el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+dz.colorChanges+' وقفة لون'+(EXPFRAME?'':' — من غير الإطار');});};
 el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;if(sizeWarn(r))return;var en=latinName(designName());download(Emb.toEXP(r.blocks),en+'.EXP');});};
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=latinName(designName())+'.PNG';a.click();});};
 /* ---------- بدء ---------- */
