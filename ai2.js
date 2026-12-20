@@ -108,15 +108,18 @@
   }
 
   function thicken(polys,mm){
-    /* توسيع الحدود للخارج بمقدار mm (متوسط اتجاه العمود على الضلعين المجاورين) */
+    /* توسيع الحدود للخارج بمقدار mm — اتجاه العمود بيتحدد من اتجاه لف المسار */
     return polys.map(function(p){
+      var sa=0;
+      for(var k=0;k<p.length;k++){var b2=p[(k+1)%p.length];sa+=p[k][0]*b2[1]-b2[0]*p[k][1];}
+      var sgn=sa>0?1:-1;
       var q=p.map(function(pt,i){
         var a=p[(i-1+p.length)%p.length],b=p[(i+1)%p.length];
         var n1=[pt[1]-a[1],-(pt[0]-a[0])],n2=[b[1]-pt[1],-(b[0]-pt[0])];
         var l1=Math.hypot(n1[0],n1[1])||1,l2=Math.hypot(n2[0],n2[1])||1;
         var nx=n1[0]/l1+n2[0]/l2,ny=n1[1]/l1+n2[1]/l2;
         var ln=Math.hypot(nx,ny)||1;
-        return [pt[0]+nx/ln*mm,pt[1]+ny/ln*mm];
+        return [pt[0]+nx/ln*mm*sgn,pt[1]+ny/ln*mm*sgn];
       });
       return q;
     });
