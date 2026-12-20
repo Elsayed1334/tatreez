@@ -1975,7 +1975,7 @@ window.TZLIB={open:libSheetOpen,close:libSheetClose,render:libCardRender,diag:li
   if(n)n.addEventListener('click',libNewDesignReset,true);
 });
 document.addEventListener('click',function(e){
-  var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn,[data-tool="text"],[data-tool="shape"]'):null;
+  var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
 setTimeout(function(){libDiag('الصفحة جاهزة — المكتبة '+libGet().length+' تصميم');},1500);
