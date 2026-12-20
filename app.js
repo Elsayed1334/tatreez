@@ -624,8 +624,9 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
   b.onclick=function(){
     document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
     b.classList.add('active');tool=b.dataset.tool;
-    if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');}
-    if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');}
+    if(tool==='select'){el('warn').textContent='وضع التحديد: اضغط على أي عنصر في اللوحة لتحريكه، وعلى المربعات الزرقا لتغيير المقاس، وعلى ↻ للف. مفيش عنصر؟ استخدم T للنص أو ★ للشكل أو استورد صورة.';}
+    if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف نص جديد — اكتب الاسم في خانة «الاسم» فوق.';}
+    if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف شكل نجمة — غيّر نوعه من «مكتبة الأشكال» أو من خصائصه.';}
     if(tool==='start'){
       if(sel<0){
         tool='select';
@@ -1104,11 +1105,20 @@ function renderTpl(){
   var bs=document.createElement('button');bs.className='tpl';bs.id='nsBtn';bs.textContent='دوّر على الاسم';
   bs.onclick=nsOpen;t.appendChild(bs);
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
-  b2.onclick=function(){pushUndo();O=[];sel=-1;refresh();};
+  b2.onclick=function(){
+    if(O.length&&!confirm('تبدأ تصميم جديد؟ التصميم الحالي فيه '+O.length+' عنصر وهيتشال (تقدر ترجع بـ↶).'))return;
+    pushUndo();O=[];sel=-1;refresh();
+  };
   t.appendChild(b2);
 }
 /* ---------- حفظ/فتح ---------- */
 el('dockBtn').onclick=function(){document.querySelector('.dock').classList.toggle('open');};
+/* زرار عائم واضح لتصميم جديد */
+if(el('newFab'))el('newFab').onclick=function(){
+  if(O.length&&!confirm('تبدأ تصميم جديد؟ التصميم الحالي فيه '+O.length+' عنصر وهيتشال (تقدر ترجع بـ↶).'))return;
+  pushUndo();O=[];sel=-1;document.getElementById('pname').value='تصميم جديد';refresh();
+  el('warn').textContent='تصميم جديد فاضي — ابدأ باسم أو استورد صورة.';
+};
 /* «تصدير DST» بينزّل ملف DST على طول — مفيش قائمة في النص. الصيغ التانية من زرار «⋯» */
 el('expToggle').onclick=function(e){
   e.stopPropagation();
