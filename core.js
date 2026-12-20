@@ -134,9 +134,9 @@ function layoutText(txt,sizeMM,gapMM,opts){
     var d=R-pt[1], th=pt[0]/R;
     return [d*Math.sin(th), R-d*Math.cos(th)];
   }
-  var x=total/2, lastX=null, lastY=0, gi=0;
+  var x=total/2, lastX=null, lastY=0, gi=0, prevInk=null;
   shaped.forEach(function(s){
-    if(s.space){x-=wgap*sizeMM;curCl=null;joinNext=false;return;}
+    if(s.space){x-=wgap*sizeMM;curCl=null;joinNext=false;prevInk=null;return;}
     if(s.skip)return;
     if(s.mark){
       if(!curCl){curCl=[];clusters.push(curCl);}
@@ -164,6 +164,13 @@ function layoutText(txt,sizeMM,gapMM,opts){
       var X=ccx+ux*ca-uy*sa, Y=ccy+ux*sa+uy*ca-gdy;
       return bend([X,Y]);
     });});
+    /* تصحيح التراكب: لو حرف داخل على اللي قبله، نزحقه لليمين بمقدار التراكب */
+    if(prevInk&&c[2]>prevInk[0]-0.02){
+      var shift=(prevInk[0]-c[2])-0.06;
+      out=out.map(function(p){return p.map(function(pt){return [pt[0]+shift,pt[1]];});});
+      c[0]+=shift;c[2]+=shift;
+    }
+    prevInk=c.slice();
     var from=polys.length;
     out.forEach(function(p){polys.push(p);});
     if(!curCl){curCl=[];clusters.push(curCl);}
