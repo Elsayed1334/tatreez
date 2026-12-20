@@ -148,7 +148,8 @@ function layoutText(txt,sizeMM,gapMM,opts){
       return;
     }
     if(!s.g){x-=0.3*sizeMM;curCl=null;joinNext=false;return;}
-    if(!joinNext||!curCl){curCl=[];clusters.push(curCl);}
+    /* بلوك لكل كلمة: المجموعة بتتقفل عند المسافة بس */
+    if(!curCl){curCl=[];clusters.push(curCl);}
     joinNext=(s.jn===true);
     var sc=s.scale?sizeMM/s.scale:scale, ox=x-s.w;
     var ov=lets[gi]||{}, gs=(ov.s>0?ov.s:1), gdy=ov.dy||0, grot=(ov.rot||0)*Math.PI/180;
@@ -404,7 +405,7 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     var blocks=[],clList=(opts.clusters&&opts.clusters.length)?opts.clusters:null;
     if(clList){
       clList.forEach(function(cl){
-        var gs=groupContours(cl);
+        var gs=orderPolys(groupContours(cl));
         all=[];last=null;
         gs.forEach(function(g){ buildGroup(g); });
         if(all.length)blocks.push({color:0,stitches:all.slice()});
@@ -750,6 +751,8 @@ function toDST(blocks,name){
     var f=sts[0];
     /* أول حركة من نقطة الصفر لازم تكون JUMP مش غرزة، وإلا الماكينة تخيط خط قطرى */
     moveTo(f.x*10-ccx,f.y*10-ccy,true);lastJump=true;
+    /* قفزة محصورة بين قصين: قص قبل التنقل وقص بعد الوصول، فمفيش خيط ظاهر بين الكلمات */
+    if(bi>0)trim();
     for(var k=1;k<sts.length;k++){
       var st=sts[k];
       if(st.jump){

@@ -244,7 +244,16 @@ function objStitchBlocks(o){
   if(si>0)first=first.slice(si).concat(first.slice(0,si));
   first[0]={x:first[0].x,y:first[0].y,jump:true};
   blocks[bi]=first;
-  return [blocks[bi]].concat(blocks.slice(0,bi),blocks.slice(bi+1));
+  var ord=[blocks[bi]].concat(blocks.slice(0,bi),blocks.slice(bi+1));
+  /* كل بلوك يبدأ من أقرب غرزة لآخر غرزة في البلوك اللي قبله — أقل مشوار وأقل خط ظاهر بين الكلمات */
+  for(var k=1;k<ord.length;k++){
+    var prev=ord[k-1][ord[k-1].length-1],st=ord[k],bj=0,bdd=1e18;
+    st.forEach(function(p,i4){var dx=p.x-prev.x,dy=p.y-prev.y,d=dx*dx+dy*dy;if(d<bdd){bdd=d;bj=i4;}});
+    if(bj>0)st=st.slice(bj).concat(st.slice(0,bj));
+    st[0]={x:st[0].x,y:st[0].y,jump:true};
+    ord[k]=st;
+  }
+  return ord;
 }
 function buildBlocks(list){
   var blocks=[];
