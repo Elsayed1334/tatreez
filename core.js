@@ -524,9 +524,13 @@ function dstEncode(dx,dy,flags){
 function toDST(blocks,name){
   /* كل عنصر = بلوك مستقل. الترتيب: تجميع بالألوان لتقليل وقفات تغيير الخيط.
      بين كل بلوكين TRIM، وعند تغيير اللون STOP، والملف ينتهي بـEND. */
+  /* ماكينات SWF عندها ١٥ إبرة بالكتير — أي لون زيادة بيتحول لأقرب لون من الـ١٥ */
+  var MAXCOL=15;
+  var uniq=[];blocks.forEach(function(bl){var k=(bl.color||'#000000').toLowerCase();if(uniq.indexOf(k)<0)uniq.push(k);});
+  var map={};uniq.forEach(function(k,i){map[k]=(i<MAXCOL)?k:uniq[i%MAXCOL];});
   var groups={},order=[];
   blocks.forEach(function(bl){
-    var k=(bl.color||'#000000').toLowerCase();
+    var k=map[(bl.color||'#000000').toLowerCase()]||'#000000';
     if(!groups[k]){groups[k]=[];order.push(k);}
     groups[k].push(bl);
   });
@@ -607,7 +611,7 @@ function toDST(blocks,name){
   for(var bi2=0;bi2<body.length;bi2++)bytes.push(body[bi2]);
   bytes.push(0x1A); /* DOS EOF بعد سجل النهاية — ملفات SWF كلها كده */
   var out=new Uint8Array(bytes);
-  out.trims=trims;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;
+  out.trims=trims;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;out.colors=Math.min(order.length,MAXCOL);
   return out;
 }
 function toEXP(blocks){

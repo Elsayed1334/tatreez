@@ -124,7 +124,7 @@ function textGlyphs(o){
   var fd=(o.font&&FONTDATA[o.font])?FONTDATA[o.font]:null, oldF=FONT;
   if(fd)FONT=fd;
   var em=Math.max(6,o.h||40), lg=(o.ls===undefined?0.25:o.ls);
-  var g=Emb.glyphList(textLines(o.text||' ')[0],em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.28:o.ws),arc:(o.arc||0),letters:(o.letters||{})});
+  var g=Emb.glyphList(textLines(o.text||' ')[0],em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.45:o.ws),arc:(o.arc||0),letters:(o.letters||{})});
   FONT=oldF;
   return g;
 }
@@ -147,9 +147,9 @@ function objPolys(o){
     var em=Math.max(6,o.h||40), lh=em*1.45;
     polys=[]; var gids=[];
     lines.forEach(function(L,i){
-      var lg=(o.ls===undefined?0.25:o.ls);
+      var lg=(o.ls===undefined?0.32:o.ls);
       /* تعديل الحروف بيتطبق بعد ملاءمة الصندوق، عشان يبان فعلاً */
-      var lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.28:o.ws),arcPct:(o.arc||0)});
+      var lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.45:o.ws),arcPct:(o.arc||0)});
       var lp=lay.polys, gidx=new Array(lp.length);
       for(var z=0;z<gidx.length;z++)gidx[z]=-1;
       (lay.glyphs||[]).forEach(function(g){for(var k=g.from;k<g.to;k++)gidx[k]=g.i;});
@@ -398,10 +398,10 @@ function refreshProps(){
   el('dv').textContent=(o.density||0.45).toFixed(2);el('av').textContent=o.angle||45;
   if(el('p_arc'))el('p_arc').value=o.arc||0;
   if(el('arcv'))el('arcv').textContent=(o.arc||0);
-  if(el('p_ls'))el('p_ls').value=(o.ls===undefined?0.25:o.ls);
-  if(el('lsv'))el('lsv').textContent=(o.ls===undefined?0.25:o.ls).toFixed(2);
-  if(el('p_ws'))el('p_ws').value=(o.ws===undefined?0.28:o.ws);
-  if(el('wsv'))el('wsv').textContent=(o.ws===undefined?0.28:o.ws).toFixed(2);
+  if(el('p_ls'))el('p_ls').value=(o.ls===undefined?0.32:o.ls);
+  if(el('lsv'))el('lsv').textContent=(o.ls===undefined?0.32:o.ls).toFixed(2);
+  if(el('p_ws'))el('p_ws').value=(o.ws===undefined?0.45:o.ws);
+  if(el('wsv'))el('wsv').textContent=(o.ws===undefined?0.45:o.ws).toFixed(2);
   renderChips(o);
   var lv=(o.letters&&o.letters[LSEL])||{};
   if(el('p_lsz'))el('p_lsz').value=Math.round((lv.s||1)*100);
@@ -443,8 +443,8 @@ function lset(key,val){
     if(sel<0)return;
     var o=O[sel];
     if(id==='p_arc')o.arc=num(this.value,0);
-    if(id==='p_ls')o.ls=num(this.value,0.25);
-    if(id==='p_ws')o.ws=num(this.value,0.28);
+    if(id==='p_ls')o.ls=num(this.value,0.32);
+    if(id==='p_ws')o.ws=num(this.value,0.45);
     draw();refreshProps();
   });
 });
@@ -1221,7 +1221,7 @@ function sizeWarn(r){
   return false;
 }
 
-el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+dz.colorChanges+' وقفة لون'+(EXPFRAME?'':' — من غير الإطار');});};
+el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+(dz.colors||1)+' لون ('+dz.colorChanges+' تغيير لون)'+(EXPFRAME?'':' — من غير الإطار');});};
 el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;if(sizeWarn(r))return;var en=latinName(designName());download(Emb.toEXP(r.blocks),en+'.EXP');});};
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=latinName(designName())+'.PNG';a.click();});};
 /* ---------- بدء ---------- */
