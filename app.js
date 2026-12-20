@@ -886,6 +886,28 @@ function modal(title,body){
   ov.onclick=function(e){if(e.target===ov)document.body.removeChild(ov);};
   return ov;
 }
+/* ---------- أشكالي: أشكال مستخرجة من صور ومحفوظة على الجهاز ---------- */
+var MYSK='tz_my_shapes';
+function myShapesGet(){try{return JSON.parse(localStorage.getItem(MYSK)||'[]')||[];}catch(e){return [];}}
+function myShapesSet(v){try{localStorage.setItem(MYSK,JSON.stringify(v));}catch(e){alert('مساحة التخزين على الجهاز امتلت');}}
+function saveImgShape(){
+  var o=(IMG.obj&&O.indexOf(IMG.obj)>=0)?IMG.obj:null;
+  if(!o||!o.polys||!o.polys.length){el('warn').textContent='استورد صورة الأول عشان أحفظ شكلها';return;}
+  var nm=prompt('اسم الشكل في المكتبة:','شكل من صورة');
+  if(nm===null)return;
+  nm=(nm||'').trim()||('شكل '+new Date().toLocaleDateString('ar'));
+  var arr=myShapesGet();
+  arr.push({id:'my'+Date.now(),name:nm,polys:JSON.parse(JSON.stringify(o.polys)),ts:Date.now()});
+  myShapesSet(arr);
+  el('warn').textContent='اتحفظ «'+nm+'» في مكتبة الأشكال — هتلاقيه في أدوات ← مكتبة الأشكال ← شكلي';
+}
+if(el('imgSaveShape'))el('imgSaveShape').onclick=saveImgShape;
+function addMyShape(s){
+  pushUndo();
+  var side=Math.min(HOOP.w,HOOP.h)*0.34;
+  addObj({type:'img',polys:JSON.parse(JSON.stringify(s.polys)),x:HOOP.w/2,y:HOOP.h/2,w:Math.round(side),h:Math.round(side),rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:0});
+  var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+}
 function openLib(){
   var wrap=document.createElement('div');
   var cats=Object.keys(window.SHAPELIB.CATS);
@@ -893,6 +915,24 @@ function openLib(){
   var grid=document.createElement('div');grid.className='libgrid';
   function show(c){
     grid.innerHTML='';
+    if(c==='شكلي'){
+      var mine=myShapesGet();
+      if(!mine.length){
+        var em=document.createElement('div');em.className='hint';em.textContent='لسه مفيش أشكال محفوظة. استورد صورة ← «احفظ الشكل في مكتبة الأشكال».';
+        grid.appendChild(em);return;
+      }
+      mine.forEach(function(s){
+        var cell=document.createElement('div');cell.style.cssText='display:flex;align-items:center;gap:6px';
+        var b=document.createElement('button');b.className='libbtn';b.textContent=s.name;b.style.flex='1';
+        b.onclick=function(){addMyShape(s);};
+        var del=document.createElement('button');del.textContent='×';del.title='حذف الشكل';
+        del.style.cssText='background:#7a1f2b;color:#fff;border:0;border-radius:8px;width:34px;height:34px;font-size:18px;line-height:1';
+        del.onclick=function(ev){ev.stopPropagation();if(!confirm('تحذف «'+s.name+'» من المكتبة؟'))return;
+          myShapesSet(myShapesGet().filter(function(x){return x.id!==s.id;}));show('شكلي');};
+        cell.appendChild(b);cell.appendChild(del);grid.appendChild(cell);
+      });
+      return;
+    }
     window.SHAPELIB.CATS[c].forEach(function(id){
       var b=document.createElement('button');b.className='libbtn';
       b.textContent=window.SHAPELIB.G[id][0];
@@ -905,6 +945,7 @@ function openLib(){
       grid.appendChild(b);
     });
   }
+  cats=['شكلي'].concat(cats);
   cats.forEach(function(c,i){
     var t=document.createElement('button');t.className='libtab'+(i===0?' active':'');t.textContent=c;
     t.onclick=function(){[].slice.call(tabs.children).forEach(function(x){x.classList.remove('active');});t.classList.add('active');show(c);};
