@@ -85,7 +85,8 @@ function learnStitch(v){
 }
 
 var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJWAAL',
-  amiri:'FONT_AMIRI',almarai:'FONT_ALMARAI',changa:'FONT_CHANGA',messiri:'FONT_MESSIRI'};
+  amiri:'FONT_AMIRI',almarai:'FONT_ALMARAI',changa:'FONT_CHANGA',messiri:'FONT_MESSIRI',
+  rakkas:'FONT_RAKKAS',lalezar:'FONT_LALEZAR',markazi:'FONT_MARKAZI',amiri2:'FONT_AMIRI2',notonaskh:'FONT_NOTONASKH',messiri2:'FONT_MESSIRI2'};
 FONTVARS.tajawal='FONT_TAJAWAL';
 function ensureFont(name,cb){
   if(!name||name==='default'||FONTDATA[name]){if(cb)cb();return;}
@@ -853,6 +854,21 @@ bind('p_stitch',function(o,v){o.stitch=v;});
 el('p_stitch').addEventListener('change',function(){learnStitch(el('p_stitch').value);});
 reorderStitch();
 bind('p_dens',function(o,v){o.density=num(v,45)/100;});
+/* إعدادات الكثافة الجاهزة: كثيفة / متوسطة / خفيفة — حسب نوع الغرزة */
+var DENSET={fill:{dense:0.28,mid:0.40,light:0.58},satin:{dense:0.28,mid:0.38,light:0.55},tatami:{dense:0.30,mid:0.45,light:0.65},running:{dense:2,mid:3,light:4.5}};
+function applyDensity(kind){
+  if(sel<0||!O[sel]){el('warn').textContent='اختار عنصر الأول';return;}
+  var o=O[sel],st=o.stitch||'fill',set=DENSET[st]||DENSET.fill,v=set[kind];
+  pushUndo();
+  if(st==='running'){o.len=v;el('warn').textContent='غرزة عادية — طول الغرزة بقى '+v+' مم';}
+  else{o.density=v;el('warn').textContent='كثافة '+(kind==='dense'?'كثيفة':kind==='mid'?'متوسطة':'خفيفة')+': '+v+' مم بين الصفوف';}
+  if(el('denHint'))el('denHint').textContent=(st==='running'?('طول الغرزة '+v+' مم'):(v+' مم'));
+  draw();refreshProps();refreshLayers();
+}
+['dense','mid','light'].forEach(function(k){
+  var id=k==='dense'?'denDense':k==='mid'?'denMid':'denLight';
+  if(el(id))el(id).onclick=function(){applyDensity(k);};
+});
 bind('p_ang',function(o,v){o.angle=num(v,0);});
 bind('p_len',function(o,v){o.len=Math.max(1,Math.min(10,num(v,3)));});
 if(el('p_underlay'))el('p_underlay').onchange=function(){if(sel<0)return;pushUndo();O[sel].underlay=this.checked;refresh();};
