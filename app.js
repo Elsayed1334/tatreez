@@ -1594,6 +1594,7 @@ window.TZ={
   objPolys:objPolys, buildBlocks:buildBlocks, exportObjs:exportObjs, objStitches:objStitches,
   colorList:colorList, corderSet:corderSet, renderColorOrder:renderColorOrder,
   toast:function(m){el('warn').textContent=m;},
-  loadAllFonts:loadAllFonts, download:download, bytesToB64:bytesToB64
+  loadAllFonts:loadAllFonts, download:download, bytesToB64:bytesToB64,
+  importImageFile:importImageFile, batchShapes:batchShapes
 };
 })();

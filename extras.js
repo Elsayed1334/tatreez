@@ -665,6 +665,7 @@
   }
   function invOpen() { win('مخزون الخيوط'); invRender(); }
 
+  window.TZEXTRA = { parseDST: parseDST, parsePES: parsePES, importStitch: importStitch };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dock); else setTimeout(dock, 400);
   setTimeout(dock, 1500);
 })();
