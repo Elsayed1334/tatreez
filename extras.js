@@ -594,7 +594,12 @@
       if (!names.length) { toast('الصق الأسماء الأول'); return; }
       var txtObj = null;
       for (var i = 0; i < t.O.length; i++) { if (t.O[i].type === 'text' && !t.O[i].role) { txtObj = t.O[i]; break; } }
-      if (!txtObj) { toast('التصميم مفيش فيه اسم — اعمل «اسم في إطار» الأول'); return; }
+      if (!txtObj) {
+        /* مفيش اسم في التصميم: بنعمل قالب اسم افتراضي بنفس مقاس الطارة */
+        var hp = t.hoop ? t.hoop() : { w: 300, h: 300 };
+        txtObj = { type: 'text', text: names[0], x: Math.round(hp.w / 2), y: Math.round(hp.h / 2), w: Math.round(hp.w * 0.5), h: Math.round(hp.h * 0.13), rot: 0, color: '#000000', stitch: 'fill', density: 0.45, angle: 45 };
+        t.O.push(txtObj); t.refresh();
+      }
       var oldText = txtObj.text, files = [], done = 0, failed = [];
       try {
         names.forEach(function (nm) {
