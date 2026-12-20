@@ -1375,6 +1375,31 @@ if(el('libSave'))el('libSave').onclick=function(){
   if(libPut(arr)){libRender();el('warn').textContent='اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';}
 };
 libRender();
+/* استيراد مكتبة كاملة من ملف واحد */
+if(el('libImport'))el('libImport').onclick=function(){el('libFile').click();};
+if(el('libFile'))el('libFile').onchange=function(e){
+  var f=this.files&&this.files[0];this.value='';
+  if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var d=JSON.parse(r.result);
+      var arr=Array.isArray(d)?d:(d.designs||[]);
+      if(!arr.length)throw new Error('مفيش تصاميم في الملف');
+      var cur=libGet(), have={};
+      cur.forEach(function(x){have[x.name]=1;});
+      var add=0;
+      arr.forEach(function(it){
+        if(!it||!it.objects)return;
+        if(have[it.name])return;
+        it.id=it.id||('d'+Date.now()+Math.random().toString(36).slice(2,7));
+        cur.push(it);have[it.name]=1;add++;
+      });
+      if(libPut(cur)){libRender();el('warn').textContent='اتضاف '+add+' تصميم للمكتبة (الإجمالي '+cur.length+')';}
+    }catch(err){el('warn').textContent='ملف المكتبة مش صالح: '+(err.message||err);}
+  };
+  r.readAsText(f);
+};
 el('filein').onchange=function(e){
   var f=e.target.files[0];if(!f)return;
   var r=new FileReader();
