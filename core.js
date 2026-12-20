@@ -200,6 +200,11 @@ function running(polys,stitchLen){
   });
   return out;
 }
+function polyCentroid(p){
+  var x=0,y=0;
+  for(var i=0;i<p.length;i++){x+=p[i][0];y+=p[i][1];}
+  return [x/p.length,y/p.length];
+}
 function pointInPoly(pt,poly){
   var x=pt[0],y=pt[1],inside=false;
   for(var i=0,j=poly.length-1;i<poly.length;j=i++){
@@ -285,7 +290,7 @@ function groupContours(polys){
   for(i=0;i<n;i++){
     if(hole[i])continue;
     var g=[polys[i]];
-    for(j=0;j<n;j++){if(hole[j]&&polys[j].length>2&&pointInPoly(polys[j][0],polys[i]))g.push(polys[j]);}
+    for(j=0;j<n;j++){if(hole[j]&&polys[j].length>2&&pointInPoly(polyCentroid(polys[j]),polys[i]))g.push(polys[j]);}
     groups.push(g);
   }
   if(!groups.length)groups=[polys];
@@ -569,19 +574,89 @@ function photoToPolys(data,w,h,opts){
   }
   return out;
 }
+function imgSmooth(pts,passes){
+  /* تنعيم خفيف بيشيل درج البكسلات قبل التبسيط — حواف أنضف */
+  var cur=pts;
+  for(var p=0;p<(passes||1);p++){
+    if(cur.length<5)return cur;
+    var out=[];
+    for(var i=0;i<cur.length;i++){
+      var a=cur[(i-1+cur.length)%cur.length],b=cur[i],c=cur[(i+1)%cur.length];
+      out.push([(a[0]+2*b[0]+c[0])/4,(a[1]+2*b[1]+c[1])/4]);
+    }
+    cur=out;
+  }
+  return cur;
+}
+function imgArea(pts){
+  var a=0;
+  for(var i=0,j=pts.length-1;i<pts.length;j=i++)a+=(pts[j][0]*pts[i][1]-pts[i][0]*pts[j][1]);
+  return Math.abs(a/2);
+}
 function imageToPolys(data,w,h,opts){
   opts=opts||{};
   var thr=(opts.threshold==null)?128:opts.threshold;
   var bin=imgThreshold(data,w,h,thr);
   var bb=imgBBox(bin,w,h);
-  var loops=imgTraceContours(bin,w,h,opts.maxLoops||40);
-  var scale=(opts.targetMM||100)/Math.max(1,Math.max(bb[2]-bb[0],bb[3]-bb[1]));
+  var bw=Math.max(1,bb[2]-bb[0]), bh=Math.max(1,bb[3]-bb[1]);
+  var maxLoops=opts.maxLoops||160;
+  var loops=imgTraceContours(bin,w,h,maxLoops);
+  /* شيل النقط الصغيرة (ضجيج) — أي مسار مساحته أقل من 0.4% من الصورة */
+  var minArea=Math.max(6,(bw*bh)*(opts.minAreaPct==null?0.004:opts.minAreaPct));
+  var eps=(opts.eps==null)?Math.max(0.8,Math.min(bw,bh)/140):opts.eps;
+  var scale=(opts.targetMM||100)/Math.max(bw,bh);
   var cx=(bb[0]+bb[2])/2, cy=(bb[1]+bb[3])/2;
-  var polys=loops.map(function(lp){
-    var sp=imgSimplify(lp,opts.eps||1.2);
-    return sp.map(function(p){return [(p[0]-cx)*scale,-(p[1]-cy)*scale];});
+  var polys=[],kept=0;
+  function addLoop(lp){
+    var sm=imgSmooth(lp,opts.smooth==null?1:opts.smooth);
+    var sp=imgSimplify(sm,eps);
+    if(sp.length<3)return false;
+    var mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;
+    sp.forEach(function(p){if(p[0]<mnx)mnx=p[0];if(p[0]>mxx)mxx=p[0];if(p[1]<mny)mny=p[1];if(p[1]>mxy)mxy=p[1];});
+    mnx=(mnx-cx)*scale;mxx=(mxx-cx)*scale;mny=-(mny-cy)*scale;mxy=-(mxy-cy)*scale;
+    /* نفس المسار متكرر (فتحة اتقريت مرتين) بيلغي نفسه في التعبئة الزوجية-الفردية */
+    for(var k5=0;k5<polys.length;k5++){
+      var q=polys[k5],qnx=1e9,qny=1e9,qxx=-1e9,qxy=-1e9;
+      q.forEach(function(pt){if(pt[0]<qnx)qnx=pt[0];if(pt[0]>qxx)qxx=pt[0];if(pt[1]<qny)qny=pt[1];if(pt[1]>qxy)qxy=pt[1];});
+      var tol=Math.max(1.2,scale*4);
+      if(Math.abs(qnx-mnx)<tol&&Math.abs(qxx-mxx)<tol&&Math.abs(qny-mny)<tol&&Math.abs(qxy-mxy)<tol)return false;
+    }
+    polys.push(sp.map(function(p){return [(p[0]-cx)*scale,-(p[1]-cy)*scale];}));
+    return true;
+  }
+  loops.forEach(function(lp){
+    if(imgArea(lp)<minArea)return;
+    if(addLoop(lp))kept++;
   });
-  return {polys:polys,bin:bin,bbox:bb,loops:loops.length};
+  /* الفتحات: المتتبع بيلاقيها كمسارات لوحدها؛ التمريرة دي احتياطية لو مالقاهاش */
+  if(polys.length<2){
+  var seen2=new Uint8Array(w*h),i2;
+  for(i2=0;i2<w*h;i2++){
+    if(bin[i2]||seen2[i2])continue;
+    var stack=[i2],pixels=[],border=false;
+    seen2[i2]=1;
+    while(stack.length){
+      var q=stack.pop();pixels.push(q);
+      var qx=q%w,qy=(q-qx)/w;
+      if(qx===0||qy===0||qx===w-1||qy===h-1)border=true;
+      var nb=[q-1,q+1,q-w,q+w],qi;
+      for(qi=0;qi<4;qi++){
+        var r=nb[qi];
+        if(r<0||r>=w*h)continue;
+        var rx=r%w;
+        if(qi===0&&rx===w-1)continue;
+        if(qi===1&&rx===0)continue;
+        if(!bin[r]&&!seen2[r]){seen2[r]=1;stack.push(r);}
+      }
+    }
+    if(border||pixels.length<minArea)continue;
+    var mask=new Uint8Array(w*h),pi;
+    for(pi=0;pi<pixels.length;pi++)mask[pixels[pi]]=1;
+    var hl=imgTraceContours(mask,w,h,1);
+    if(hl.length&&hl[0].length>6){ if(addLoop(hl[0]))kept++; }
+  }
+  }
+  return {polys:polys,bin:bin,bbox:bb,loops:loops.length,kept:kept};
 }
 function dstEncode(dx,dy,flags){
   dy=-dy;
