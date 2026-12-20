@@ -2,7 +2,7 @@
 (function(){
   function el(i){return document.getElementById(i);}
   function say(m){var w=el('warn');if(w)w.textContent=m;}
-  var PICK='<input id="pastePick" type="file" accept=".dst,.pes,image/*,application/octet-stream" multiple hidden>';
+  var PICK='<input id="pastePick" type="file" accept=".dst,.pes,.exp,.jef,.bin,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/*" multiple hidden>';
   function picker(){
     var i=el('pastePick');
     if(!i){var d=document.createElement('div');d.innerHTML=PICK;document.body.appendChild(d.firstChild);i=el('pastePick');
@@ -14,14 +14,28 @@
   function route(file){
     if(!file)return;
     var nm=(file.name||'').toLowerCase(), tp=(file.type||'').toLowerCase();
-    if(/\.(dst|pes)$/.test(nm) || tp==='application/octet-stream'){
-      if(!/\.(dst|pes)$/.test(nm)){unsupported(file.name);return;}
+    if(/\.(exp|jef)$/.test(nm)){
+      say('ملفات EXP/JEF لسه مش بتتقري — حوّلها DST من برنامج الماكينة واستوردها هنا');
+      return;
+    }
+    var maybeStitch=/\.(dst|pes|bin)$/.test(nm) || tp==='application/octet-stream';
+    if(maybeStitch){
       var rd=new FileReader();
       rd.onload=function(){
         try{
           var X=window.TZEXTRA, T=window.TZ;
           if(!X||!T){say('الاستيراد لسه بيحمّل — جرّب تاني');return;}
-          var parsed=/\.pes$/.test(nm)?X.parsePES(rd.result):X.parseDST(rd.result);
+          /* الملفات من غير امتداد أو بـ.bin: نقرا الترويسة ونقرر */
+          var buf=rd.result, u8=new Uint8Array(buf.slice(0,512));
+          var head=String.fromCharCode.apply(null,u8.slice(0,3));
+          var isPes=/^#PES/i.test(String.fromCharCode.apply(null,u8.slice(0,4)));
+          var isDst=head==='LA:'||/\.dst$/.test(nm);
+          if(!isPes&&!isDst){
+            var asText=String.fromCharCode.apply(null,u8.slice(0,20));
+            if(!/^\d{3}\s/.test(asText)){unsupported(file.name);return;}
+            isDst=true; /* ملف DST من غير ترويسة LA: — بنقراه كـDST */
+          }
+          var parsed=(/\.pes$/.test(nm)||isPes)?X.parsePES(buf):X.parseDST(buf);
           if(!parsed.stitches.length)throw new Error('مفيش غرز في الملف');
           var b=[1e9,1e9,-1e9,-1e9];
           parsed.stitches.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});
@@ -52,6 +66,9 @@
     b.onclick=async function(){
       b.classList.add('active');
       setTimeout(function(){b.classList.remove('active');},400);
+      /* موبايل/لمس أو متصفح من غير قراءة كليبورد: نفتح اختيار الملف على طول */
+      var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0||window.innerWidth<=820;
+      if(touch||!navigator.clipboard||!navigator.clipboard.read){picker().click();return;}
       try{
         if(!navigator.clipboard||!navigator.clipboard.read)throw new Error('nod');
         var items=await navigator.clipboard.read();
@@ -70,8 +87,7 @@
           say('مفيش صورة في الكليبورد — لو عندك ملف DST/PES ابعته بالسحب أو من «فتح ملف»');
         }
       }catch(e){
-        say('المتصفح رفض قراءة الكليبورد — دوس Ctrl+V (أو لصق طويل على الموبايل)، أو اختار الملف من الزرار');
-        setTimeout(function(){picker().click();},600);
+        picker().click();
       }
     };
   }
