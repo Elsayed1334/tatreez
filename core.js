@@ -171,7 +171,8 @@ function layoutText(txt,sizeMM,gapMM,opts){
     glyphs.push({i:gi,ch:s.ch,x0:ox,x1:x,cx:ccx,cy:ccy,from:from,to:polys.length});
     lastX=x-s.w/2;lastY=gdy;
     gi++;
-    x-=s.w+lgap;
+    /* الحروف المتصلة بتلزق في بعضها: مفيش مسافة بين حرفين موصولين */
+    x-=s.w+(s.jn===true?0:lgap);
   });
   function glyphPolys(g,ox,oy,sc2){
     if(!curCl){curCl=[];clusters.push(curCl);}
