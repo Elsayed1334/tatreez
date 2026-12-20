@@ -297,7 +297,7 @@ function draw(){
     ep.forEach(function(pp){pp.forEach(function(q){if(q[0]<eb[0])eb[0]=q[0];if(q[1]<eb[1])eb[1]=q[1];if(q[0]>eb[2])eb[2]=q[0];if(q[1]>eb[3])eb[3]=q[1];});});
     if(eb[0]<=eb[2]){
       var ew=eb[2]-eb[0], eh=eb[3]-eb[1];
-      var lab=fmt(ew)+' × '+fmt(eh)+' '+UNIT;
+      var lab='عرض '+fmt(ew)+' × طول '+fmt(eh)+' '+(UNIT==='cm'?'سم':UNIT==='in'?'بوصة':'مم');
       var pa=toScreen(eb[0],eb[1]), pb2=toScreen(eb[2],eb[3]);
       ctx.font='800 13px Cairo,system-ui,Tahoma';
       var tw=ctx.measureText(lab).width, bw=tw+16, bh=22;
@@ -312,7 +312,7 @@ function draw(){
       if(ctx.roundRect){ctx.stroke();}
       ctx.fillStyle='#ffffff';ctx.textAlign='left';ctx.textBaseline='middle';
       ctx.direction='ltr';
-      ctx.fillText('\u2066'+lab+'\u2069',lx+8,ly+bh/2+1);
+      ctx.fillText(lab,lx+8,ly+bh/2+1);
       ctx.direction='inherit';ctx.textAlign='center';
     }
   }
@@ -329,8 +329,8 @@ function draw(){
   var exo=exportObjs();
   var bx=[1e9,1e9,-1e9,-1e9];
   exo.forEach(function(o){objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<bx[0])bx[0]=q[0];if(q[1]<bx[1])bx[1]=q[1];if(q[0]>bx[2])bx[2]=q[0];if(q[1]>bx[3])bx[3]=q[1];});});});
-  el('stS').textContent=(exo.length?'\u2066'+Math.round(bx[2]-bx[0])+'×'+Math.round(bx[3]-bx[1])+'\u2069':'0');
-  if(el('dsz'))el('dsz').textContent=(exo.length?'\u2066'+Math.round(bx[2]-bx[0])+'×'+Math.round(bx[3]-bx[1])+'\u2069':'0×0')+' مم';
+  el('stS').textContent=(exo.length?('عرض '+Math.round(bx[2]-bx[0])+' × طول '+Math.round(bx[3]-bx[1])):'0');
+  if(el('dsz'))el('dsz').textContent=(exo.length?('عرض '+Math.round(bx[2]-bx[0])+' × طول '+Math.round(bx[3]-bx[1])):'0')+' مم';
   if(exo.length&&(bx[2]-bx[0]>HOOP.w||bx[3]-bx[1]>HOOP.h))el('warn').textContent='التصميم أكبر من الإطار';
   el('stZ').textContent=Math.round(view.z*100);
   var w='';
@@ -498,7 +498,7 @@ function newUnderlay(){
   O.splice(idx<0?0:idx,0,o);
   sel=O.indexOf(o);
   refresh();
-  el('warn').textContent='🟨 خلفية تحت الاسم — غيّر لونها من لوحة الألوان، ولو كبّرت الاسم هتكبر معاه';
+  el('warn').textContent='خلفية تحت الاسم — غيّر لونها من لوحة الألوان، ولو كبّرت الاسم هتكبر معاه';
 }
 function newText(t){
   var sp=freeSpot(100,36);
@@ -896,16 +896,16 @@ function renderTpl(){
     pushUndo();O.forEach(function(o){o.color=col;});refresh();
   };
   t.appendChild(bc);
-  var bl=document.createElement('button');bl.className='tpl';bl.textContent='📚 مكتبة الأشكال';
+  var bl=document.createElement('button');bl.className='tpl';bl.textContent='مكتبة الأشكال';
   bl.onclick=openLib;t.appendChild(bl);
-  var bi=document.createElement('button');bi.className='tpl';bi.textContent='🖼 استيراد صورة';
+  var bi=document.createElement('button');bi.className='tpl';bi.textContent='استيراد صورة';
   bi.onclick=function(){el('imgin').click();};
   t.appendChild(bi);
-  var bu=document.createElement('button');bu.className='tpl';bu.textContent='🟨 خلفية للاسم';
+  var bu=document.createElement('button');bu.className='tpl';bu.textContent='خلفية للاسم';
   bu.onclick=newUnderlay;t.appendChild(bu);
-  var bn=document.createElement('button');bn.className='tpl';bn.textContent='✍️ تصميم باسم';
+  var bn=document.createElement('button');bn.className='tpl';bn.textContent='تصميم باسم';
   bn.onclick=openName;t.appendChild(bn);
-  var bs=document.createElement('button');bs.className='tpl';bs.id='nsBtn';bs.textContent='🔎 دوّر على الاسم';
+  var bs=document.createElement('button');bs.className='tpl';bs.id='nsBtn';bs.textContent='دوّر على الاسم';
   bs.onclick=nsOpen;t.appendChild(bs);
   var b2=document.createElement('button');b2.className='tpl';b2.textContent='＋ تصميم فاضي';
   b2.onclick=function(){pushUndo();O=[];sel=-1;refresh();};
@@ -968,18 +968,18 @@ if(el('dup'))el('dup').onclick=function(){
   el('warn').textContent='⧉ اتنسخ عنصر جديد — حرّكه من مكانه';
 };
 if(el('del'))el('del').onclick=function(){
-  if(sel<0||!O[sel]){el('warn').textContent='🗑 اختار عنصر الأول عشان يتحذف';return;}
+  if(sel<0||!O[sel]){el('warn').textContent='اختار عنصر الأول عشان يتحذف';return;}
   pushUndo();O.splice(sel,1);sel=-1;refresh();
-  el('warn').textContent='🗑 العنصر اتحذف — تقدر ترجّعه بـ↶ تراجع';
+  el('warn').textContent='العنصر اتحذف — تقدر ترجّعه بـ↶ تراجع';
 };
 el('savep').onclick=function(){
   var data={name:el('pname').value,objects:O,v:2};
   try{localStorage.setItem('tatreez_project',JSON.stringify(data));}catch(e){}
   var blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(el('pname').value||'tatreez')+'.tjson';a.click();
-  el('warn').textContent='💾 المشروع اتحفظ على الجهاز + نزل ملف .tjson (تقدر تفتحه بـ📂)';
+  el('warn').textContent='المشروع اتحفظ على الجهاز + نزل ملف .tjson (تقدر تفتحه من زرار «فتح مشروع»)';
 };
-el('openp').onclick=function(){el('warn').textContent='📂 اختار ملف .tjson من جهازك';el('filein').click();};
+el('openp').onclick=function(){el('warn').textContent='اختار ملف .tjson من جهازك';el('filein').click();};
 el('imgin').onchange=function(e){var f=e.target.files&&e.target.files[0];importImageFile(f);e.target.value='';};
 if(el('imgRe'))el('imgRe').onclick=function(){retraceImg();};
 if(el('imgThr'))el('imgThr').addEventListener('input',function(){if(el('imgThrv'))el('imgThrv').textContent=this.value;});
@@ -1011,7 +1011,7 @@ function libRender(){
       pushUndo();O=JSON.parse(JSON.stringify(it.objects||[]));sel=-1;
       if(it.hoop&&it.hoop.w){HOOP.w=it.hoop.w;HOOP.h=it.hoop.h;}
       el('pname').value=it.name||'تصميم';fitView();refresh();
-      el('warn').textContent='📂 فتحت: '+(it.name||'تصميم');
+      el('warn').textContent='فتحت: '+(it.name||'تصميم');
     };
     d.querySelector('[data-a="del"]').onclick=function(){
       if(!confirm('تمسح «'+(it.name||'تصميم')+'» من المكتبة؟'))return;
@@ -1178,7 +1178,7 @@ function nsPaint(canvas,objs,W,H){
 function nsBuild(){
   if(el('nsmodal'))return;
   var m=document.createElement('div');m.id='nsmodal';m.className='nsmodal';m.hidden=true;
-  m.innerHTML='<div class="nsbox"><div class="nshead"><b>🔎 دوّر على الاسم</b><button class="nsx" id="nsclose" aria-label="إغلاق">✕</button></div>'
+  m.innerHTML='<div class="nsbox"><div class="nshead"><b>دوّر على الاسم</b><button class="nsx" id="nsclose" aria-label="إغلاق">✕</button></div>'
    +'<input id="nsname" class="inp nsname" placeholder="اكتب الاسم" autocomplete="off">'
    +'<div class="nslabel">الشكل</div><div class="nschips" id="nstpl"></div>'
    +'<div class="nslabel">المقاس</div><div class="nschips" id="nssize"></div>'
