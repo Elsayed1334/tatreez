@@ -163,6 +163,9 @@
 .toastlib span{flex:1;font-size:12px;color:#e6eefc;line-height:1.6}
 .toastlib button{background:#d4a72c;color:#141821;border:0;border-radius:9px;padding:9px 12px;font-weight:800;font-size:12px;white-space:nowrap}
 </style>
+<style id="libstatcss">
+.libstat{font-size:10.5px;color:#8fa3bd;margin:2px 0 6px;line-height:1.6}
+</style>
 </head>
 <body>
 <button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ تصميم جديد</button>
@@ -317,7 +320,8 @@
       <div class="dh">ترتيب الألوان في التصدير</div>
       <div id="colorOrder" class="corder"></div>
       <div class="dh">مكتبة التصاميم</div>
-      <div class="libbar"><button class="btn" id="libSave">＋ احفظ التصميم في المكتبة</button>
+      <div class="libbar"><button class="btn" id="libSave" type="button" style="min-height:44px;touch-action:manipulation">＋ احفظ التصميم في المكتبة</button>
+      <div id="libStat" class="libstat">المكتبة على الجهاز: —</div>
       <button class="btn" id="libImport" type="button">⤒ استورد مكتبة كاملة</button>
       <input type="file" id="libFile" accept="application/json,.json,.dst,.dsb,application/octet-stream" multiple hidden></div>
       <div class="cloudbox">
@@ -344,7 +348,7 @@
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=75"></script>
+<script src="app.js?v=76"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
