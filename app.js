@@ -630,7 +630,7 @@ function rotateAll(){
   syncCanvasAspect();fitView();refresh();
   el('warn').textContent='التصميم بقى '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم ('+(HOOP.h>HOOP.w?'عمودي':'أفقي')+') — التصدير هيطلع بالدوران ده.';
 }
-if(el('rotbtn'))el('rotbtn').onclick=rotateAll;
+if(el('rotbtn'))el('rotbtn').onclick=rotateAll; /* الزر اتشال من الواجهة */
 el('rst').onclick=function(){
   if(sel<0||!O[sel]){el('warn').textContent='↺ اختار عنصر الأول (دوس عليه في الكانفس)، وبعدها الزرار ده بيرجّعه لمقاسه الأصلي ويلغي الدوران';return;}
   pushUndo();var o=O[sel];

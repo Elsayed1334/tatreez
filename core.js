@@ -150,7 +150,7 @@ function layoutText(txt,sizeMM,gapMM,opts){
     var sc=s.scale?sizeMM/s.scale:scale, ox=x-s.w;
     var ov=lets[gi]||{}, gs=(ov.s>0?ov.s:1), gdy=ov.dy||0, grot=(ov.rot||0)*Math.PI/180;
     var raw=[];
-    parsePath(s.g.d).forEach(function(p){raw.push(p.map(function(pt){return [pt[0]*sc+ox,-pt[1]*sc];}));});
+    parsePath(s.g.d).forEach(function(p){raw.push(p.map(function(pt){return [pt[0]*sc+ox,pt[1]*sc];}));});
     var c=[1e9,1e9,-1e9,-1e9];
     raw.forEach(function(p){p.forEach(function(pt){if(pt[0]<c[0])c[0]=pt[0];if(pt[0]>c[2])c[2]=pt[0];if(pt[1]<c[1])c[1]=pt[1];if(pt[1]>c[3])c[3]=pt[1];});});
     var ccx=(c[0]+c[2])/2, ccy=(c[1]+c[3])/2;
@@ -169,7 +169,7 @@ function layoutText(txt,sizeMM,gapMM,opts){
   });
   function glyphPolys(g,ox,oy,sc2){
     parsePath(g.d).forEach(function(p){
-      polys.push(p.map(function(pt){return bend([pt[0]*sc2+ox,(pt[1]*sc2+oy)*-1]);}));
+      polys.push(p.map(function(pt){return bend([pt[0]*sc2+ox,(pt[1]*sc2+oy)]);}));
     });
   }
   return {polys:polys,glyphs:glyphs,width:total,radius:R};
