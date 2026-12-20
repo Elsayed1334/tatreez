@@ -141,9 +141,43 @@
 .cloudrow .btn{font-size:11px;padding:7px 9px}
 .cloudhint{font-size:10.5px;color:#8fa3bd;line-height:1.6}
 </style>
+<style id="libsheetcss">
+#libBtn{font-size:10px!important;font-weight:800;width:auto!important;min-width:44px!important;padding:0 6px!important}
+.libsheet{position:fixed;inset:0;z-index:150;background:#0b1424;display:none;flex-direction:column}
+.libsheet.on{display:flex}
+.lsh{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #22314e;background:#0f1a2c;color:#d4a72c;font-size:15px}
+.lsh b{flex:1}
+.lsc{font-size:11px;color:#8fa3bd;font-weight:400}
+.lsbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px calc(20px + env(safe-area-inset-bottom))}
+#lsSearch{width:100%;box-sizing:border-box;margin-bottom:10px;font-size:14px;padding:10px 12px;min-height:40px}
+.lsgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.lscard{background:#111c30;border:1px solid #2a3a58;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.lscard img{width:100%;height:96px;object-fit:contain;background:#fff}
+.lscard .nm{font-size:11.5px;color:#dbe4ee;padding:6px 7px;line-height:1.5;min-height:34px}
+.lscard .acts{display:flex;gap:5px;padding:0 7px 8px}
+.lscard .acts button{flex:1;font-size:11px;padding:7px 4px;border-radius:8px;border:1px solid #2a3a58;background:#16233a;color:#dbe4ee;font-weight:700}
+.lscard .acts button.dl{background:#3a1620;color:#ffb4b4;border-color:#5a2230}
+.lsempty{color:#8fa3bd;font-size:13px;text-align:center;padding:26px 10px}
+#libSheet .libbar,#libSheet .cloudbox{margin-top:12px}
+.toastlib{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:160;background:#16233a;border:1px solid #d4a72c;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;box-shadow:0 8px 24px #000a}
+.toastlib span{flex:1;font-size:12px;color:#e6eefc;line-height:1.6}
+.toastlib button{background:#d4a72c;color:#141821;border:0;border-radius:9px;padding:9px 12px;font-weight:800;font-size:12px;white-space:nowrap}
+</style>
 </head>
 <body>
 <button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ تصميم جديد</button>
+<div id="libSheet" class="libsheet" aria-hidden="true">
+  <div class="lsh">
+    <b>مكتبة التصاميم</b>
+    <span id="lsCount" class="lsc"></span>
+    <button class="ico" id="lsClose" type="button" title="إغلاق">✕</button>
+  </div>
+  <div class="lsbody">
+    <input id="lsSearch" class="inp" type="search" placeholder="دوّر بالاسم…" autocomplete="off">
+    <div id="lsGrid" class="lsgrid"></div>
+    <div id="lsActions"></div>
+  </div>
+</div>
 <div id="mobbar" aria-label="أزرار سريعة"><span></span></div>
 <div class="app">
   <header class="topbar">
@@ -156,6 +190,7 @@
     <div class="tb-group">
       <button class="ico lbl" id="savep" title="حفظ التصميم كملف مشروع — مش ملف تطريز">↓</button>
       <button class="ico" id="openp" title="فتح تصميم محفوظ">↑</button>
+      <button class="ico" id="libBtn" title="المكتبة — كل تصاميمك المحفوظة">المكتبة</button>
       <button class="ico" id="szBtn" title="مقاس الإطار والوحدة">▣</button>
     </div>
     <button class="ico only-mobile" id="dockBtn" title="خصائص العنصر">⚙</button>
@@ -309,7 +344,7 @@
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=72"></script>
+<script src="app.js?v=73"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
