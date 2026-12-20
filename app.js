@@ -1336,6 +1336,14 @@ function unpackObjects(objs){
 }
 
 var LIBKEY='tz_library_v1';
+/* بصمة التصميم — كانت منادية في الاستيراد ومش موجودة، فكان أي ملف DST يفشل بصمت */
+function hashDesign(d){
+  try{
+    var s=((d&&d.hoop&&d.hoop.w)||'')+'x'+((d&&d.hoop&&d.hoop.h)||'')+'|'+JSON.stringify((d&&d.objects)||[]);  /* من غير الاسم */
+    var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}
+    return 'h'+(h>>>0).toString(36)+'_'+s.length.toString(36);
+  }catch(e){return '';}
+}
 function libGet(){try{return JSON.parse(localStorage.getItem(LIBKEY)||'[]')||[];}catch(e){return [];}}
 function libPut(arr){
   try{localStorage.setItem(LIBKEY,JSON.stringify(arr));return true;}
@@ -1400,7 +1408,7 @@ function saveToLibrary(src){
       libStats();return false;
     }
     libRender();libStats();
-    if(window.lsRender)lsRender();
+    if(window.TZLIB&&TZLIB.render)TZLIB.render(el('lsSearch')?el('lsSearch').value:'');
     el('warn').textContent='اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';
     if(window.libToast)libToast('اتحفظ «'+nm+'» في المكتبة');
     if(window.TZCLOUD&&TZCLOUD.signedIn){
@@ -1417,30 +1425,19 @@ function saveToLibrary(src){
   }
 }
 function bindSave(){
+  /* الربط بقى تفويض عام على [data-action="lib-save"] — هنا بس مساحة اللمس */
   var b=el('libSave');
   if(!b)return;
-  if(b._bound)return;
-  b._bound=1;
   b.style.touchAction='manipulation';
   b.style.minHeight='44px';
-  var last=0;
-  var go=function(e){
-    if(e&&e.cancelable)e.preventDefault();
-    var now=Date.now();
-    if(now-last<700)return;   /* منع الدوس المزدوج */
-    last=now;
-    saveToLibrary();
-  };
-  b.addEventListener('click',go);
-  b.addEventListener('pointerdown',go);
-  b.addEventListener('touchend',go);
+  b.style.minWidth='44px';
 }
 bindSave();
 setTimeout(bindSave,1200);setTimeout(bindSave,3000);
 setTimeout(libStats,1500);setTimeout(libStats,4000);
 window.saveToLibrary=saveToLibrary;window.libStats=libStats;
 /* استيراد مكتبة كاملة من ملف واحد */
-if(el('libImport'))el('libImport').onclick=function(){el('libFile').click();};
+/* #libImport بقى عليه data-action="lib-import" — التفويض العام بيتولاه */
 if(el('libFile'))el('libFile').onchange=function(e){
   var files=[].slice.call(this.files||[]);this.value='';
   if(!files.length)return;
@@ -1453,12 +1450,17 @@ if(el('libFile'))el('libFile').onchange=function(e){
   var added=0,dups=0,bad=[],pending=files.length;
   function done(){
     if(--pending>0)return;
+    var saved=libPut(cur);            /* الاستيراد كان بيضيع: الأراي مكانت بتتحفظش */
     libRender();
     var msg='اتضاف '+added+' تصميم للمكتبة (الإجمالي '+cur.length+')';
     if(dups)msg+=' · اتخطى '+dups+' مكرر';
     if(bad.length)msg+=' · ملفات مش سليمة: '+bad.join('، ');
+    if(!saved)msg+=' — التخزين اتملّى، الملفات مش اتحفظت';
     el('warn').textContent=msg;
     if(window.libToast&&added)libToast(msg);
+    if(window.libDiag)libDiag('استيراد: '+(added?'نجح — ':'مفيش جديد — ')+msg);
+    if(window.libStats)libStats();
+    if(window.TZLIB&&TZLIB.render)TZLIB.render(el('lsSearch')?el('lsSearch').value:'');
   }
   files.forEach(function(f){
     var nm=(f.name||'').toLowerCase();
@@ -1474,7 +1476,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
             it.id=it.id||('d'+Date.now()+Math.random().toString(36).slice(2,7));
             cur.push(it);seenName[it.name]=1;if(h)seenHash[h]=1;added++;
           });
-        }catch(err){bad.push(f.name);}
+        }catch(err){bad.push(f.name+' ('+((err&&err.message)||err)+')');}
         done();
       };
       rj.readAsText(f);return;
@@ -1494,7 +1496,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
                    name:'DST '+(cur.length+1)+' — '+Math.round(w)+'×'+Math.round(h)+' مم — '+p.stitches.length+' غرزة',
                    ts:Date.now(),hoop:{w:Math.min(300,Math.ceil(w*1.1)),h:Math.min(300,Math.ceil(h*1.1))},
                    objects:packObjects([obj]),thumb:''};
-        var hh=hashDesign(entry);
+        var hh=hashDesign({hoop:entry.hoop,objects:entry.objects});  /* من غير الاسم: نفس الملف = نفس البصمة */
         if(seenHash[hh]||seenName[entry.name]){dups++;done();return;}
         /* صورة مصغّرة من التصميم نفسه */
         var keepO=O,keepSel=sel;
@@ -1504,7 +1506,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
         }catch(err){}
         O=keepO;sel=keepSel;
         cur.push(entry);seenName[entry.name]=1;seenHash[hh]=1;added++;
-      }catch(err){bad.push(f.name);}
+      }catch(err){bad.push(f.name+' ('+((err&&err.message)||err)+')');}
       done();
     };
     rb.readAsArrayBuffer(f);
@@ -1813,4 +1815,134 @@ window.TZ={
   loadAllFonts:loadAllFonts, download:download, bytesToB64:bytesToB64,
   importImageFile:importImageFile, batchShapes:batchShapes
 };
+/* ===== المكتبة: تفويض عام لكل الأزرار + تشخيص على الشاشة ===== */
+function libDiag(op,err){
+  var line='';
+  if(op)line='آخر عملية: '+op;
+  if(err){var m=(err&&(err.name?err.name+': ':'')+(err.message||err))||String(err);line+=(line?' — ':'')+'آخر خطأ: '+m;}
+  try{var a=el('libStat2');if(a)a.textContent=line||'آخر عملية: — / آخر خطأ: —';}catch(e){}
+  try{var b=el('lsDiag');if(b)b.textContent=line||'آخر عملية: — / آخر خطأ: —';}catch(e){}
+  window.__libLast={op:op||null,err:err?String((err&&(err.message||err))||err):null,ts:Date.now()};
+  return line;
+}
+window.libDiag=libDiag;
+window.addEventListener('error',function(ev){try{libDiag('استثناء في الصفحة',ev.error||ev.message);}catch(e){}});
+window.addEventListener('unhandledrejection',function(ev){try{libDiag('وعد فشل',ev.reason);}catch(e){}});
+
+var libSheetEl=el('libSheet');
+var libMoved=false;
+function libEnsureActions(){
+  if(libMoved)return;libMoved=true;
+  var acts=el('lsActions');if(!acts)return;
+  var sv=document.createElement('button');
+  sv.type='button';sv.className='btn gold';sv.id='lsSave';
+  sv.setAttribute('data-action','lib-save');
+  sv.style.minHeight='46px';
+  sv.textContent='＋ احفظ التصميم اللي على اللوحة في المكتبة';
+  acts.insertBefore(sv,acts.firstChild);
+  var imp=document.createElement('button');
+  imp.type='button';imp.className='btn';imp.id='lsImport2';
+  imp.setAttribute('data-action','lib-import');
+  imp.style.minHeight='46px';
+  imp.textContent='⤒ استورد ملفات مكتبة (JSON أو DST)';
+  acts.insertBefore(imp,acts.firstChild);
+  var cb=document.querySelector('.cloudbox');
+  if(cb)acts.appendChild(cb);
+}
+function libFmt(ts){try{var d=new Date(ts||Date.now());return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();}catch(e){return '';}}
+function libCardRender(q){
+  var grid=el('lsGrid');if(!grid)return;
+  var all=libGet();
+  var cnt=el('lsCount');if(cnt)cnt.textContent=all.length+' تصميم';
+  var arr=all;
+  if(q){var s=String(q).toLowerCase();arr=all.filter(function(x){return String(x.name||'').toLowerCase().indexOf(s)>=0;});}
+  grid.innerHTML='';
+  if(!arr.length){
+    var e=document.createElement('div');e.className='lsempty';
+    e.textContent=all.length?'مفيش تصميم بالاسم ده':'المكتبة فاضية — احفظ تصميم أو استورد ملفات DST';
+    grid.appendChild(e);return;
+  }
+  arr.slice().reverse().forEach(function(it){
+    var d=document.createElement('div');d.className='lscard';
+    var im=document.createElement('img');im.alt='';im.src=it.thumb||'';im.loading='lazy';d.appendChild(im);
+    var nm=document.createElement('div');nm.className='nm';nm.textContent=(it.name||'بدون اسم')+' · '+libFmt(it.ts);d.appendChild(nm);
+    var acts=document.createElement('div');acts.className='acts';
+    var b1=document.createElement('button');b1.type='button';b1.textContent='افتح';
+    b1.setAttribute('data-action','lib-open');b1.setAttribute('data-id',it.id);
+    var b2=document.createElement('button');b2.type='button';b2.className='dl';b2.textContent='امسح';
+    b2.setAttribute('data-action','lib-del');b2.setAttribute('data-id',it.id);
+    acts.appendChild(b1);acts.appendChild(b2);d.appendChild(acts);
+    grid.appendChild(d);
+  });
+}
+function libSheetOpen(){
+  libEnsureActions();
+  if(!libSheetEl)return;
+  libSheetEl.classList.add('on');libSheetEl.setAttribute('aria-hidden','false');
+  document.documentElement.classList.add('libopen');
+  var s=el('lsSearch');if(s)s.value='';
+  libCardRender('');
+  libStats();
+  libDiag('المكتبة: اتفتحت ('+libGet().length+' تصميم)');
+}
+function libSheetClose(){
+  if(!libSheetEl)return;
+  libSheetEl.classList.remove('on');libSheetEl.setAttribute('aria-hidden','true');
+  document.documentElement.classList.remove('libopen');
+  libDiag('المكتبة: اتقفلت');
+}
+function libFindItem(id){var a=libGet();for(var k=0;k<a.length;k++){if(a[k].id===id)return a[k];}return null;}
+function libOpenItem(id){
+  var it=libFindItem(id);if(!it)throw new Error('التصميم مش موجود في المكتبة');
+  pushUndo();
+  O=unpackObjects(it.objects||[]);sel=-1;
+  if(it.hoop&&it.hoop.w){HOOP.w=it.hoop.w;HOOP.h=it.hoop.h;}
+  if(el('pname'))el('pname').value=it.name||'تصميم';
+  fitView();refresh();
+  el('warn').textContent='فتحت: '+(it.name||'تصميم');
+  libSheetClose();
+  libDiag('فتح تصميم: نجح — '+(it.name||'بدون اسم'));
+  if(window.libToast)libToast('اتفتح «'+(it.name||'تصميم')+'»');
+}
+function libDeleteItem(id){
+  var it=libFindItem(id);if(!it)throw new Error('التصميم مش موجود في المكتبة');
+  if(!confirm('تمسح «'+(it.name||'تصميم')+'» من المكتبة؟'))return;
+  libPut(libGet().filter(function(x){return x.id!==id;}));
+  libCardRender(el('lsSearch')?el('lsSearch').value:'');
+  libStats();libRender();
+  libDiag('مسح تصميم: نجح — '+(it.name||'بدون اسم'));
+}
+/* تفويض عام: أي زرار عليه data-action يشتغل مهما اتنقل أو اتعاد رسمه */
+document.addEventListener('click',function(e){
+  var b=(e.target&&e.target.closest)?e.target.closest('[data-action]'):null;
+  if(!b)return;
+  var act=b.getAttribute('data-action'),id=b.getAttribute('data-id');
+  try{
+    if(act==='open-library'){if(e)e.preventDefault();libSheetOpen();}
+    else if(act==='lib-close'){if(e)e.preventDefault();libSheetClose();}
+    else if(act==='lib-save'){
+      if(e)e.preventDefault();
+      var ok=saveToLibrary();
+      libDiag('حفظ: '+(ok?'نجح':'فشل')+' — '+((el('warn')||{}).textContent||''));
+    }
+    else if(act==='lib-import'){
+      if(e)e.preventDefault();
+      var f=el('libFile');
+      if(!f)throw new Error('حقل اختيار الملف مش موجود');
+      libDiag('استيراد: فتحت اختيار الملف');
+      f.click();
+    }
+    else if(act==='lib-open'){if(e)e.preventDefault();libOpenItem(id);}
+    else if(act==='lib-del'){if(e)e.preventDefault();libDeleteItem(id);}
+  }catch(err){
+    libDiag(null,err);
+    try{el('warn').textContent='خطأ: '+((err&&err.message)||err);}catch(_){}
+    try{if(window.libToast)libToast('خطأ: '+((err&&err.message)||err));}catch(_){}
+  }
+},true);
+var libSearchEl=el('lsSearch');
+if(libSearchEl)libSearchEl.oninput=function(){libCardRender(this.value);};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')libSheetClose();});
+window.TZLIB={open:libSheetOpen,close:libSheetClose,render:libCardRender,diag:libDiag};
+setTimeout(function(){libDiag('الصفحة جاهزة — المكتبة '+libGet().length+' تصميم');},1500);
 })();
