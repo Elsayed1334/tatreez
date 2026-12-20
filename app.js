@@ -1384,6 +1384,7 @@ if(el('libSave'))el('libSave').onclick=function(){
     libRender();
     var entry=arr[arr.length-1];
     el('warn').textContent='اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';
+    if(window.libToast)libToast('اتحفظ «'+((el('pname')||{}).value||'تصميم')+'» في المكتبة');
     if(window.TZCLOUD&&TZCLOUD.signedIn){
       TZCLOUD.put([entry]).then(function(r){
         el('warn').textContent='اتحفظ محليًا'+(r&&r.ok?' واترفع للسحابة ✓':' — الرفع للسحابة فشل');
@@ -1492,6 +1493,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
     if(dups)msg+=' · اتخطى '+dups+' مكرر';
     if(bad.length)msg+=' · ملفات مش سليمة: '+bad.join('، ');
     el('warn').textContent=msg;
+    if(window.libToast&&added)libToast(msg);
   }
   files.forEach(function(f){
     var nm=(f.name||'').toLowerCase();
