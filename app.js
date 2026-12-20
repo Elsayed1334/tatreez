@@ -147,9 +147,7 @@ function objPolys(o){
     var fd=(o.font&&FONTDATA[o.font])?FONTDATA[o.font]:null, oldF=FONT;
     if(fd)FONT=fd;
     var lines=textLines(o.text||' ');
-    /* في الوضع العمودي العنصر ملفوف ٩٠°: ارتفاع الحرف يبقى عرض الصندوق، والملاءمة تتبدّل */
-    var vert=((Math.abs(Math.round((o.rot||0)/90))%2)===1);
-    var em=Math.max(6,(vert?o.w:o.h)||40), lh=em*1.45;
+    var em=Math.max(6,o.h||40), lh=em*1.45;
     polys=[]; var gids=[]; cids=[];
     lines.forEach(function(L,i){
       var lg=(o.ls===undefined?0.32:o.ls);
