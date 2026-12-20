@@ -1221,7 +1221,35 @@ function sizeWarn(r){
   return false;
 }
 
+
+/* ---------- نقطة بداية التطريز ---------- */
+function startNearest(o,where){
+  var st=objStitches(o); if(!st.length)return false;
+  var b=[1e9,1e9,-1e9,-1e9];
+  st.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});
+  var tx=(b[0]+b[2])/2, ty=(where==='top'?b[1]:(where==='bottom'?b[3]:(b[1]+b[3])/2));
+  var best=null,bd=1e18;
+  st.forEach(function(p){var d=(p.x-tx)*(p.x-tx)+(p.y-ty)*(p.y-ty);if(d<bd){bd=d;best=p;}});
+  if(!best)return false;
+  o.start=[Math.round(best.x*10)/10,Math.round(best.y*10)/10];
+  return true;
+}
+function setStart(where){
+  var o=(sel>=0?O[sel]:null); if(!o)o=activeTextObj();
+  if(!o){el('warn').textContent='اختار العنصر الأول بعدين حدد نقطة البداية';return;}
+  pushUndo();
+  if(where==='auto'){delete o.start;el('warn').textContent='نقطة البداية رجعت تلقائي (أعلى يسار العنصر)';}
+  else if(startNearest(o,where)){
+    el('warn').textContent='نقطة البداية بقت '+(where==='top'?'أعلى':(where==='bottom'?'أسفل':'وسط'))+' العنصر — التصدير هيبدأ من هنا';
+  }
+  refresh();
+}
+
 el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+(dz.colors||1)+' لون ('+dz.colorChanges+' تغيير لون)'+(EXPFRAME?'':' — من غير الإطار');});};
+['stTop','stMid','stBot','stClr'].forEach(function(id){
+  var b=el(id); if(!b)return;
+  b.onclick=function(){setStart(id==='stTop'?'top':(id==='stMid'?'mid':(id==='stBot'?'bottom':'auto')));};
+});
 el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;if(sizeWarn(r))return;var en=latinName(designName());download(Emb.toEXP(r.blocks),en+'.EXP');});};
 el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=latinName(designName())+'.PNG';a.click();});};
 /* ---------- بدء ---------- */
