@@ -131,7 +131,7 @@
     var R=raster(base,S);
     var m=mode==='stitch'?R.m:median(R.m,S);
     m=fillHoles(m,S);m=largest(m,S);
-    var eps=mode==='clean'?1.2:(mode==='redraw'?2.4:1.8);
+    var eps=mode==='clean'?2.0:(mode==='redraw'?3.6:2.6);
     var smooth=mode==='clean'?1:(mode==='redraw'?3:2);
     var pts=trace(m,S);
     if(pts.length<8)return null;
@@ -144,7 +144,7 @@
       sm=th;
     }
     var poly=sm.map(function(p){return back(R,p[0],p[1]);});
-    return {polys:[poly],mask:m,S:S};
+    return {polys:[poly],mask:m,S:S,dens:(mode==='stitch'?Math.min(1,(o.density||0.4)*1.45):null)};
   }
   function iou(a,b,S){
     var inter=0,uni=0;
@@ -189,7 +189,7 @@
           var R=raster(o.polys,S);
           var sc=iou(R.m,r.mask,S);
           var st=stats(o,r.polys);
-          out.push({mode:md,polys:r.polys,stats:st,iou:sc});
+          out.push({mode:md,polys:r.polys,stats:st,iou:sc,dens:r.dens});
         });
         window.__aiOut=out;
         res.innerHTML=out.map(function(x,i){
@@ -208,6 +208,7 @@
             T().pushUndo();
             var cur=(T().sel>=0?T().O[T().sel]:null)||o;
             cur.polys=v.polys;cur.improved=true;
+            if(v.dens)cur.density=v.dens;
             T().refresh();
             say('اتحسّن الشكل: '+before.stitches.toLocaleString('en-US')+' ← '+v.stats.stitches.toLocaleString('en-US')+' غرزة (تشابه '+Math.round(v.iou*100)+'٪)');
             ov.remove();
