@@ -1169,9 +1169,55 @@ function simDraw(){
   var st=el('simstat');if(st)st.textContent='محاكاة: '+SIM.i+' / '+list.length+' غرزة';
 }
 if(el('simbtn'))el('simbtn').onclick=function(){if(SIM.on)simStop();else simStart();};
-el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');var pn=(el('pname').value||'').trim();if(!pn||pn==='تصميم جديد'){var t0='';for(var qi=0;qi<O.length;qi++){if(O[qi].type==='text'&&(O[qi].text||'').trim()){t0=O[qi].text.trim();break;}}pn=t0||('tatreez-'+new Date().toISOString().slice(0,10));}var fn=pn.replace(/[\\/:*?"<>|]+/g,'-');if(!/^[\x20-\x7E]+$/.test(fn))fn='tatreez-'+new Date().toISOString().slice(0,10)+'-'+r.total+'st';var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.dst');el('warn').textContent='الملف: '+dz.blockCount+' عنصر منفصل — '+dz.trims+' قصّة خيط — '+dz.colorChanges+' وقفة لون'+(EXPFRAME?'':' — من غير الإطار');});};
-el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;download(Emb.toEXP(r.blocks),'tatreez.exp');});};
-el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='tatreez.png';a.click();});};
+
+/* ---------- اسم الملف للماكينة: 8.3 بحروف لاتينية كبيرة ---------- */
+var AR2LAT={'ا':'A','أ':'A','إ':'E','آ':'A','ب':'B','ت':'T','ث':'TH','ج':'J','ح':'H','خ':'KH','د':'D','ذ':'DH','ر':'R','ز':'Z','س':'S','ش':'SH','ص':'S','ض':'D','ط':'T','ظ':'Z','ع':'A','غ':'GH','ف':'F','ق':'Q','ك':'K','ل':'L','م':'M','ن':'N','ه':'H','ة':'H','و':'W','ؤ':'O','ي':'Y','ئ':'E','ى':'A','ء':'','\u064B':'','\u064C':'','\u064D':'','\u064E':'','\u064F':'','\u0650':'','\u0651':'','\u0652':'','\u0640':''};
+var NAME8={'محمد':'MOHAMED','أحمد':'AHMED','احمد':'AHMED','محمود':'MAHMOUD','مصطفى':'MOSTAFA','مصطفي':'MOSTAFA','إبراهيم':'IBRAHIM','ابراهيم':'IBRAHIM','علي':'ALI','على':'ALI','عمر':'OMAR','خالد':'KHALED','حسن':'HASSAN','حسين':'HUSSEIN','يوسف':'YOUSEF','كريم':'KARIM','سارة':'SARA','ساره':'SARA','فاطمة':'FATMA','فاطمه':'FATMA','مريم':'MARIAM','نورة':'NOURA','نوره':'NOURA','نور':'NOUR','هدى':'HODA','آية':'AYA','اية':'AYA','دعاء':'DOAA','منى':'MONA','رنا':'RANA','سلمى':'SALMA','ليلى':'LAYLA','زينب':'ZEINAB','شيماء':'SHIMAA','إيمان':'EMAN','ايمان':'EMAN','عبدالله':'ABDULLAH','عبد الله':'ABDALLAH','أنس':'ANAS','انس':'ANAS','بلال':'BILAL','سامي':'SAMI','طارق':'TAREK','ياسين':'YASSIN','إسلام':'ESLAM','اسلام':'ESLAM','مروة':'MARWA','هبة':'HEBA','نهى':'NOHA','أمل':'AMAL','امل':'AMAL','ريم':'REEM','دينا':'DINA','ياسمين':'YASMIN','خديجة':'KHADIJA','عائشة':'AISHA','رقية':'ROQAYA','ملك':'MALAK','جنى':'JANA','حنين':'HANIN','شهد':'SHAHED','بسنت':'BASANT','مي':'MAI','سما':'SAMA'};
+function nameToDos(src){
+  var raw=String(src==null?'':src).trim();
+  var clean=raw.replace(/[\u064B-\u0652\u0640]/g,'');
+  if(NAME8[clean])return NAME8[clean];
+  var first=clean.split(/\s+/)[0]||clean;
+  if(NAME8[first])return NAME8[first];
+  var full=AR2LATs(clean), fw=AR2LATs(first);
+  if(full.length<=8&&full.length>0)return full;
+  if(fw.length>0)return fw.slice(0,8);
+  return '';
+}
+function AR2LATs(s){
+  var out='';
+  for(var i=0;i<s.length;i++){var c=s.charAt(i);out+=(AR2LAT[c]!==undefined?AR2LAT[c]:c);}
+  return out.toUpperCase().replace(/[^A-Z0-9]/g,'');
+}
+function latinName(src){
+  var out=nameToDos(src);
+  if(!out)out='TATREEZ';
+  return out.slice(0,8);
+}
+function designName(){
+  var pn=(el('pname')&&el('pname').value||'').trim();
+  if(pn&&pn!=='تصميم جديد')return pn;
+  for(var i=0;i<O.length;i++){if(O[i].type==='text'&&(O[i].text||'').trim())return O[i].text.trim();}
+  return 'TATREEZ';
+}
+function designMM(blocks){
+  var b=[1e9,1e9,-1e9,-1e9];
+  (blocks||[]).forEach(function(bl){(bl.stitches||[]).forEach(function(s){if(s.x<b[0])b[0]=s.x;if(s.y<b[1])b[1]=s.y;if(s.x>b[2])b[2]=s.x;if(s.y>b[3])b[3]=s.y;});});
+  if(b[0]>b[2])return null;
+  return {w:Math.round((b[2]-b[0])*10)/10,h:Math.round((b[3]-b[1])*10)/10};
+}
+function sizeWarn(r){
+  var m=designMM(r.blocks); if(!m)return false;
+  var limW=Math.min(HOOP.w,300), limH=Math.min(HOOP.h,300);
+  if(m.w>limW+0.5||m.h>limH+0.5){
+    return !confirm('تنبيه: التصميم أكبر من الطوق.\nالتصميم: '+m.w+'×'+m.h+' مم\nالطوق: '+limW+'×'+limH+' مم\nالماكينة ممكن ترفضه أو تقصّه. تحب تصدّر برضه؟');
+  }
+  return false;
+}
+
+el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='الملف: '+dz.blockCount+' عنصر منفصل — '+dz.trims+' قصّة خيط — '+dz.colorChanges+' وقفة لون'+(EXPFRAME?'':' — من غير الإطار');});};
+el('exp').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return;if(sizeWarn(r))return;var en=latinName(designName());download(Emb.toEXP(r.blocks),en+'.EXP');});};
+el('png').onclick=function(){cv.toBlob(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=latinName(designName())+'.PNG';a.click();});};
 /* ---------- بدء ---------- */
 fitView();renderPalette();renderTpl();
 if(!O.length){O=[{type:'text',text:'محمد',x:150,y:150,w:150,h:150,rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:45}];}

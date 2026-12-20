@@ -578,6 +578,29 @@
     all.forEach(function (a) { out.set(a, p); p += a.length; });
     return out;
   }
+
+  /* اسم ملف الماكينة: 8 حروف لاتينية كبيرة بحد أقصى (8.3) */
+  var AR2LAT={'ا':'A','أ':'A','إ':'E','آ':'A','ب':'B','ت':'T','ث':'TH','ج':'J','ح':'H','خ':'KH','د':'D','ذ':'DH','ر':'R','ز':'Z','س':'S','ش':'SH','ص':'S','ض':'D','ط':'T','ظ':'Z','ع':'A','غ':'GH','ف':'F','ق':'Q','ك':'K','ل':'L','م':'M','ن':'N','ه':'H','ة':'H','و':'W','ؤ':'O','ي':'Y','ئ':'E','ى':'A','ء':'','\u064B':'','\u064C':'','\u064D':'','\u064E':'','\u064F':'','\u0650':'','\u0651':'','\u0652':'','\u0640':''};
+  var NAME8={'محمد':'MOHAMED','أحمد':'AHMED','احمد':'AHMED','محمود':'MAHMOUD','مصطفى':'MOSTAFA','مصطفي':'MOSTAFA','إبراهيم':'IBRAHIM','ابراهيم':'IBRAHIM','علي':'ALI','على':'ALI','عمر':'OMAR','خالد':'KHALED','حسن':'HASSAN','حسين':'HUSSEIN','يوسف':'YOUSEF','كريم':'KARIM','سارة':'SARA','ساره':'SARA','فاطمة':'FATMA','فاطمه':'FATMA','مريم':'MARIAM','نورة':'NOURA','نوره':'NOURA','نور':'NOUR','هدى':'HODA','آية':'AYA','اية':'AYA','دعاء':'DOAA','منى':'MONA','رنا':'RANA','سلمى':'SALMA','ليلى':'LAYLA','زينب':'ZEINAB','شيماء':'SHIMAA','إيمان':'EMAN','ايمان':'EMAN','عبدالله':'ABDULLAH','عبد الله':'ABDALLAH','أنس':'ANAS','انس':'ANAS','بلال':'BILAL','سامي':'SAMI','طارق':'TAREK','ياسين':'YASSIN','إسلام':'ESLAM','اسلام':'ESLAM','مروة':'MARWA','هبة':'HEBA','نهى':'NOHA','أمل':'AMAL','امل':'AMAL','ريم':'REEM','دينا':'DINA','ياسمين':'YASMIN','خديجة':'KHADIJA','عائشة':'AISHA','رقية':'ROQAYA','ملك':'MALAK','جنى':'JANA','حنين':'HANIN','شهد':'SHAHED','بسنت':'BASANT','مي':'MAI','سما':'SAMA'};
+  function nameToDos(src){
+    var raw=String(src==null?'':src).trim();
+    var clean=raw.replace(/[\u064B-\u0652\u0640]/g,'');
+    if(NAME8[clean])return NAME8[clean];
+    var first=clean.split(/\s+/)[0]||clean;
+    if(NAME8[first])return NAME8[first];
+    var full=AR2LATs(clean), fw=AR2LATs(first);
+    if(full.length<=8&&full.length>0)return full;
+    if(fw.length>0)return fw.slice(0,8);
+    return '';
+  }
+  function AR2LATs(s){
+    var out='';
+    for(var i=0;i<s.length;i++){var c=s.charAt(i);out+=(AR2LAT[c]!==undefined?AR2LAT[c]:c);}
+    return out.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  }
+  
+  function tzLatin(src){ return nameToDos(src); }
+
   function bulkNames() {
     var body = win('أسماء بالجملة');
     body.innerHTML = '<div class="hint">كل اسم في سطر لوحده. هياخد التصميم الحالي ويغيّر الاسم بس، ويطلع ملف DST لكل اسم في ملف ZIP واحد.</div>' +
@@ -602,13 +625,17 @@
       }
       var oldText = txtObj.text, files = [], done = 0, failed = [];
       try {
-        names.forEach(function (nm) {
+        var used = {};
+        names.forEach(function (nm, idx) {
           txtObj.text = nm; txtObj.letters = {};
           var r = t.draw();
           if (!r || !r.total) { failed.push(nm); return; }
-          var bytes = Emb.toDST(r.blocks, nm);
-          var safe = nm.replace(/[\\/:*?"<>|\s]+/g, '-');
-          files.push({ name: safe + '.dst', data: new Uint8Array(bytes) });
+          var base = (tzLatin(nm) || ('NAME' + (idx + 1))).slice(0, 8);
+          var uniq = base, n2 = 1;
+          while (used[uniq]) { uniq = base.slice(0, 6) + (n2++); }
+          used[uniq] = 1;
+          var bytes = Emb.toDST(r.blocks, uniq);
+          files.push({ name: uniq + '.DST', data: new Uint8Array(bytes) });
           done++;
         });
       } catch (e) { failed.push('خطأ: ' + e.message); }
