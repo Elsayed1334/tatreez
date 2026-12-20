@@ -147,7 +147,9 @@ function objPolys(o){
     var fd=(o.font&&FONTDATA[o.font])?FONTDATA[o.font]:null, oldF=FONT;
     if(fd)FONT=fd;
     var lines=textLines(o.text||' ');
-    var em=Math.max(6,o.h||40), lh=em*1.45;
+    /* في الوضع العمودي العنصر ملفوف ٩٠°: ارتفاع الحرف يبقى عرض الصندوق، والملاءمة تتبدّل */
+    var vert=((Math.abs(Math.round((o.rot||0)/90))%2)===1);
+    var em=Math.max(6,(vert?o.w:o.h)||40), lh=em*1.45;
     polys=[]; var gids=[]; cids=[];
     lines.forEach(function(L,i){
       var lg=(o.ls===undefined?0.32:o.ls);
@@ -172,7 +174,7 @@ function objPolys(o){
   var b=[1e9,1e9,-1e9,-1e9];
   polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
   var pw=Math.max(0.01,b[2]-b[0]),ph=Math.max(0.01,b[3]-b[1]);
-  var s=Math.min(o.w/pw,o.h/ph);
+  var s=(o.type==='text'&&((Math.abs(Math.round((o.rot||0)/90))%2)===1))?Math.min(o.h/pw,o.w/ph):Math.min(o.w/pw,o.h/ph);
   /* تعديل حرف حرف: الحجم/الرفع/الدوران في ملّيمترات التصميم النهائية */
   if(o.type==='text'&&o.letters){
     var byG={};
