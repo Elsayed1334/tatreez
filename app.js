@@ -3,6 +3,7 @@ var PAL=['#e53935','#1e88e5','#43a047','#ffb300','#8e24aa','#00acc1','#f06292','
 var O=[],sel=-1,undoStack=[],redoStack=[],view={z:1,ox:0,oy:0},tool='select',drag=null,delBtn=null;
 var EXPFRAME=true; /* هل الإطار داخل التصدير؟ الإطار طبقة اختيارية */
 var handles=[]; /* مقابض تحجيم العنصر المحدد */
+var rotHandle=null; /* مقبض اللف الحر */
 function isFrame(o){return !!(o&&o.role==='frame');}
 function exportObjs(){return O.filter(function(o){return EXPFRAME||!isFrame(o);});}
 /* ترتيب بلوكات الألوان في التصدير */
@@ -289,7 +290,15 @@ function draw(){
     ctx.moveTo(dp[0]-rr*0.36,dp[1]-rr*0.36);ctx.lineTo(dp[0]+rr*0.36,dp[1]+rr*0.36);
     ctx.moveTo(dp[0]+rr*0.36,dp[1]-rr*0.36);ctx.lineTo(dp[0]-rr*0.36,dp[1]+rr*0.36);ctx.stroke();
     delBtn={x:dp[0],y:dp[1],r:rr*1.45};
-  }
+    /* مقبض اللف الحر أعلى الشمال */
+    var Xr=o.x-o.w/2*ca-(-o.h/2)*sa, Yr=o.y-o.w/2*sa+(-o.h/2)*ca, pr=toScreen(Xr,Yr);
+    var rw=Math.max(14,view.z*3);
+    rotHandle={x:pr[0]-rw*1.2,y:pr[1]-rw*1.2,r:rw*1.5};
+    ctx.beginPath();ctx.arc(rotHandle.x,rotHandle.y,rw,0,Math.PI*2);
+    ctx.fillStyle='#2f6fed';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold '+Math.max(11,rw*0.95)+'px Cairo,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('\u21BB',rotHandle.x,rotHandle.y+1);
+  }else{rotHandle=null;}
   /* مقاس العنصر المحدد نفسه (عرض × ارتفاع) — بيتحدّث مع كل سحب أو تحجيم */
   if(sel>=0&&O[sel]){
     var eo=O[sel], ep=objPolys(eo);
@@ -297,7 +306,8 @@ function draw(){
     ep.forEach(function(pp){pp.forEach(function(q){if(q[0]<eb[0])eb[0]=q[0];if(q[1]<eb[1])eb[1]=q[1];if(q[0]>eb[2])eb[2]=q[0];if(q[1]>eb[3])eb[3]=q[1];});});
     if(eb[0]<=eb[2]){
       var ew=eb[2]-eb[0], eh=eb[3]-eb[1];
-      var lab='عرض '+fmt(ew)+' × طول '+fmt(eh)+' '+(UNIT==='cm'?'سم':UNIT==='in'?'بوصة':'مم');
+      var ang=Math.round(((O[sel].rot||0)%360+360)%360);
+      var lab='عرض '+fmt(ew)+' × طول '+fmt(eh)+' '+(UNIT==='cm'?'سم':UNIT==='in'?'بوصة':'مم')+(ang?'  —  '+ang+'°':'');
       var pa=toScreen(eb[0],eb[1]), pb2=toScreen(eb[2],eb[3]);
       ctx.font='800 13px Cairo,system-ui,Tahoma';
       var tw=ctx.measureText(lab).width, bw=tw+16, bh=22;
@@ -578,6 +588,14 @@ function hit(wx,wy){
 function pos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
 cv.addEventListener('pointerdown',function(e){
   var pp=pos(e);
+  /* مقبض اللف الحر */
+  if(sel>=0&&O[sel]&&rotHandle&&Math.sqrt(Math.pow(pp[0]-rotHandle.x,2)+Math.pow(pp[1]-rotHandle.y,2))<rotHandle.r){
+    pushUndo();
+    var oR=O[sel];
+    drag={mode:'rotate',cx:oR.x,cy:oR.y,a0:Math.atan2(toWorld(pp[0],pp[1])[1]-oR.y,toWorld(pp[0],pp[1])[0]-oR.x)*180/Math.PI,rot0:oR.rot||0};
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    return;
+  }
   /* مقابض التحجيم قبل أي حاجة */
   if(sel>=0&&O[sel]){
     var o0=O[sel],rad0=(o0.rot||0)*Math.PI/180,ca0=Math.cos(rad0),sa0=Math.sin(rad0);
@@ -604,6 +622,17 @@ cv.addEventListener('pointerdown',function(e){
 cv.addEventListener('pointermove',function(e){
   if(!drag||sel<0)return;
   var p=pos(e),w=toWorld(p[0],p[1]);
+  if(drag.mode==='rotate'){
+    var ow=toWorld(p[0],p[1]);
+    var a=Math.atan2(ow[1]-drag.cy,ow[0]-drag.cx)*180/Math.PI;
+    var nr=Math.round(drag.rot0+(a-drag.a0));
+    nr=((nr%360)+360)%360;
+    if(Math.abs(nr-360)<3)nr=0;
+    O[sel].rot=nr;
+    draw();refreshProps();
+    el('warn').textContent='الزاوية: '+nr+'°  —  الشكل ده هو اللي بيتصدّر في DST';
+    return;
+  }
   if(drag.mode==='resize'){
     var o=O[sel];
     var dx=w[0]-drag.ax, dy=w[1]-drag.ay;
