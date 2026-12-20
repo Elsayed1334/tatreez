@@ -1372,9 +1372,19 @@ if(el('libSave'))el('libSave').onclick=function(){
   var arr=libGet();
   arr.push({id:'d'+Date.now(),name:(el('pname').value||'تصميم').trim()||'تصميم',ts:Date.now(),
             hoop:{w:HOOP.w,h:HOOP.h},objects:packObjects(O),thumb:libThumb()});
-  if(libPut(arr)){libRender();el('warn').textContent='اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';}
+  if(libPut(arr)){
+    libRender();
+    var entry=arr[arr.length-1];
+    el('warn').textContent='اتحفظ في المكتبة — هيفضل موجود على الجهاز ده';
+    if(window.TZCLOUD&&TZCLOUD.signedIn){
+      TZCLOUD.put([entry]).then(function(r){
+        el('warn').textContent='اتحفظ محليًا'+(r&&r.ok?' واترفع للسحابة ✓':' — الرفع للسحابة فشل');
+      }).catch(function(){});
+    }
+  }
 };
 libRender();
+window.libRender=libRender;
 /* استيراد مكتبة كاملة من ملف واحد */
 if(el('libImport'))el('libImport').onclick=function(){el('libFile').click();};
 if(el('libFile'))el('libFile').onchange=function(e){
