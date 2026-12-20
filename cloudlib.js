@@ -93,8 +93,8 @@
     var a=A();
     var s=el('cloudStat');
     if(!s)return;
-    s.innerHTML=a?('☁️ مسجّل: <b dir="ltr">'+String(a.email||'').replace(/[<>&]/g,'')+'</b> — المكتبة بتتزامن مع حسابك')
-                :('📱 محلي بس — سجّل دخول عشان المكتبة تتزامن على كل أجهزتك');
+    s.innerHTML=a?('مسجّل: <b dir="ltr">'+String(a.email||'').replace(/[<>&]/g,'')+'</b> — المكتبة بتتزامن مع حسابك')
+                :('محلي بس — سجّل دخول عشان المكتبة تتزامن على كل أجهزتك');
     if(el('cloudIn'))el('cloudIn').style.display=a?'none':'';
     if(el('cloudOut'))el('cloudOut').style.display=a?'':'none';
     if(el('cloudPush'))el('cloudPush').style.display=a?'':'none';
