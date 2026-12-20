@@ -192,7 +192,7 @@
       return r;
     }
     el('aiDsl').oninput=function(){dens=+this.value/100;live();};
-    el('aiMore').onclick=function(){dens=0.3;thick=1.2;under=true;el('aiDsl').value=30;live();};
+    el('aiMore').onclick=function(){dens=0.3;thick=0.4;under=true;el('aiDsl').value=30;live();};
     el('aiLess').onclick=function(){dens=0.9;thick=0;under=true;el('aiDsl').value=90;live();};
 
     function apply(r){
@@ -212,7 +212,7 @@
     ov.querySelectorAll('[data-fix]').forEach(function(b){b.onclick=function(){apply(live());};});
     el('aiFixAll').onclick=function(){
       /* الافتراضي: زيادة لو فيه خطوط أرفع من ٠٫٨ مم، وإلا تقليل معتدل */
-      if(A.thinMm>0&&A.thinMm<0.8){dens=0.3;thick=1.2;}else{dens=0.45;thick=0.6;}
+      if(A.thinMm>0&&A.thinMm<0.8){dens=0.3;thick=0.4;}else{dens=0.45;thick=0.6;}
       el('aiDsl').value=Math.round(dens*100);
       apply(live());
     };
