@@ -1473,6 +1473,8 @@ if(el('libBtn'))el('libBtn').onclick=lsOpen;
 if(el('lsClose'))el('lsClose').onclick=lsClose;
 if(el('lsSearch'))el('lsSearch').oninput=lsRender;
 window.TZOPENLIB=lsOpen;
+window.libToast=libToast;
+window.lsRender=lsRender;
 window.libRender=libRender;
 /* استيراد مكتبة كاملة من ملف واحد */
 if(el('libImport'))el('libImport').onclick=function(){el('libFile').click();};
