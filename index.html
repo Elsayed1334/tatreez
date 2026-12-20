@@ -48,9 +48,16 @@
   /* أيقونات الإيموجي بتبان مربعات فاضية على الموبايل — نص بدالها */
   #pasteBtn{font-size:10px!important;font-weight:800;letter-spacing:0;padding:0!important}
   #szBtn{display:inline-flex!important}
-  .sizeline.hide{display:none!important}
-  #savep{font-size:10px!important;width:auto!important;min-width:34px!important;padding:0 5px!important}
-  #openp{font-size:10px!important;width:auto!important;min-width:30px!important;padding:0 5px!important}
+  /* (ج) سطر الإطار/الوحدة/المقاس بقى popover تحت زرار ▣ — مش واخد سطر في التخطيط */
+  .stage{position:relative}
+  .sizeline{position:absolute!important;top:4px;inset-inline:6px;z-index:88;display:none!important;max-height:60vh;overflow-y:auto!important;box-shadow:0 12px 28px #000a;border:2px solid var(--gold)}
+  .sizeline.open{display:flex!important}
+  /* (أ) الاسم ما يزحمش الأزرار */
+  .topbar #pname{min-width:0!important;text-overflow:ellipsis}
+  /* (ب) سطر الحالة يتلف في سطرين وميتقطعش */
+  .statusbar{flex-wrap:wrap!important;overflow:hidden;font-size:10px!important;gap:6px 10px!important;padding:5px 8px!important}
+  .statusbar span{white-space:nowrap}
+  .statusbar #warn{flex:1 0 100%;white-space:normal;font-size:10.5px}
   #mobbar{justify-content:space-between;gap:6px}
   #mobbar>*{flex:0 0 auto}
   #mobbar #newFab{order:2}
@@ -95,8 +102,8 @@
       <button class="ico" id="redo" title="إعادة">↷</button>
     </div>
     <div class="tb-group">
-      <button class="ico lbl" id="savep" title="حفظ التصميم كملف مشروع — مش ملف تطريز">حفظ</button>
-      <button class="ico" id="openp" title="فتح تصميم محفوظ">فتح</button>
+      <button class="ico lbl" id="savep" title="حفظ التصميم كملف مشروع — مش ملف تطريز">↓</button>
+      <button class="ico" id="openp" title="فتح تصميم محفوظ">↑</button>
       <button class="ico" id="szBtn" title="مقاس الإطار والوحدة">▣</button>
     </div>
     <button class="ico only-mobile" id="dockBtn" title="خصائص العنصر">⚙</button>
@@ -249,12 +256,16 @@
   }
   bar();window.addEventListener('load',bar);setTimeout(bar,1200);setTimeout(bar,3000);setTimeout(bar,6000);
   /* سطر المقاس: مخفي افتراضيًا على الموبايل، يفتح من زرار ▣ */
-  function szInit(){
+  if(el('szBtn'))el('szBtn').onclick=function(e){
+    e.stopPropagation();
     var s=document.querySelector('.sizeline');if(!s)return;
-    if(window.innerWidth<=820&&!s.dataset.init){s.dataset.init='1';s.classList.add('hide');}
-  }
-  szInit();
-  if(el('szBtn'))el('szBtn').onclick=function(){var s=document.querySelector('.sizeline');if(!s)return;s.classList.toggle('hide');if(window.TZ&&TZ.refresh)TZ.refresh();};
+    s.classList.toggle('open');
+    if(window.TZ&&TZ.refresh)TZ.refresh();
+  };
+  document.addEventListener('click',function(e){
+    var s=document.querySelector('.sizeline');
+    if(s&&s.classList.contains('open')&&!s.contains(e.target)&&e.target.id!=='szBtn'&&!e.target.closest('#szBtn'))s.classList.remove('open');
+  });
 })();
 </script>
 <!--itqan-net-footer--><nav class="itqan-net" aria-label="مواقع شبكة إتقان" style="margin:28px 0 0;padding:16px 12px;border-top:1px solid rgba(128,128,128,.35);display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center;font-size:13px;line-height:1.9;text-align:center"><b style="font-weight:700">شبكة إتقان:</b> <a href="https://wasla.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">وصلة — دليل محلات</a> <a href="https://taj.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">تاج — تصميم فساتين</a> <a href="https://eqtbas.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">اقتباس</a> <a href="https://itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان IFRS</a> <a href="https://athkar.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">أذكار</a> <a href="https://network.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">كل مواقع الشبكة</a></nav>
