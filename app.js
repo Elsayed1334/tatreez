@@ -1725,10 +1725,10 @@ cv.addEventListener('pointerup',function(){
     var n=0;
     if(drag.mode==='eraseRect'){
       var a=toWorld(drag.x0,drag.y0),b=toWorld(drag.x1,drag.y1);
-      n=eraseInRect(oE2,a[0],a[1],b[0],b[1]);
+      n=eraseInRect(oE2,a[0]-oE2.x,a[1]-oE2.y,b[0]-oE2.x,b[1]-oE2.y);
       el('warn').textContent=n?('اتمسح '+n+' جزء جوه المستطيل — تقدر ترجّع بـ↶'):'مفيش حاجة جوه المستطيل';
     }else{
-      var r2=eraseAt(oE2,drag.wx,drag.wy,Math.max(2,26/Math.max(0.2,view.z)));
+      var r2=eraseAt(oE2,drag.wx-oE2.x,drag.wy-oE2.y,Math.max(2,26/Math.max(0.2,view.z)));
       n=r2?1:0;
       el('warn').textContent=r2?(r2.kind==='path'?'اتمسح المسار كله — تقدر ترجّع بـ↶':('اتمسح جزء صغير من المسار ('+r2.n+' نقطة) — تقدر ترجّع بـ↶')):'مفيش زيادة قريبة من اللمسة';
     }
