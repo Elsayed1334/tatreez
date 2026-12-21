@@ -2607,7 +2607,7 @@ function openInsOld(){
   if(wi){var tt=null;wi.addEventListener('input',function(){clearTimeout(tt);tt=setTimeout(function(){insFontGrid();},350);});}
 }
 /* مصغّرة الشكل: بنرسم مساراته في مربع صغير — عشان المكتبة تبان بالصور مش أسماء بس */
-function shapeThumb(id,px){
+function designThumb(id,px){
   try{
     var g=window.SHAPELIB&&window.SHAPELIB.G[id];if(!g)return null;
     var polys=g[1]();
@@ -2619,6 +2619,11 @@ function shapeThumb(id,px){
   }catch(e){return null;}
 }
 function openLib(){
+  if(!window.SHAPELIB2&&typeof loadShapes2==='function'){
+    el('warn').textContent='بحمّل مكتبة التصميمات…';
+    loadShapes2(function(){el('warn').textContent='';openLib();});
+    return;
+  }
   var wrap=document.createElement('div');
   var cats=Object.keys(window.SHAPELIB.CATS);
   var tabs=document.createElement('div');tabs.className='libtabs';
@@ -2655,7 +2660,7 @@ function openLib(){
     if(!ids.length){var e2=document.createElement('div');e2.className='hint';e2.textContent='مفيش تصميم بالاسم ده في التصنيف ده';grid.appendChild(e2);return;}
     ids.forEach(function(id){
       var card=document.createElement('button');card.className='libcard';
-      var th=shapeThumb(id,64);
+      var th=designThumb(id,64);
       if(th)card.appendChild(th);
       var nm=document.createElement('span');nm.textContent=window.SHAPELIB.G[id][0];card.appendChild(nm);
       card.onclick=function(){
