@@ -407,7 +407,15 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     var rad=(angle||0)*Math.PI/180, dx=Math.cos(rad), dy=Math.sin(rad);
     var half=Math.min(b[2]-b[0],b[3]-b[1])*0.45;
     if(half<0.5)return [];
-    return [[ [cx-dx*half,cy-dy*half], [cx+dx*half,cy+dy*half] ]];
+    /* الخط بيتقصّ عند حدود الحبر — مايعديش على فراغ ولا يطلع خط شارد في التصدير */
+    var N=Math.max(6,Math.round(half*2/0.8)),runs=[],cur=null;
+    for(var i3=0;i3<=N;i3++){
+      var t3=-half+2*half*i3/N, X3=cx+dx*t3, Y3=cy+dy*t3, c3=0;
+      for(var j3=0;j3<g.length;j3++){if(g[j3].length>2&&pointInPoly([X3,Y3],g[j3]))c3++;}
+      if(c3%2===1){if(!cur){cur=[];runs.push(cur);}cur.push([X3,Y3]);}
+      else cur=null;
+    }
+    return runs.filter(function(r){return r.length>1;});
   }
   function buildGroup(g){
 
