@@ -2596,6 +2596,9 @@ function isThinChunk(c){
   var L=0;
   for(var k=1;k<c.length;k++)L+=Math.hypot(c[k].x-c[k-1].x,c[k].y-c[k-1].y);
   var bb=rawBBox(c), dg=Math.hypot(bb[2]-bb[0],bb[3]-bb[1]);
+  var meanSeg=L/Math.max(1,(c.length-1));
+  /* غرزة التطريز قصيرة (أقل من ١.٤ مم). الخط الطويل بين غرزتين = ترحيل خيط */
+  if(meanSeg>1.4)return true;
   if(dg<15)return false;
   return L/Math.max(0.01,dg)<2.5;
 }
@@ -2823,5 +2826,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 108 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 109 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
