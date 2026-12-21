@@ -2390,6 +2390,23 @@ function saveImgShape(){
   el('warn').textContent='اتحفظ «'+nm+'» في مكتبة الأشكال — هتلاقيه في أدوات ← مكتبة الأشكال ← شكلي';
 }
 if(el('imgSaveShape'))el('imgSaveShape').onclick=saveImgShape;
+/* تحويل كلمة في الصورة لنص حقيقي بخط التطبيق — بديل عن تتبع الحروف */
+if(el('imgWordGo'))el('imgWordGo').onclick=function(){
+  var inp=el('imgWord'),w=(inp&&inp.value||'').trim();
+  if(!w){el('warn').textContent='اكتب الكلمة الأول في الخانة';return;}
+  pushUndo();
+  var src=(IMG.obj&&O.indexOf(IMG.obj)>=0)?IMG.obj:null;
+  var wid=src?Math.max(20,Math.round(src.w)):90;
+  var hh=src?Math.max(8,Math.round(src.h*0.22)):22;
+  var cx=src?Math.round(src.x+src.w/2):Math.round(HOOP.w/2);
+  var cy=src?Math.round(src.y+src.h*0.86):Math.round(HOOP.h/2);
+  var o={type:'text',text:w,x:cx,y:cy,w:wid,h:hh,rot:0,color:PAL[1],stitch:'satin',density:0.35,angle:0,font:(window.__lastFont||'cairo')};
+  addObj(o);
+  sel=O.indexOf(o);
+  o._pv=(o._pv||0)+1;
+  refresh();fitView();
+  el('warn').textContent='اتحطّت «'+w+'» كنص — ظبّط الخط والحجم من لوحة النص، وامسح جزء الصورة القديم لو مش عايزه';
+};
 /* عكس الشكل المستورد بضغطة */
 if(el('imgFlip')){
   el('imgFlip').onclick=function(){
