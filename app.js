@@ -1481,14 +1481,19 @@ function eraseAt(o,wx,wy,maxMM){
   return {kind:'part',n:b-a};
 }
 function eraseInRect(o,rx0,ry0,rx1,ry1){
+  /* بنشيل النقط اللي جوه المستطيل من أي مسار — مش المسار كله */
   var src=o.basePolys||o.polys; if(!src)return 0;
   var x0=Math.min(rx0,rx1),x1=Math.max(rx0,rx1),y0=Math.min(ry0,ry1),y1=Math.max(ry0,ry1);
-  var keep=[],removed=0;
+  var out=[],removed=0;
   src.forEach(function(p){
-    var bb=polyBBox(p),cx=(bb[0]+bb[2])/2,cy=(bb[1]+bb[3])/2;
-    if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1){removed++;}else keep.push(p);
+    var keep=[];
+    p.forEach(function(q){
+      if(q[0]>=x0&&q[0]<=x1&&q[1]>=y0&&q[1]<=y1){removed++;}else keep.push(q);
+    });
+    if(keep.length>=3)out.push(keep);
+    else removed+=keep.length;
   });
-  if(removed){ o.basePolys=keep; if(o.round)o.round={}; }
+  if(removed){ o.basePolys=out; if(o.round)o.round={}; }
   return removed;
 }
 function cleanTinyPaths(o,minPts,minMM){
