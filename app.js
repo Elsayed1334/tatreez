@@ -1630,6 +1630,7 @@ function libBoot(){
     if(window.libStats)libStats();
     if(window.TZLIB&&TZLIB.render)TZLIB.render('');
     libSpace();
+    setTimeout(queueThumbs,600);
   }).catch(function(e){
     if(window.libDiag)libDiag('IndexedDB مش متاح — بنكمل على localStorage',e);
   });
@@ -2144,6 +2145,57 @@ function libEnsureActions(){
   libSaveLabel();
 }
 function libFmt(ts){try{var d=new Date(ts||Date.now());return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();}catch(e){return '';}}
+/* مصغّرة من غرز التصميم نفسه — للتصميمات اللي ملهاش صورة */
+function thumbFromDesign(d){
+  try{
+    var objs=unpackObjects(d.objects||[]);
+    if(!objs.length)return '';
+    var W=160,H=120,c=document.createElement('canvas');c.width=W;c.height=H;
+    var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);
+    var b=[1e9,1e9,-1e9,-1e9],all=[];
+    objs.forEach(function(o){
+      var st=null;try{st=objStitches(o);}catch(e){}
+      if(st&&st.length){all.push({o:o,st:st});st.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});}
+    });
+    if(b[0]>b[2]||!all.length)return '';
+    var bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]);
+    var sc=Math.min((W-14)/bw,(H-14)/bh);
+    var ox=(W-bw*sc)/2-b[0]*sc, oy=(H-bh*sc)/2-b[1]*sc;
+    all.forEach(function(it){
+      g.strokeStyle=it.o.color||'#333';g.lineWidth=1.1;g.beginPath();
+      var st=it.st,step=Math.max(1,Math.floor(st.length/500));
+      for(var i=0;i<st.length;i+=step){
+        var p=st[i],x=p.x*sc+ox,y=p.y*sc+oy;
+        if(i===0||p.jump)g.moveTo(x,y);else g.lineTo(x,y);
+      }
+      g.stroke();
+    });
+    return c.toDataURL('image/jpeg',0.55);
+  }catch(e){return '';}
+}
+var thumbQueue=[],thumbBusy=false;
+function thumbPump(){
+  if(thumbBusy)return;
+  var d=thumbQueue.shift();
+  if(!d)return;
+  thumbBusy=true;
+  setTimeout(function(){
+    var t=thumbFromDesign(d);
+    if(t){
+      d.thumb=t;
+      var im=document.querySelector('.lscard img[data-id="'+d.id+'"]');
+      if(im){im.src=t;im.style.display='';var ph=document.querySelector('.lscard .ph[data-id="'+d.id+'"]');if(ph)ph.remove();}
+      libPersist(libGet());
+    }
+    thumbBusy=false;
+    thumbPump();
+  },30);
+}
+function queueThumbs(){
+  var arr=libGet(),n=0;
+  arr.forEach(function(d){if(!d.thumb&&n<60){thumbQueue.push(d);n++;}});
+  thumbPump();
+}
 function libCardRender(q){
   var grid=el('lsGrid');if(!grid)return;
   var all=libGet();
@@ -2158,7 +2210,13 @@ function libCardRender(q){
   }
   arr.slice().reverse().forEach(function(it){
     var d=document.createElement('div');d.className='lscard';
-    var im=document.createElement('img');im.alt='';im.src=it.thumb||'';im.loading='lazy';d.appendChild(im);
+    if(it.thumb){
+      var im=document.createElement('img');im.alt='';im.src=it.thumb;im.loading='lazy';im.setAttribute('data-id',it.id);d.appendChild(im);
+    }else{
+      var ph=document.createElement('div');ph.className='ph';ph.setAttribute('data-id',it.id);
+      ph.textContent='معاينة…';d.appendChild(ph);
+      thumbQueue.push(it);
+    }
     var nm=document.createElement('div');nm.className='nm';nm.textContent=(it.name||'بدون اسم')+' · '+libFmt(it.ts);d.appendChild(nm);
     var acts=document.createElement('div');acts.className='acts';
     var b1=document.createElement('button');b1.type='button';b1.textContent='افتح';
@@ -2168,6 +2226,7 @@ function libCardRender(q){
     acts.appendChild(b1);acts.appendChild(b2);d.appendChild(acts);
     grid.appendChild(d);
   });
+  thumbPump();
 }
 function libSheetOpen(){
   libEnsureActions();
@@ -2177,6 +2236,7 @@ function libSheetOpen(){
   var s=el('lsSearch');if(s)s.value='';
   libCardRender('');
   libStats();
+  setTimeout(queueThumbs,300);
   libDiag('المكتبة: اتفتحت ('+libGet().length+' تصميم)');
 }
 function libSheetClose(){
@@ -2260,5 +2320,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 82 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 83 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
