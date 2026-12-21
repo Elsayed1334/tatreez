@@ -3706,15 +3706,22 @@ function thumbFromDesign(d){
 /* قلب التصميم رأسياً — للتصميمات المستوردة اللي اتخزنت مقلوبة قبل إصلاح v191 */
 function libFlipY(it){
   try{
-    var objs=unpackObjects(it.objects||[]),any=false;
+    var objs=unpackObjects(it.objects||[]),any=false,b=[1e9,1e9,-1e9,-1e9];
+    /* بنقيس التصميم كله الأول — كل جزء مستورد له مكانه، فقلب كل جزء لوحده مش بيقلب التصميم */
     objs.forEach(function(o){
-      if(o&&o.raw&&o.raw.length){
-        any=true;
-        o.raw=o.raw.map(function(p){var q={};for(var k in p)q[k]=p[k];q.y=-p.y;return q;});
-        delete o._rb;
-      }
+      if(!o||!o.raw||!o.raw.length)return;
+      any=true;
+      var st=[];try{st=objStitches(o);}catch(e){}
+      st.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});
     });
-    if(!any)return false;
+    if(!any||b[0]>b[2])return false;
+    var cy=(b[1]+b[3])/2;
+    objs.forEach(function(o){
+      if(!o||!o.raw||!o.raw.length)return;
+      o.raw=o.raw.map(function(p){var q={};for(var k in p)q[k]=p[k];q.y=-p.y;return q;});
+      o.y=Math.round((2*cy-o.y)*100)/100;
+      delete o._rb;
+    });
     it.objects=packObjects(objs);
     var t=thumbFromDesign(it); if(t)it.thumb=t;
     it.tv=2;
