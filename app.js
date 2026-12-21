@@ -579,8 +579,9 @@ function partsFromImportObj(o,maxParts){
   /* نقسم عند القفزات (تغيير لون/خيط) */
   var chunks=[], cur=[];
   for(var i=0;i<raw.length;i++){
-    var pt=raw[i];
-    if(i>0&&pt.jump&&cur.length){chunks.push(cur);cur=[];}
+    var pt=raw[i], prev=i?raw[i-1]:null;
+    var far=prev?(Math.abs(pt.x-prev.x)>1.6||Math.abs(pt.y-prev.y)>1.6):false;
+    if(i>0&&(pt.jump||far)&&cur.length){chunks.push(cur);cur=[];}
     cur.push(pt);
   }
   if(cur.length)chunks.push(cur);
@@ -2618,5 +2619,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 99 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 100 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
