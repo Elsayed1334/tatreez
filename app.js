@@ -1191,14 +1191,22 @@ function retraceImg(){
   imgSpin(true,'بحلّل الصورة…');
   el('warn').textContent='بحلّل الصورة…';
   setTimeout(function(){
-    traceAsync(IMG.data,IMG.w,IMG.h,opts,function(err,res){
+    var res=null,err=null;
+    try{
+      var t0=(window.performance&&performance.now)?performance.now():Date.now();
+      res=Emb.imageToPolys(IMG.data,IMG.w,IMG.h,opts);
+      var pts=0;((res&&res.polys)||[]).forEach(function(p){pts+=p.length;});
+      if(res)res.pts=pts;
+      window.__imgTraceMs=Math.round(((window.performance&&performance.now)?performance.now():Date.now())-t0);
+    }catch(e){err=e;}
+    (function(err,res){
       imgSpin(false);
       if(err||!res){el('warn').textContent='مش قادر أحلّل الصورة — جرّب صورة أوضح';return;}
       if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
       /* سقف للنقاط قبل حساب الغرز: الصورة المعقّدة بتولّد آلاف النقاط وبتعلّق الموبايل */
       if(res.pts&&res.pts>MAXPTS)res=decimatePolys(res,MAXPTS);
       finishTrace(res);
-    });
+    })(err,res);
   },40);
 }
 function finishTrace(res){
@@ -3511,5 +3519,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 151 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 152 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
