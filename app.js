@@ -255,7 +255,7 @@ function objStitches(o){
   }
   var md=o.stitch||'fill';
   var pls=objPolys(o), dens=o.density||0.45, slen=o.len||3, opts={underlay:o.underlay!==false};
-  if(o.word||o.kind==='text'||o.type==='text'){
+  if(!o._legacy&&(o.word||o.kind==='text'||o.type==='text')){
     /* النص: طول الغرزة وكثافتها بيتحددوا بعرض عمود الحرف نفسه، مش بقيمة ثابتة */
     var sw=textStrokeWidth(pls);
     slen=Math.min(3,Math.max(0.3,sw*0.9));
