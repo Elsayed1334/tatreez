@@ -2076,7 +2076,7 @@ function libUsed(){var a=libGet(),t=0;for(var i=0;i<a.length;i++)t+=designSize(a
 try{window.__showNums=(localStorage.getItem('tz_shownums')==='1');}catch(e){window.__showNums=false;}
 function numsLabel(){
   var b=el('numsBtn');
-  if(b)b.textContent=window.__showNums?'إخفاء الأرقام':'إظهار الأرقام';
+  if(b)b.textContent=window.__showNums?'الأرقام ✓':'الأرقام';
 }
 function toggleNums(){
   window.__showNums=!window.__showNums;

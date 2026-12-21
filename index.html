@@ -60,8 +60,9 @@
   .statusbar #warn{flex:1 0 100%;white-space:normal;font-size:10.5px}
   #mobbar{justify-content:flex-start;gap:6px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   #mobbar::-webkit-scrollbar{display:none}
-  #mobbar>*{flex:0 0 auto}
-  #mobbar #insFab,#mobbar #numsBtn,#mobbar #editFab,#mobbar #newFab,#mobbar #ordBtn{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;box-shadow:none!important;border-radius:14px!important;padding:9px 11px!important;font-size:12px!important;font-weight:800;line-height:1.1;min-height:44px}
+  #mobbar>span{display:none}
+  #mobbar>*{flex:1 1 0!important;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis}
+  #mobbar #insFab,#mobbar #numsBtn,#mobbar #editFab,#mobbar #newFab,#mobbar #ordBtn{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;box-shadow:none!important;border-radius:12px!important;padding:8px 4px!important;font-size:10.5px!important;font-weight:800;line-height:1.1;min-height:44px}
   #mobbar #newFab{order:2}
   #mobbar #ordBtn{order:3}
   #mobbar #insFab{order:4;background:#0e6b52!important;color:#fff!important;border:1px solid #12a37c!important}
@@ -515,7 +516,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="124";
+  var V="125";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -533,7 +534,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=4"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=124"></script>
+<script src="app.js?v=125"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
