@@ -3251,7 +3251,15 @@ function setStart(where){
   refresh();
 }
 
-el('dst').onclick=function(){loadAllFonts(function(){if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+(dz.colors||1)+' لون ('+dz.colorChanges+' تغيير لون)'+(EXPFRAME?'':' — من غير الإطار');});};
+el('dst').onclick=function(){loadAllFonts(function(){
+  /* تنبيه قبل التصدير: مسارات صغيرة جدًا بتخرّب التطريز على الماكينة */
+  var tiny=0;
+  O.forEach(function(o){ if(o.type==='img'){ (o.basePolys||o.polys||[]).forEach(function(p){ var bb=polyBBox(p); if(p.length<8||((bb[2]-bb[0])<3&&(bb[3]-bb[1])<3))tiny++; }); } });
+  if(tiny){
+    var okc=confirm('فيه '+tiny+' جزء صغير جدًا (أقل من ٨ نقط أو أصغر من ٣ مم) — دي اللي بتخرّب التطريز على الماكينة.\n\nاضغط «موافق» لأمسحهم وأكمّل التصدير، أو «إلغاء» لأصدّر زي ما هو.');
+    if(okc){ O.forEach(function(o){ if(o.type==='img'&&(o.basePolys||o.polys)){ cleanTinyPaths(o,8,3); reRound(o); } }); refresh(); }
+  }
+if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+(dz.colors||1)+' لون ('+dz.colorChanges+' تغيير لون)'+(EXPFRAME?'':' — من غير الإطار');});};
 ['stTop','stMid','stBot','stClr'].forEach(function(id){
   var b=el(id); if(!b)return;
   b.onclick=function(){setStart(id==='stTop'?'top':(id==='stMid'?'mid':(id==='stBot'?'bottom':'auto')));};
