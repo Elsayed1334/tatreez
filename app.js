@@ -420,7 +420,7 @@ function refreshProps(){
   p.style.opacity=o?1:.45;
   if(!o){return;}
   el('p_text').value=o.type==='text'?(o.text||''):('شكل: '+(o.shape||''));
-  el('p_text').disabled=o.type!=='text';
+  el('p_text').disabled=false;   /* كانت بتتعطل لأي عنصر مش نص، فمكنش ينفع تعدّل الاسم */
   if(el('p_font')){el('p_font').value=o.type==='text'?(o.font||'default'):'default';el('p_font').disabled=o.type!=='text';}
   /* منكتبش فوق الخانة اللي المستخدم بيكتب فيها (كان بيمنع المسح والكتابة على الآيفون) */
   if(document.activeElement!==el('p_w'))el('p_w').value=fmt(o.w);
@@ -708,7 +708,7 @@ cv.addEventListener('pointermove',function(e){
     var o=O[sel];
     var dx=w[0]-drag.ax, dy=w[1]-drag.ay;
     var lx=dx*drag.ca+dy*drag.sa, ly=-dx*drag.sa+dy*drag.ca;
-    var nw=clamp(Math.abs(lx),5,HOOP.w), nh=clamp(Math.abs(ly),5,HOOP.h);
+    var nw=clamp(Math.abs(lx),1,1000), nh=clamp(Math.abs(ly),1,1000);   /* مش بنسقّف على الإطار */
     var ux=(lx<0?-1:1)*nw/2, uy=(ly<0?-1:1)*nh/2;
     o.w=nw;o.h=nh;
     o.x=clamp(drag.ax+ux*drag.ca-uy*drag.sa,0,HOOP.w);
@@ -750,7 +750,10 @@ cv.addEventListener('touchmove',function(e){
 cv.addEventListener('touchend',function(e){if(e.touches.length<2)pinch=null;},{passive:true});
 /* ---------- ربط الخصائص ---------- */
 function bind(id,fn){el(id).addEventListener('input',function(){if(sel<0)return;fn(O[sel],el(id).value);draw();refreshProps();refreshLayers();});}
-bind('p_text',function(o,v){if(o.type==='text'){if((o.text||'')!==v){o.letters={};LSEL=-1;}o.text=v;}});
+bind('p_text',function(o,v){
+  if(o.type==='text'||('text' in o)){if((o.text||'')!==v){o.letters={};LSEL=-1;}o.text=v;}
+  if(window.syncQuick)try{syncQuick();}catch(e){}
+});
 function activeTextObj(){
   if(sel>=0&&O[sel]&&O[sel].type==='text')return O[sel];
   for(var i=O.length-1;i>=0;i--){if(O[i].type==='text')return O[i];}
@@ -935,7 +938,7 @@ function toggleHV(){
     /* لو الاسم أطول من ارتفاع الإطار في الوضع العمودي، صغّره عشان يبان كامل جوه الإطار */
     var lim=HOOP.h*0.94;
     if(o.w>lim){var k=lim/o.w;o.w=Math.round(o.w*k*10)/10;o.h=Math.round(o.h*k*10)/10;}
-    o.x=clamp(o.x,o.h/2,HOOP.w-o.h/2);
+    if(o.w<=HOOP.w)o.x=clamp(o.x,o.w/2,HOOP.w-o.w/2);else o.x=HOOP.w/2;
     o.y=clamp(o.y,o.w/2,HOOP.h-o.w/2);
     msg='الاسم بقى عمودي — نفس الشكل ده هو اللي بيتصدّر في DST';
   }
@@ -2057,5 +2060,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('الصفحة جاهزة — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 78 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
