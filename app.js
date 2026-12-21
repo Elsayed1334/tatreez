@@ -493,8 +493,8 @@ function draw(){
     var oV=O[sel], srcV=oV.basePolys||oV.polys||[];
     var tot=0; srcV.forEach(function(pp7){tot+=pp7.length;});
     if(tot<=900){
-      ctx.save();ctx.fillStyle='#2f6fed';
-      var rr2=Math.max(2.5,Math.min(6,view.z*1.2));
+      ctx.save();ctx.globalAlpha=0.6;ctx.fillStyle='#2f6fed';
+      var rr2=Math.max(1.6,Math.min(3.2,view.z*0.7));
       srcV.forEach(function(pp6){pp6.forEach(function(q6){
         var sp6=toScreen(oV.x+q6[0],oV.y+q6[1]);
         if(sp6[0]<-10||sp6[1]<-10||sp6[0]>W+10||sp6[1]>H+10)return;
