@@ -419,8 +419,10 @@ function refreshProps(){
   var p=el('props');
   p.style.opacity=o?1:.45;
   if(!o){return;}
-  el('p_text').value=o.type==='text'?(o.text||''):('شكل: '+(o.shape||''));
-  el('p_text').disabled=false;   /* كانت بتتعطل لأي عنصر مش نص، فمكنش ينفع تعدّل الاسم */
+  el('p_text').value=isTxt?(o.text||''):'';
+  var isTxt=(o.type==='text');
+  el('p_text').disabled=!isTxt;
+  el('p_text').placeholder=isTxt?'اكتب النص هنا':'ده شكل مش نص — غيّر المقاس أو اللون أو استبدله بصورة';
   if(el('p_font')){el('p_font').value=o.type==='text'?(o.font||'default'):'default';el('p_font').disabled=o.type!=='text';}
   /* منكتبش فوق الخانة اللي المستخدم بيكتب فيها (كان بيمنع المسح والكتابة على الآيفون) */
   if(document.activeElement!==el('p_w'))el('p_w').value=fmt(o.w);
@@ -1487,6 +1489,41 @@ function batchShapes(files){
     img.src=url;
   })();
 }
+/* استبدل العنصر المحدد بصورة → تتتبع غرز وتاخد نفس موضعه ومقاسه */
+function replaceWithImage(file){
+  if(sel<0||!O[sel]){el('warn').textContent='اختار العنصر الأول من لوحة «تعديل»';return;}
+  var o=O[sel], url=URL.createObjectURL(file), img=new Image();
+  img.onload=function(){
+    var MAX=300,sc=Math.min(1,MAX/Math.max(img.width,img.height));
+    var w=Math.max(8,Math.round(img.width*sc)),h=Math.max(8,Math.round(img.height*sc));
+    var c=document.createElement('canvas');c.width=w;c.height=h;
+    var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
+    try{
+      var data=g.getImageData(0,0,w,h).data;
+      var res=Emb.imageToPolys(data,w,h,{threshold:'auto',targetMM:80});
+      if(!res.polys||!res.polys.length){el('warn').textContent='الصورة مفيهاش شكل واضح — جرّب صورة بخطوط أوضح';return;}
+      pushUndo();
+      var keep={x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot||0};
+      O[sel]={type:'img',polys:res.polys,x:keep.x,y:keep.y,w:keep.w,h:keep.h,rot:keep.rot,
+              color:o.color||PAL[0],stitch:o.stitch||'fill',density:o.density||0.4,angle:o.angle||0,
+              name:(o.name||'شكل')+' (صورة)'};
+      commit();
+      el('warn').textContent='اتستبدل العنصر بصورة — نفس الموضع والمقاس';
+      if(window.libDiag)libDiag('استبدال بصورة: نجح');
+    }catch(e){el('warn').textContent='الاستبدال فشل: '+((e&&e.message)||e);}
+    finally{URL.revokeObjectURL(url);}
+  };
+  img.onerror=function(){el('warn').textContent='الصورة مش مقروءة';URL.revokeObjectURL(url);};
+  img.src=url;
+}
+window.replaceWithImage=replaceWithImage;
+setTimeout(function(){
+  var b=el('repImgBtn'),f=el('repImg');
+  if(b&&f){
+    b.onclick=function(e){e.preventDefault();f.click();};
+    f.onchange=function(){var fl=this.files&&this.files[0];this.value='';if(fl)replaceWithImage(fl);};
+  }
+},1200);
 el('imgin').onchange=function(e){
   var files=[].slice.call(e.target.files||[]);
   e.target.value='';
@@ -2516,5 +2553,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 95 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 96 — المكتبة '+libGet().length+' تصميم');},1500);
 })();

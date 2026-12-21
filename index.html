@@ -368,6 +368,8 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
       <div class="dh">خصائص العنصر<button class="ico" id="dockClose" type="button" title="إغلاق اللوحة" style="margin-inline-start:auto;background:#22314e;color:#dbe4ee;border:0;border-radius:9px">✕</button></div>
       <div id="props">
         <label class="lbl">النص</label><input id="p_text" class="inp" placeholder="اكتب هنا">
+        <button class="btn sm" id="repImgBtn" type="button" style="width:100%;min-height:42px;margin-top:6px">🖼 استبدل الشكل بصورة من جهازك</button>
+        <input type="file" id="repImg" accept="image/*" hidden>
         <label class="lbl">الخط</label><select id="p_font" class="inp"><option value="default">الافتراضي (نسخ سميك)</option><option value="naskh">نسخ تقليدي</option><option value="kufi">كوفي</option><option value="cairo">القاهرة</option><option value="tajawal">تجوال</option><option value="amiri">أميري (سميك)</option><option value="almarai">المراعي</option><option value="changa">تشانجا</option><option value="messiri">المسيري</option><option value="rakkas">ركّاز (ديواني عريض)</option><option value="lalezar">لاله زار (عريض)</option><option value="markazi">مركزي</option><option value="amiri2">أميري خفيف</option><option value="notonaskh">نوتو نسخ</option><option value="messiri2">المسيري عريض</option><option value="harmattan">هرمتان</option><option value="mada">مدى</option><option value="lateef">لطيف</option><option value="arefruqaa">عارف رقعة</option><option value="notokufi">نوتو كوفي</option><option value="kufam">كوفام</option><option value="marhey">مرحّي</option><option value="alkalami">القلمي</option><option value="qahiri">قاهري</option></select>
         <div class="szgrp">
           <div class="szgh">مقاس الاسم المحدد</div>
@@ -477,7 +479,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="95";
+  var V="96";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -495,7 +497,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=95"></script>
+<script src="app.js?v=96"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
