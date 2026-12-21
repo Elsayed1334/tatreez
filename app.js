@@ -233,7 +233,7 @@ function pullComp(pls,comp){
       if(k===i)continue;
       if(Math.abs(_sArea(pls[k]))>Math.abs(_sArea(p))&&_cIn(p,pls[k])){isHole=true;break;}
     }
-    var c=polyCentroid(p),b=[1e9,1e9,-1e9,-1e9];
+    var c=(function(q){var sx=0,sy=0;q.forEach(function(z){sx+=z[0];sy+=z[1];});return [sx/q.length,sy/q.length];})(p),b=[1e9,1e9,-1e9,-1e9];
     p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});
     var w=Math.max(0.05,b[2]-b[0]),h=Math.max(0.05,b[3]-b[1]);
     var d=isHole?-comp:comp;
