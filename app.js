@@ -2602,7 +2602,36 @@ function isThinChunk(c){
   if(dg<15)return false;
   return L/Math.max(0.01,dg)<2.5;
 }
-function stripThin(i){
+function chunkCover(c){
+  var bb=rawBBox(c), cells={};
+  for(var k=0;k<c.length;k++)cells[Math.round(c[k].x)+','+Math.round(c[k].y)]=1;
+  var ar=Math.max(0.01,(bb[2]-bb[0])*(bb[3]-bb[1]));
+  return Object.keys(cells).length/ar;
+}
+function stripThin(i,allThin){
+  var o=O[i];
+  if(!o||!o.raw||o.raw.length<20){el('warn').textContent='العنصر ده مش مستورد، مفيش خطوط تتشال';return;}
+  var before=o.raw.length;
+  var msg=allThin?'هشيل كل المقاطع الرفيعة (تغطية قليلة) وأسيب الأشكال.\nعدد الغرز قبل: '+before+'\nأكمل؟'
+                 :'هشيل خطوط الترحيل الطويلة.\nعدد الغرز قبل: '+before+'\nأكمل؟';
+  if(!confirm(msg))return;
+  var keep=[];
+  rawChunksOf(o.raw).forEach(function(c){
+    if(allThin){ if(chunkCover(c)>=0.06) keep=keep.concat(c); }
+    else if(!isThinChunk(c)) keep=keep.concat(c);
+  });
+  var after=keep.length;
+  pushUndo();
+  if(after<10){
+    O.splice(i,1); sel=-1; commit(); elRender();
+    el('warn').textContent='العنصر كله كان خطوط رفيعة، اتشال من التصميم';
+    return;
+  }
+  o.raw=keep; commit(); elRender();
+  el('warn').textContent=(allThin?'اتشال الرفيع: ':'اتشالت الخطوط: ')+'الغرز '+before+' → '+after;
+}
+function stripThin2(i){stripThin(i,true);}
+function _oldStripThin(i){
   var o=O[i];
   if(!o||!o.raw||o.raw.length<20){el('warn').textContent='العنصر ده مش مستورد، مفيش خطوط تتشال';return;}
   var before=o.raw.length;
@@ -2672,7 +2701,7 @@ function splitPart(i){
   sel=i;commit();elRender();
   el('warn').textContent='اتفصل لعنصرين';
 }
-window.TZELS={stripThin:stripThin,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
+window.TZELS={stripThin:stripThin,stripThin2:stripThin2,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
   var sp=el('splitBtn');
   if(sp)sp.onclick=function(e){e.preventDefault();if(sel>=0)splitPart(sel);};
@@ -2708,6 +2737,8 @@ function elRender(){
     var mg=document.createElement('button');mg.type='button';mg.className='elmerge';mg.textContent='دمج ⤵';
     var stp=document.createElement('button');stp.type='button';stp.className='elstrip';stp.textContent='شيل الخطوط';
     stp.onclick=function(e){e.stopPropagation();stripThin(i);};
+    var stp2=document.createElement('button');stp2.type='button';stp2.className='elstrip';stp2.textContent='شيل كل الرفيع';
+    stp2.onclick=function(e){e.stopPropagation();stripThin2(i);};
     var spl=document.createElement('button');spl.type='button';spl.className='elsplit';spl.textContent='فصل ✂';
     spl.onclick=function(e){e.stopPropagation();splitPart(i);};
     mg.onclick=function(e){e.stopPropagation();mergeWithNext(i);};
@@ -2719,7 +2750,7 @@ function elRender(){
       el('warn').textContent='اتمسح العنصر '+(i+1);
       if(window.libDiag)libDiag('مسح عنصر: '+(i+1));
     };
-    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);acts.appendChild(spl);acts.appendChild(stp);
+    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);acts.appendChild(spl);acts.appendChild(stp);acts.appendChild(stp2);
     card.appendChild(acts);
     card.onclick=function(){ sel=i; refresh(); elRender(); };
     box.appendChild(card);
@@ -2826,5 +2857,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 109 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 110 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
