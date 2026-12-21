@@ -1568,7 +1568,7 @@ function insFontGrid(){
 }
 function loadShapes2(cb){
   if(window.SHAPELIB2){cb();return;}
-  var sc=document.createElement('script');sc.src='shapes2.js?v=6';
+  var sc=document.createElement('script');sc.src='shapes2.js?v=7';
   sc.onload=function(){
     try{
       Object.keys(window.SHAPELIB2.G).forEach(function(k){window.SHAPELIB.G[k]=window.SHAPELIB2.G[k];});
