@@ -576,6 +576,72 @@ function partColor(sub,o,idx){
   if(best)return best;
   return (o&&o.color)||PAL[idx%PAL.length];
 }
+function densityGroups(raw){
+  /* DBSCAN بشبكة مكانية: الكتلة الكثيفة = شكل، النويز والكتل الصغيرة تتضم لأقرب كتلة */
+  var CELL=1.2, EPS=1.6, MINPTS=25;
+  var n=raw.length; if(n<50)return null;
+  var grid={},key=function(x,y){return Math.floor(x/CELL)+','+Math.floor(y/CELL);};
+  for(var i=0;i<n;i++){var k=key(raw[i].x,raw[i].y);(grid[k]||(grid[k]=[])).push(i);}
+  function nbOf(i){
+    var cx=Math.floor(raw[i].x/CELL),cy=Math.floor(raw[i].y/CELL),out=[];
+    for(var dx=-1;dx<=1;dx++)for(var dy=-1;dy<=1;dy++){
+      var a=grid[(cx+dx)+','+(cy+dy)];if(!a)continue;
+      for(var t=0;t<a.length;t++){var j=a[t];var ddx=raw[j].x-raw[i].x,ddy=raw[j].y-raw[i].y;
+        if(ddx*ddx+ddy*ddy<=EPS*EPS)out.push(j);}
+    }
+    return out;
+  }
+  var lab=new Int8Array(n), seen=new Uint8Array(n), cl=[];
+  for(var i2=0;i2<n;i2++){lab[i2]=-1;}
+  for(var a2=0;a2<n;a2++){
+    if(seen[a2])continue;
+    var nb=nbOf(a2); seen[a2]=1;
+    if(nb.length<MINPTS){lab[a2]=-2;continue;}
+    var cid=cl.length, cur=[a2]; lab[a2]=cid;
+    var stack=nb.slice();
+    while(stack.length){
+      var q=stack.pop();
+      if(lab[q]===-2){lab[q]=cid;}
+      if(seen[q]){continue;}
+      seen[q]=1; lab[q]=cid;
+      var nb2=nbOf(q);
+      if(nb2.length>=MINPTS)for(var u=0;u<nb2.length;u++)if(!seen[nb2[u]])stack.push(nb2[u]);
+    }
+    cl.push(cid);
+  }
+  var groups=[];
+  cl.forEach(function(){groups.push([]);});
+  var noise=[];
+  for(var i3=0;i3<n;i3++){
+    var l=lab[i3];
+    if(l>=0&&groups[l])groups[l].push(raw[i3]); else noise.push(raw[i3]);
+  }
+  groups=groups.filter(function(g){return g.length;});
+  if(!groups.length)return null;
+  /* الكتل الصغيرة والنويز: تتضم لأقرب كتلة كبيرة */
+  var big=groups.filter(function(g){return g.length>=MINPTS*2;});
+  if(!big.length)big=groups.slice();
+  var small=groups.filter(function(g){return g.length<MINPTS*2;});
+  small.forEach(function(g){noise=noise.concat(g);});
+  if(noise.length){
+    var bbBig=big.map(rawBBox);
+    var buckets={};
+    noise.forEach(function(pt){
+      var bj=-1,bd=1e18;
+      for(var u2=0;u2<big.length;u2++){
+        var B=bbBig[u2];
+        var dx2=Math.max(0,Math.max(B[0]-pt.x,pt.x-B[2]));
+        var dy2=Math.max(0,Math.max(B[1]-pt.y,pt.y-B[3]));
+        var d2=dx2*dx2+dy2*dy2;
+        if(d2<bd){bd=d2;bj=u2;}
+      }
+      if(bj<0)bj=0;
+      (buckets[bj]||(buckets[bj]=[])).push(pt);
+    });
+    Object.keys(buckets).forEach(function(k){big[+k]=big[+k].concat(buckets[k]);});
+  }
+  return big.length>1?big:null;
+}
 function partsFromImportObj(o,maxParts){
   if(!o||!o.raw||!o.raw.length)return null;
   /* ١) الفصل بالألوان الأول: كل لون خيط = عنصر، بلونه الحقيقي */
@@ -614,7 +680,21 @@ function partsFromImportObj(o,maxParts){
     cur.push(pt);
   }
   if(cur.length)chunks.push(cur);
-  if(chunks.length<2)return null;
+  if(chunks.length<2){
+    var dg2=densityGroups(raw);
+    if(!dg2)return null;
+    var dp=[];
+    dg2.forEach(function(g2,gi){
+      var b2=rawBBox(g2);
+      var mx2=(b2[0]+b2[2])/2,my2=(b2[1]+b2[3])/2;
+      var X2=(mx2-cx)*sx,Y2=(my2-cy)*sy;
+      dp.push({type:'import',raw:g2,x:Math.round((o.x+X2*ca-Y2*sa)*10)/10,
+        y:Math.round((o.y+X2*sa+Y2*ca)*10)/10,
+        w:Math.max(0.5,(b2[2]-b2[0])*sx),h:Math.max(0.5,(b2[3]-b2[1])*sy),
+        rot:o.rot||0,color:partColor(g2,o,gi),stitch:'import',name:(o.name?o.name+' ':'')+(gi+1)});
+    });
+    return dp.length>1?dp:null;
+  }
   /* تجميع ذكي: ربط مكاني، وبعدين دمج تدريجي لأقرب مجموعتين
      لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
   /* خطوط الوصل: أي مقطع طويل ومستقيم تقريبًا (طول المسار ≈ قطر الإطار) ده ترحيل خيط
@@ -2886,5 +2966,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 112 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 113 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
