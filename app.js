@@ -1160,7 +1160,13 @@ function imgProg(pct,txt){
     document.body.appendChild(w);
   }
   var b=document.getElementById('imgProgBar'),t=document.getElementById('imgProgTxt');
-  if(pct===false){w.style.display='none';return;}
+  if(pct===false){w.style.display='none';if(window.__progT){clearTimeout(window.__progT);window.__progT=null;}return;}
+  if(window.__progT)clearTimeout(window.__progT);
+  window.__progT=setTimeout(function(){
+    /* ممنوع شريط يفضل معلّق أكتر من ١٠ ثواني */
+    imgProg(false);
+    el('warn').textContent='العملية خدت وقت طويل ووقف عرض التقدم — لو مفيش نتيجة جرّب صورة أصغر أو أوضح.';
+  },10000);
   w.style.display='block';
   if(b)b.style.width=Math.max(2,Math.min(100,pct||0))+'%';
   if(t)t.textContent=(txt||'بشتغل…')+'  '+Math.round(pct||0)+'%';
@@ -1181,7 +1187,7 @@ function imgSpin(on,txt){
 }
 function imgWorker(){
   if(IMGWORKER)return IMGWORKER;
-  try{IMGWORKER=new Worker('imgworker.js?v=159');}catch(e){IMGWORKER=null;}
+  try{IMGWORKER=new Worker('imgworker.js?v=165');}catch(e){IMGWORKER=null;}
   return IMGWORKER;
 }
 function decimatePolys(res,maxPts){
@@ -1211,6 +1217,18 @@ function simplifyLoop(k,eps,opts,cb){
     imgSpin(false);cb(res);
   });
 }
+function workerPing(wk){
+  /* اختبار سريع: لو الـWorker مش بيرد (سفاري/iOS) منستخدمهوش من الأساس */
+  return new Promise(function(res){
+    var t=setTimeout(function(){res(false);},2500);
+    try{
+      var w2=new Worker(wk.url||'imgworker.js?v=164');
+      w2.onmessage=function(e){if(e.data&&e.data.pong){clearTimeout(t);try{w2.terminate();}catch(_){}res(true);}};
+      w2.onerror=function(){clearTimeout(t);try{w2.terminate();}catch(_){}res(false);};
+      w2.postMessage({id:0,ping:true});
+    }catch(e){clearTimeout(t);res(false);}
+  });
+}
 function traceAsync(data,w,h,opts,cb,onStage){
   var wk=imgWorker();
   if(!wk){
@@ -1221,15 +1239,60 @@ function traceAsync(data,w,h,opts,cb,onStage){
   }
   var id=++IMGJOB;
   IMGPENDING=id;
+  var done=false,to=setTimeout(function(){
+    if(done)return; done=true;
+    try{wk.terminate();}catch(e){}
+    IMGWORKER=null;   /* منستخدمهوش تاني في الجلسة دي */
+    cb({code:'timeout',message:'التحليل في الخلفية مش بيرد'},null);
+  },8000);
+  wk.onerror=function(ev){
+    if(done)return; done=true; clearTimeout(to);
+    IMGWORKER=null;
+    cb({code:'worker',message:(ev&&ev.message)||'خطأ في الـWorker'},null);
+  };
   wk.onmessage=function(e){
     var d=e.data||{};
     if(d.id!==IMGPENDING)return;
     if(d.stage){if(onStage)onStage(d.pct||40,d.stage);return;}
-    if(!d.ok){cb(new Error(d.error||'فشل'),null);return;}
+    if(done)return;
+    done=true; clearTimeout(to);
+    if(!d.ok){cb({code:'worker',message:d.error||'فشل التحليل'},null);return;}
     cb(null,{polys:d.polys,loops:d.loops,pts:d.pts});
   };
-  var copy=new Uint8ClampedArray(data);
-  wk.postMessage({id:id,data:copy,w:w,h:h,opts:opts},[copy.buffer]);
+  try{
+    var copy=new Uint8ClampedArray(data);
+    wk.postMessage({id:id,data:copy,w:w,h:h,opts:opts},[copy.buffer]);
+  }catch(err){
+    if(done)return; done=true; clearTimeout(to);
+    IMGWORKER=null;
+    cb({code:'post',message:(err&&err.message)||'postMessage فشل'},null);
+  }
+}
+/* مسار احتياطي مضمون: تصغير جامد + تتبع بسيط جدًا — أحسن من التعليق */
+function syncFallbackTrace(reason){
+  var MAXS=MOBILE?130:150, cap=8000;
+  imgProg(55,'مسار احتياطي — تصغير شديد…');
+  try{
+    var sc=Math.min(1,MAXS/Math.max(IMG.w,IMG.h));
+    var w2=Math.max(8,Math.round(IMG.w*sc)), h2=Math.max(8,Math.round(IMG.h*sc));
+    var c=document.createElement('canvas');c.width=w2;c.height=h2;
+    var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w2,h2);
+    try{g.filter='blur(2.2px)';}catch(e){}
+    g.drawImage(IMG.src,0,0,w2,h2);
+    var d=null;try{d=g.getImageData(0,0,w2,h2).data;}catch(e){}
+    if(!d)throw new Error('مش قادر أقرا الصورة');
+    var r=Emb.imageToPolys(d,w2,h2,{threshold:'auto',targetMM:80,eps:3.2,maxLoops:10});
+    if(!r||!r.polys||!r.polys.length)throw new Error('مفيش خطوط');
+    var pts=0;r.polys.forEach(function(pp){pts+=pp.length;});
+    if(pts>1400)r=decimatePolys(r,1400);
+    IMG.fbCap=cap;
+    finishTrace(r);
+    IMG.fbCap=0;
+    el('warn').textContent='التحليل في الخلفية مش شغال على المتصفح ده ('+(reason||'سبب غير معروف')+') — استوردت نسخة مبسّطة بحوالي '+objStitches(IMG.obj).length+' غرزة. لو الشكل مش واضح جرّب صورة أصغر.';
+  }catch(e){
+    imgProg(false);
+    el('warn').textContent='مش قادر أستورد الصورة على المتصفح ده — جرّب صورة أصغر أو استخدم كروم. ('+((e&&e.message)||'سبب غير معروف')+')';
+  }
 }
 function retraceImg(){
   if(!IMG.data){el('warn').textContent='استورد صورة الأول';return;}
@@ -1247,7 +1310,11 @@ function retraceImg(){
   var t0=nowMs();
   setTimeout(function(){
     traceAsync(IMG.data,IMG.w,IMG.h,opts,function(err,res){
-      if(err||!res){imgSpin(false);imgProg(false);el('warn').textContent='مش قادر أحلّل الصورة — جرّب صورة أوضح';return;}
+      if(err||!res){
+        imgSpin(false);
+        syncFallbackTrace(err&&(err.message||err.code));
+        return;
+      }
       if(!res.polys||!res.polys.length){imgSpin(false);imgProg(false);el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
       imgProg(62,'ببسّط الخط…');
       /* سقف للنقاط قبل حساب الغرز */
@@ -1296,7 +1363,7 @@ function finishTrace(res){
   var n=objStitches(o).length;
   /* سقف الغرز: لو فوق ٣٠ ألف نزوّد المسافة بين الصفوف (كثافة أقل) بدل ما نسيب الصفحة تتقل */
   var bumped=0;
-  while(n>MAXSTITCH&&bumped<4&&(o.density||0.4)<0.62){
+  while(n>(IMG.fbCap||MAXSTITCH)&&bumped<4&&(o.density||0.4)<0.62){
     o.density=Math.round(((o.density||0.4)+0.05)*100)/100;
     bumped++;
     n=objStitches(o).length;

@@ -2,6 +2,7 @@
 importScripts('core.js');
 self.onmessage=function(e){
   var d=e.data||{};
+  if(d.ping){self.postMessage({id:d.id,pong:true});return;}
   try{
     self.postMessage({id:d.id,stage:'بحلّل الصورة…',pct:25});
     var res=Emb.imageToPolys(d.data,d.w,d.h,d.opts||{});
