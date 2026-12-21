@@ -198,6 +198,19 @@ function thinFontFor(o){
   return best;
 }
 function thinFontReady(){var n=thinFontFor();return n&&fontDataFor(n)?n:null;}
+/* صندوق الحبر الفعلي للنص: مكان الحروف بالظبط، مش صندوق الخط النظري */
+function inkBoxOf(o){
+  if(!o||o.type!=='text')return null;
+  var sig=[o.text,o.w,o.h,o.font,o.ls,o.ws,o.arc,o.rot,o.x,o.y,o.fx,o.fy,o.letters?1:0].join('|');
+  if(o._inkSig===sig&&o._inkBox)return o._inkBox;
+  try{
+    var ps=objPolys(o),b=[1e9,1e9,-1e9,-1e9];
+    ps.forEach(function(pp){pp.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+    if(b[0]>b[2])return null;
+    o._inkBox=b;o._inkSig=sig;
+    return b;
+  }catch(e){return null;}
+}
 function objPolys(o){
   var polys,cids=[];
   if(o.raw&&o.raw.length){
@@ -518,21 +531,24 @@ function draw(){
   }
   delBtn=null;
   if(sel>=0&&O[sel]){
-    var o=O[sel],cs=[[-o.w/2,-o.h/2],[o.w/2,-o.h/2],[o.w/2,o.h/2],[-o.w/2,o.h/2]];
+    var o=O[sel],_ib=inkBoxOf(o);
+    var _bw=(_ib?(_ib[2]-_ib[0]):o.w),_bh=(_ib?(_ib[3]-_ib[1]):o.h);
+    var _cx=(_ib?(_ib[0]+_ib[2])/2:o.x),_cy=(_ib?(_ib[1]+_ib[3])/2:o.y);
+    var cs=[[-_bw/2,-_bh/2],[_bw/2,-_bh/2],[_bw/2,_bh/2],[-_bw/2,_bh/2]];
     var rad=(o.rot||0)*rotSign(o)*Math.PI/180,ca=Math.cos(rad),sa=Math.sin(rad);
     ctx.strokeStyle='#2f6fed';ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();
-    cs.forEach(function(c,i){var X=o.x+c[0]*ca-c[1]*sa,Y=o.y+c[0]*sa+c[1]*ca,p=toScreen(X,Y);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
+    cs.forEach(function(c,i){var X=_cx+c[0]*ca-c[1]*sa,Y=_cy+c[0]*sa+c[1]*ca,p=toScreen(X,Y);i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);});
     ctx.closePath();ctx.stroke();ctx.setLineDash([]);
     /* مقابض التحجيم على الأربع زوايا */
     handles=[];
     var hs=Math.max(7,view.z*1.9);
     cs.forEach(function(c,i){
-      var X=o.x+c[0]*ca-c[1]*sa, Y=o.y+c[0]*sa+c[1]*ca, p2=toScreen(X,Y);
+      var X=_cx+c[0]*ca-c[1]*sa, Y=_cy+c[0]*sa+c[1]*ca, p2=toScreen(X,Y);
       handles.push({x:p2[0],y:p2[1],sx:(c[0]<0?-1:1),sy:(c[1]<0?-1:1)});
       ctx.beginPath();ctx.rect(p2[0]-hs,p2[1]-hs,hs*2,hs*2);
       ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='#2f6fed';ctx.lineWidth=2;ctx.stroke();
     });
-    var Xh=o.x+o.w/2*ca-(-o.h/2)*sa, Yh=o.y+o.w/2*sa+(-o.h/2)*ca, ph=toScreen(Xh,Yh);
+    var Xh=_cx+_bw/2*ca-(-_bh/2)*sa, Yh=_cy+_bw/2*sa+(-_bh/2)*ca, ph=toScreen(Xh,Yh);
     var rr=Math.max(15,view.z*3.2);
     var dp=[ph[0]+rr*1.15,ph[1]-rr*1.15];
     ctx.beginPath();ctx.arc(dp[0],dp[1],rr,0,Math.PI*2);ctx.fillStyle='#e53935';ctx.fill();
@@ -542,7 +558,7 @@ function draw(){
     ctx.moveTo(dp[0]+rr*0.36,dp[1]-rr*0.36);ctx.lineTo(dp[0]-rr*0.36,dp[1]+rr*0.36);ctx.stroke();
     delBtn={x:dp[0],y:dp[1],r:rr*1.45};
     /* مقبض اللف الحر أعلى الشمال */
-    var Xr=o.x-o.w/2*ca-(-o.h/2)*sa, Yr=o.y-o.w/2*sa+(-o.h/2)*ca, pr=toScreen(Xr,Yr);
+    var Xr=_cx-_bw/2*ca-(-_bh/2)*sa, Yr=_cy-_bw/2*sa+(-_bh/2)*ca, pr=toScreen(Xr,Yr);
     var rw=Math.max(14,view.z*3);
     rotHandle={x:pr[0]-rw*1.2,y:pr[1]-rw*1.2,r:rw*1.5};
     ctx.beginPath();ctx.arc(rotHandle.x,rotHandle.y,rw,0,Math.PI*2);
@@ -3504,6 +3520,19 @@ var NFONT=[['default','نسخ سميك'],['naskh','نسخ'],['kufi','كوفي'],
 var NSIZES=[['180x23','١٨٠×٢٣',180,23],['23x180','٢٣×١٨٠ (عمودي)',23,180],['180x96','١٨٠×٩٦',180,96],['200x200','٢٠٠×٢٠٠',200,200],['100x100','١٠٠×١٠٠',100,100]];
 var NTPL=[['frame','اسم في إطار'],['medal','وسام'],['star','نجمة'],['circle','دائرة'],['heart','قلب']];
 var nsState={tpl:'frame',size:0,name:'محمد'};
+function nsFrameFit(objs,pad){
+  var t=null,f=null;
+  objs.forEach(function(o){if(!t&&o.type==='text')t=o;if(!f&&o.role==='frame')f=o;});
+  if(!t||!f)return;
+  var b=[1e9,1e9,-1e9,-1e9];
+  try{objPolys(t).forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});}catch(e){return;}
+  if(b[0]>b[2])return;
+  var m=(pad===undefined?14:pad);
+  f.w=Math.round((b[2]-b[0])+2*m);
+  f.h=Math.round((b[3]-b[1])+2*m);
+  f.x=Math.round((b[0]+b[2])/2);
+  f.y=Math.round((b[1]+b[3])/2);
+}
 function nsDesign(name,tpl,W,H,font){
   var cx=W/2, cy=H/2, objs=[], s=Math.min(W,H);
   function txt(w,h,dy,col,stitch,dens,ang){var t={type:'text',text:name,x:cx,y:cy+(dy||0),w:Math.max(6,Math.round(w)),h:Math.max(6,Math.round(h)),rot:0,color:col||'#000000',stitch:stitch||'fill',density:dens||0.4,angle:(ang===0?0:(ang||0))};if(font&&font!=='default')t.font=font;return t;}
@@ -3527,6 +3556,7 @@ function nsDesign(name,tpl,W,H,font){
     objs.push(shp({shape:'heart',x:cx,y:cy,w:Math.round(W*0.9),h:Math.round(H*0.88),color:PAL[0],stitch:'fill',density:0.5,angle:0}));
     objs.push(txt(W*0.46,Math.max(9,H*0.42),rh*0.04));
   }
+  nsFrameFit(objs);
   return objs;
 }
 function nsPaint(canvas,objs,W,H){
