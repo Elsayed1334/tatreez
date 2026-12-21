@@ -1667,9 +1667,18 @@ function isLineArt(polys){
   }catch(e){return false;}
 }
 function imgModeSel(){return (el('imgMode')&&el('imgMode').value)||'auto';}
+/* التفرقة الحقيقية: سُمك أرفع خط في الصورة — شعار بخط رفيع = حواف، نص كبير أو صورة = تعبئة */
+function autoModeFor(o,polys){
+  try{
+    if(!polys||polys.length>80)return 'fill';
+    var A=(window.TZAI2&&window.TZAI2.analyze)?window.TZAI2.analyze(o):null;
+    if(A&&A.thinMm>0&&A.thinMm<1.2)return 'outline';
+    return 'fill';
+  }catch(e){return 'fill';}
+}
 function applyImgMode(o,polys){
   var m=imgModeSel();
-  if(m==='auto')m=isLineArt(polys)?'outline':'fill';
+  if(m==='auto')m=autoModeFor(o,polys);
   o.stitch=(m==='outline')?'running':'fill';
   o.density=(m==='outline')?0.4:0.4;
   o._pv=(o._pv||0)+1;o._p2=null;o._sbc=null;
