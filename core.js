@@ -867,8 +867,8 @@ function toDST(blocks,name){
     /* أول حركة من نقطة الصفر لازم تكون JUMP مش غرزة، وإلا الماكينة تخيط خط قطرى */
     moveTo(tx,ty,!bridge);lastJump=!bridge;
     if(bridge)bridged++;
-    /* قفزة محصورة بين قصين: قص قبل التنقل وقص بعد الوصول */
-    if(bi>0&&!bridge)trim();
+    /* قصّة واحدة عند بداية البلوك كفاية — القص بعد الوصول كان بيعمل قصّتين لكل انتقال */
+
     for(var k=1;k<sts.length;k++){
       var st=sts[k];
       if(st.jump){
