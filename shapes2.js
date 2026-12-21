@@ -210,7 +210,7 @@ G["fern"]=["سرخس",function(){var a=[[[0.5,0.95],[0.5,0.1]]];for(var k=0;k<8;
 G["rug"]=["سجادة صلاة",function(){return [rect(0.16,0.12,0.68,0.76),arc(0.5,0.4,0.28,3.14,6.28,24),rect(0.22,0.6,0.56,0.22)];}];
 G["misbaha"]=["مسبحة",function(){var a=[];for(var k=0;k<14;k++){var t=k/14*Math.PI*2;a.push(circle(0.5+0.32*Math.cos(t),0.5+0.32*Math.sin(t),0.03,14));}return a;}];
 G["minaret"]=["مأذنة",function(){return [rect(0.42,0.3,0.16,0.62),arc(0.5,0.3,0.12,3.14,6.28,18),circle(0.5,0.14,0.05,14),rect(0.36,0.46,0.28,0.04)];}];
-G["quran"]=["مصحف",function(){return [rect(0.16,0.24,0.68,0.52),rect(0.23,0.31,0.54,0.38),rect(0.455,0.24,0.09,0.52)];}];
+G["quran"]=["مصحف",function(){return [[[0.08,0.34],[0.47,0.27],[0.47,0.76],[0.08,0.82]],[[0.53,0.27],[0.92,0.34],[0.92,0.82],[0.53,0.76]],rect(0.47,0.27,0.06,0.49)];}];
 G["allah"]=["لفظ الجلالة",function(){return textPoly("الله",70);}];
 G["muhammad"]=["اسم محمد",function(){return textPoly("محمد",70);}];
 G["bismillah"]=["بسم الله",function(){return textPoly("بسم الله",60);}];
