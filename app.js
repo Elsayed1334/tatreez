@@ -2021,9 +2021,21 @@ function syncQuick(){
   if(el('quick_name')){el('quick_name').value=o?(o.text||''):'';el('quick_name').disabled=!o;}
   if(el('quick_font')){el('quick_font').value=o?(o.font||'default'):'default';el('quick_font').disabled=!o;}
 }
+/* الإطار اللي جاي من قالب مربوط بالاسم: يفضل حواليه مهما كتب */
+function refitLinkedFrame(){
+  try{
+    var t=null,f=null,cnt=0;
+    O.forEach(function(o){if(o.type==='text'){cnt++;if(!t)t=o;}if(o.role==='frame'&&!f)f=o;});
+    if(!t||!f||cnt!==1)return;
+    nsFitAll(O,HOOP.w,HOOP.h,14);
+  }catch(e){}
+}
 if(el('quick_name'))el('quick_name').oninput=function(){
   var o=activeTextObj();if(!o)return;
-  o.text=this.value;draw();
+  o.text=this.value;
+  delete o._inkBox;delete o._inkSig;
+  refitLinkedFrame();
+  draw();
   if(sel<0||O[sel]!==o){var idx=O.indexOf(o);if(idx>=0)sel=idx;}
   refreshLayers();refreshProps();
 };
@@ -2673,7 +2685,7 @@ function renderTpl(){
   var t=el('tplbar');t.innerHTML='';
   TPL.forEach(function(p){
     var b=document.createElement('button');b.className='tpl';b.textContent=p[0];
-    b.onclick=function(){pushUndo();O=p[1]();sel=O.length-1;refresh();fitView();};
+    b.onclick=function(){pushUndo();O=p[1]();sel=O.length-1;try{nsFitAll(O,HOOP.w,HOOP.h,14);}catch(e){}refresh();fitView();};
     t.appendChild(b);
   });
   var bc=document.createElement('button');bc.className='tpl';bc.textContent='لوّن التصميم كله';
