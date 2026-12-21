@@ -1219,7 +1219,15 @@ function finishTrace(res){
   }
   fitView(); refresh();
   var n=objStitches(o).length;
-  el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة. غيّر نوع الغرزة من «غرزة عادية» لو عايزها إطار بس.';
+  /* سقف الغرز: لو فوق ٣٠ ألف نزوّد المسافة بين الصفوف (كثافة أقل) بدل ما نسيب الصفحة تتقل */
+  var bumped=0;
+  while(n>MAXSTITCH&&bumped<4&&(o.density||0.4)<0.62){
+    o.density=Math.round(((o.density||0.4)+0.05)*100)/100;
+    bumped++;
+    n=objStitches(o).length;
+  }
+  if(bumped){refresh();n=objStitches(o).length;}
+  el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة'+(bumped?' (قلّلت الكثافة لـ'+o.density+' عشان الغرز تحت السقف)':'')+'. غيّر نوع الغرزة من «غرزة عادية» لو عايزها إطار بس.';
 }
 function importImageFile(file){
   if(!file){el('warn').textContent='مفيش صورة';return;}
@@ -3523,5 +3531,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 154 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 155 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
