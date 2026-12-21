@@ -217,7 +217,7 @@ G["bismillah"]=["بسم الله",function(){return textPoly("بسم الله",6
 G["sa_palmframe"]=["نخلة في إطار",function(){return [circle(0.5,0.5,0.47,52)].concat(window.SHAPELIB.G.palm[1]());}];
 G["sa_swords"]=["سيفين",function(){return [leafP(0.36,0.55,0.36,0.05,-0.85),leafP(0.64,0.55,0.36,0.05,0.85),[[0.3,0.72],[0.7,0.72]]];}];
 G["frameT1"]=["إطار ثلاثي 1",function(){return ring(0.5,0.5,0.48,0.42,56).concat(ring(0.5,0.5,0.42,0.36,56));}];
-G["frameT2"]=["إطار ثلاثي 2",function(){return [ring(0.5,0.5,0.46,0.38,56),ring(0.5,0.5,0.38,0.3,56)];}];
+G["frameT2"]=["إطار ثلاثي 2",function(){return ring(0.5,0.5,0.46,0.38,56).concat(ring(0.5,0.5,0.38,0.3,56));}];
 G["frameWide"]=["إطار عريض",function(){return [rect(0.02,0.28,0.96,0.44),rect(0.07,0.33,0.86,0.34)];}];
 G["frameTicket"]=["إطار تذكرة",function(){return [[[0.06,0.3],[0.94,0.3],[0.9,0.5],[0.94,0.7],[0.06,0.7],[0.1,0.5]]];}];
 G["frameLeaf"]=["إطار أوراق",function(){var a=[];for(var k=0;k<12;k++){var t=k/12*Math.PI*2;a.push(leafP(0.5+0.44*Math.cos(t),0.5+0.44*Math.sin(t),0.1,0.03,t+1.57));}return a;}];
