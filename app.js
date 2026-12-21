@@ -1127,7 +1127,7 @@ function autoRestore(){
     if(d.hoop&&d.hoop.w){HOOP={w:d.hoop.w,h:d.hoop.h};}
     refresh();
     window.__noAuto=false;
-    el('warn').textContent='اترجّع آخر تصميم تلقائي — لو مش عايزه اضغط «تصميم جديد».';
+    el('warn').textContent='اترجّع آخر تصميم تلقائي — لو مش عايزه امسح العناصر من 🗑 أو احفظ تصميم جديد.';
     return true;
   }catch(e){return false;}
 }
