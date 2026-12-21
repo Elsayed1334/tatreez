@@ -3819,6 +3819,39 @@ function libFlipY(it){
     return true;
   }catch(e){return false;}
 }
+/* لف التصميم المستورد ٩٠° حوالين مركزه — للملفات اللي بتيجي واقفة بالطول */
+function libRot90(it){
+  try{
+    var objs=unpackObjects(it.objects||[]),any=false,b=[1e9,1e9,-1e9,-1e9];
+    objs.forEach(function(o){
+      if(!o||!o.raw||!o.raw.length)return;
+      any=true;
+      var st=[];try{st=objStitches(o);}catch(e){}
+      st.forEach(function(q){if(q.x<b[0])b[0]=q.x;if(q.y<b[1])b[1]=q.y;if(q.x>b[2])b[2]=q.x;if(q.y>b[3])b[3]=q.y;});
+    });
+    if(!any||b[0]>b[2])return false;
+    var cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
+    objs.forEach(function(o){
+      if(!o||!o.raw||!o.raw.length)return;
+      /* نقط الجزء نفسه: لف ٩٠° حوالين مركز الجزء */
+      var bb=[1e9,1e9,-1e9,-1e9];
+      o.raw.forEach(function(q){if(q.x<bb[0])bb[0]=q.x;if(q.y<bb[1])bb[1]=q.y;if(q.x>bb[2])bb[2]=q.x;if(q.y>bb[3])bb[3]=q.y;});
+      var ocx=(bb[0]+bb[2])/2, ocy=(bb[1]+bb[3])/2;
+      o.raw=o.raw.map(function(q){var r={};for(var k in q)r[k]=q[k];r.x=ocx+(q.y-ocy);r.y=ocy-(q.x-ocx);return r;});
+      /* مكان الجزء في التصميم: نفس اللف حوالين مركز التصميم */
+      var nx=cx+(o.y-cy), ny=cy-(o.x-cx);
+      o.x=Math.round(nx*100)/100; o.y=Math.round(ny*100)/100;
+      var tw=o.w; o.w=o.h; o.h=tw;
+      delete o._rb;
+    });
+    it.objects=packObjects(objs);
+    if(it.hoop&&it.hoop.w){var hw=it.hoop.w;it.hoop.w=it.hoop.h;it.hoop.h=hw;}
+    var t=thumbFromDesign(it); if(t)it.thumb=t;
+    it.tv=2;
+    libPersist(libGet());
+    return true;
+  }catch(e){return false;}
+}
 var thumbQueue=[],thumbBusy=false;
 function thumbPump(){
   if(thumbBusy)return;
@@ -3875,6 +3908,9 @@ function libCardRender(q){
       var b3=document.createElement('button');b3.type='button';b3.className='fl';b3.textContent='اقلب ↕';
       b3.setAttribute('data-action','lib-flip');b3.setAttribute('data-id',it.id);
       acts.insertBefore(b3,acts.firstChild);
+      var b4=document.createElement('button');b4.type='button';b4.className='fl';b4.textContent='لف ٩٠°';
+      b4.setAttribute('data-action','lib-rot');b4.setAttribute('data-id',it.id);
+      acts.insertBefore(b4,acts.firstChild);
     }
     acts.appendChild(b1);acts.appendChild(b2);d.appendChild(acts);
     grid.appendChild(d);
@@ -4267,6 +4303,15 @@ document.addEventListener('click',function(e){
     else if(act==='el-close'){if(e)e.preventDefault();elSheetClose();}
     else if(act==='el-pick'){if(e)e.preventDefault();elPick(+id);}
     else if(act==='lib-del'){if(e)e.preventDefault();libDeleteItem(id);}
+    else if(act==='lib-rot'){if(e)e.preventDefault();
+      var _ir=libGet().filter(function(x){return x.id===id;})[0];
+      if(_ir&&libRot90(_ir)){
+        var _imr=document.querySelector('.lscard img[data-id="'+id+'"]');
+        if(_imr&&_ir.thumb)_imr.src=_ir.thumb;
+        if(window.libToast)libToast('اتلف ٩٠° — شوف المعاينة');
+        if(window.libDiag)libDiag('لف ٩٠°: '+(_ir.name||''));
+      }else if(window.libToast)libToast('اللف للملفات المستوردة بس');
+    }
     else if(act==='lib-flip'){if(e)e.preventDefault();
       var _it=libGet().filter(function(x){return x.id===id;})[0];
       if(_it&&libFlipY(_it)){
