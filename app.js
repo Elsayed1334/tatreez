@@ -2400,7 +2400,7 @@ if(el('imgWordGo'))el('imgWordGo').onclick=function(){
   var hh=src?Math.max(8,Math.round(src.h*0.22)):22;
   var cx=src?Math.round(src.x+src.w/2):Math.round(HOOP.w/2);
   var cy=src?Math.round(src.y+src.h*0.86):Math.round(HOOP.h/2);
-  var o={type:'text',text:w,x:cx,y:cy,w:wid,h:hh,rot:0,color:PAL[1],stitch:'satin',density:0.35,angle:0,font:(window.__lastFont||'cairo')};
+  var o={type:'text',text:w,x:cx,y:cy,w:wid,h:hh,rot:0,color:PAL[1],stitch:'fill',density:0.4,angle:0};
   addObj(o);
   sel=O.indexOf(o);
   o._pv=(o._pv||0)+1;
