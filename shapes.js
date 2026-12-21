@@ -11,7 +11,7 @@ function flower(cx,cy,petals,r1,r2){var a=[];var n=petals*12;
   for(var i=0;i<n;i++){var t=i/n*Math.PI*2;var rr=r2+(r1-r2)*Math.pow(Math.abs(Math.cos(petals*t/2)),0.7);a.push([cx+rr*Math.cos(t),cy+rr*Math.sin(t)]);}
   return a;}
 function leaf(){var a=[],i;for(i=0;i<=24;i++){var t=i/24*Math.PI;a.push([0.5+0.45*Math.sin(t),0.5-0.45*Math.cos(t)]);}
-  for(i=24;i>=0;i--){var t2=i/24*Math.PI;a.push([0.5-0.45*Math.sin(t2),0.5-0.45*Math.cos(t2)]);}return a;}
+  for(i=24;i>=0;i--){var t2=i/24*Math.PI;a.push([0.5-0.45*Math.sin(t2),0.5-0.45*Math.cos(t2)]);}return [a];}
 function crescent(){return [circle(0.5,0.5,0.46,64),circle(0.66,0.4,0.38,64)];}
 function cloud(){var a=[],cs=[[0.3,0.58,0.2],[0.5,0.46,0.24],[0.7,0.58,0.19]];
   var pts=[];cs.forEach(function(c){for(var i=0;i<32;i++){var t=Math.PI+i/32*Math.PI;pts.push([c[0]+c[2]*Math.cos(t),c[1]+c[2]*Math.sin(t)]);}});
