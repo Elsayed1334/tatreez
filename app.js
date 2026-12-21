@@ -2954,6 +2954,7 @@ window.TZINS={openIns:openIns,insWord:insWord,insShape:insShape};
 window.TZDIAG={densityParts:densityParts,partsFromImportObj:partsFromImportObj,densityGroups:densityGroups,clusterChunks:clusterChunks,rawChunksOf:rawChunksOf,rawBBox:rawBBox};
 window.TZELS={stripThin:stripThin,stripThin2:stripThin2,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
+  var vb=el('verBadge');if(vb)vb.textContent='v120';
   var ib=el('insFab');
   if(ib)ib.onclick=function(e){e.preventDefault();openIns();};
   var sp=el('splitBtn');
@@ -3110,5 +3111,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 119 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 120 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
