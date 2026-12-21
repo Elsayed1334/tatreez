@@ -1137,6 +1137,23 @@ function imgWorker(){
   try{IMGWORKER=new Worker('imgworker.js');}catch(e){IMGWORKER=null;}
   return IMGWORKER;
 }
+function decimatePolys(res,maxPts){
+  /* تبسيط سريع: نشيل نقط من المسارات الطويلة لحد ما العدد ينزل تحت السقف */
+  var polys=(res.polys||[]).map(function(p){return p.slice();});
+  var pts=0;polys.forEach(function(p){pts+=p.length;});
+  var step=1;
+  while(pts>maxPts&&step<16){
+    step*=2;
+    polys=polys.map(function(p){
+      if(p.length<8)return p;
+      var out=[];for(var i=0;i<p.length;i+=step)out.push(p[i]);
+      if(out.length>2&&(out[out.length-1][0]!==p[p.length-1][0]||out[out.length-1][1]!==p[p.length-1][1]))out.push(p[p.length-1]);
+      return out;
+    });
+    pts=0;polys.forEach(function(p){pts+=p.length;});
+  }
+  return {polys:polys,loops:res.loops,pts:pts,decimated:step};
+}
 function simplifyLoop(k,eps,opts,cb){
   if(k>=4){cb(null);return;}
   var next=eps*1.8;
@@ -1179,13 +1196,7 @@ function retraceImg(){
       if(err||!res){el('warn').textContent='مش قادر أحلّل الصورة — جرّب صورة أوضح';return;}
       if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
       /* سقف للنقاط قبل حساب الغرز: الصورة المعقّدة بتولّد آلاف النقاط وبتعلّق الموبايل */
-      if(res.pts&&res.pts>MAXPTS){
-        simplifyLoop(0,eps,opts,function(r2){
-          if(!r2||!r2.polys||!r2.polys.length){el('warn').textContent='الصورة معقّدة جدًا — استخدم صورة أبسط أو أوضح';return;}
-          finishTrace(r2);
-        });
-        return;
-      }
+      if(res.pts&&res.pts>MAXPTS)res=decimatePolys(res,MAXPTS);
       finishTrace(res);
     });
   },40);
@@ -1206,7 +1217,7 @@ function importImageFile(file){
   if(!file){el('warn').textContent='مفيش صورة';return;}
   var url=URL.createObjectURL(file), img=new Image();
   img.onload=function(){
-    var MAX=280, sc=Math.min(1,MAX/Math.max(img.width,img.height));
+    var MAX=240, sc=Math.min(1,MAX/Math.max(img.width,img.height));
     var w=Math.max(8,Math.round(img.width*sc)), h=Math.max(8,Math.round(img.height*sc));
     var c=document.createElement('canvas'); c.width=w; c.height=h;
     var g=c.getContext('2d');
@@ -3500,5 +3511,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 150 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 151 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
