@@ -262,23 +262,19 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax,stagger){
   }
   var y=b[1]+spacing/2;
   while(y<b[3]){
+    /* even-odd على كل المسارات: نجمع كل تقاطعات الخط مع كل الحدود ونرتّبها ونزوّجها.
+       الطريقة دي بتشيل الفراغات جوّه فراغات (نجمة جوّه حلقة) صح. */
+    var xsAll=[];
+    rot.forEach(function(p){
+      if(!p||p.length<3)return;
+      for(var i2=1;i2<p.length;i2++){
+        var yy1=p[i2-1][1],yy2=p[i2][1],xx1=p[i2-1][0],xx2=p[i2][0];
+        if((yy1<=y&&yy2>y)||(yy2<=y&&yy1>y)){var tt=(y-yy1)/(yy2-yy1);xsAll.push(xx1+tt*(xx2-xx1));}
+      }
+    });
+    xsAll.sort(function(a2,b2){return a2-b2;});
     var spans=[];
-    rot.forEach(function(p,idx){
-      if(holes[idx]||p.length<3)return;
-      spans=spans.concat(spansAt(p,y));
-    });
-    rot.forEach(function(p,idx){
-      if(!holes[idx]||p.length<3)return;
-      spansAt(p,y).forEach(function(h){
-        var ns=[];
-        spans.forEach(function(sp){
-          if(sp[1]<=h[0]||sp[0]>=h[1]){ns.push(sp);}
-          else{if(sp[0]<h[0])ns.push([sp[0],h[0]]);if(sp[1]>h[1])ns.push([h[1],sp[1]]);}
-        });
-        spans=ns;
-      });
-    });
-    spans.sort(function(a2,b2){return a2[0]-b2[0];});
+    for(var ix=0;ix+1<xsAll.length;ix+=2){if(xsAll[ix+1]-xsAll[ix]>0.02)spans.push([xsAll[ix],xsAll[ix+1]]);}
     var rev=(rowIdx%2===1);
     var order=rev?spans.slice().reverse():spans;
     for(var k=0;k<order.length;k++){
