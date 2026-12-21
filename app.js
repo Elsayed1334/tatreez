@@ -1205,6 +1205,23 @@ function retraceImg(){
       if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
       /* سقف للنقاط قبل حساب الغرز: الصورة المعقّدة بتولّد آلاف النقاط وبتعلّق الموبايل */
       if(res.pts&&res.pts>MAXPTS)res=decimatePolys(res,MAXPTS);
+      /* صورة بسيطة (شعار/اسم): مسارات قليلة — نعيد التحليل بمقاس أكبر عشان الحروف تبان نضيفة */
+      if((res.polys||[]).length<=24&&IMG.w<380){
+        var big=Math.min(420,Math.max(IMG.w,380));
+        var sc2=big/Math.max(IMG.w,IMG.h), w2=Math.max(8,Math.round(IMG.w*sc2)), h2=Math.max(8,Math.round(IMG.h*sc2));
+        var c2=document.createElement('canvas');c2.width=w2;c2.height=h2;
+        var g2=c2.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,w2,h2);
+        try{g2.filter='blur(0.8px)';}catch(e){}
+        g2.drawImage(IMG.src,0,0,w2,h2);
+        var d2=null;try{d2=g2.getImageData(0,0,w2,h2).data;}catch(e){}
+        if(d2){
+          try{
+            var r2=Emb.imageToPolys(d2,w2,h2,{threshold:thr,targetMM:80,eps:Math.max(1.2,eps*0.8),maxLoops:loops,invert:opts.invert});
+            var p2=0;((r2&&r2.polys)||[]).forEach(function(p){p2+=p.length;});
+            if(r2&&r2.polys&&r2.polys.length&&p2<=MAXPTS*1.6){r2.pts=p2;res=r2;}
+          }catch(e){}
+        }
+      }
       finishTrace(res);
     })(err,res);
   },40);
@@ -1245,7 +1262,7 @@ function importImageFile(file){
     var data;
     try{data=g.getImageData(0,0,w,h).data;}catch(e){el('warn').textContent='مش قادر أقرأ الصورة';URL.revokeObjectURL(url);return;}
     URL.revokeObjectURL(url);
-    IMG.data=data;IMG.w=w;IMG.h=h;IMG.obj=null;
+    IMG.data=data;IMG.w=w;IMG.h=h;IMG.src=img;IMG.obj=null;
     retraceImg();
   };
   img.onerror=function(){el('warn').textContent='الصورة مش مقروءة';URL.revokeObjectURL(url);};
@@ -3531,5 +3548,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 155 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 156 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
