@@ -1638,6 +1638,23 @@ function designSize(d){
   }catch(e){return 0;}
 }
 function libUsed(){var a=libGet(),t=0;for(var i=0;i<a.length;i++)t+=designSize(a[i]);return t;}
+function libExportFile(){
+  try{
+    var arr=libGet();
+    if(!arr.length){el('warn').textContent='المكتبة فاضية — مفيش حاجة تتصدّر';return false;}
+    var payload={app:'tatreez',ver:(window.APPVER||''),exportedAt:new Date().toISOString(),count:arr.length,designs:arr};
+    var json=JSON.stringify(payload);
+    var name='tatreez-library-'+new Date().toISOString().slice(0,10)+'.json';
+    var enc=new TextEncoder().encode(json);
+    download(enc,name);
+    var msg='اتصدّر ملف فيه '+arr.length+' تصميم ('+Math.round(json.length/1048576*10)/10+' ميجا)';
+    el('warn').textContent=msg;
+    if(window.libToast)libToast(msg);
+    if(window.libDiag)libDiag('تصدير المكتبة: '+msg);
+    return true;
+  }catch(e){el('warn').textContent='التصدير فشل: '+((e&&e.message)||e);if(window.libDiag)libDiag('تصدير المكتبة: فشل',e);return false;}
+}
+window.libExportFile=libExportFile;
 function libSpace(){
   var box=el('lsSpace');
   var used=libUsed(),n=libGet().length,mb=used/1048576;
@@ -1819,7 +1836,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
     if(--pending>0)return;
     var saved=libPut(cur);            /* الاستيراد كان بيضيع: الأراي مكانت بتتحفظش */
     libRender();
-    var msg='اتضاف '+added+' تصميم للمكتبة (الإجمالي '+cur.length+')';
+    var msg='اتضاف '+added+' تصميم من الملف (الإجمالي '+cur.length+')';
     if(skipped)msg+=' · تجاهل '+skipped+' ملف مش DST';
     if(dups)msg+=' · اتخطى '+dups+' مكرر';
     if(bad.length)msg+=' · ملفات مش سليمة: '+bad.join('، ');
@@ -2221,6 +2238,11 @@ function libEnsureActions(){
   one.style.minHeight='46px';
   one.textContent='＋ أضف ملف تاني (واحد ورا التاني)';
   acts.insertBefore(one,imp.nextSibling);
+  var ex=document.createElement('button');
+  ex.type='button';ex.className='btn';ex.id='lsExport';ex.style.minHeight='46px';
+  ex.textContent='⤓ صدّر المكتبة كملف (نسخة احتياطية)';
+  ex.onclick=function(e){if(e)e.stopPropagation();libExportFile();};
+  acts.insertBefore(ex,acts.firstChild);
   var cb=document.querySelector('.cloudbox');
   if(cb)acts.appendChild(cb);
   libSaveLabel();
@@ -2494,5 +2516,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 94 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 95 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
