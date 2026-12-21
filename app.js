@@ -1117,7 +1117,7 @@ var IMG={data:null,w:0,h:0,obj:null};
 
 /* ===== استيراد الصور: معالجة في Worker + سبينر + سقف للغرز ===== */
 var IMGWORKER=null, IMGJOB=0, IMGPENDING=null;
-var MAXSTITCH=30000, MAXPTS=7000;
+var MAXSTITCH=30000, MAXPTS=5200;
 function imgSpin(on,txt){
   var s=document.getElementById('imgSpin');
   if(!s){
@@ -3523,5 +3523,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 153 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 154 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
