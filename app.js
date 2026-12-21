@@ -2,6 +2,7 @@
 var PAL=['#e53935','#1e88e5','#43a047','#ffb300','#8e24aa','#00acc1','#f06292','#6d4c41','#000000','#ffffff'];
 var O=[],sel=-1,undoStack=[],redoStack=[],view={z:1,ox:0,oy:0},tool='select',drag=null,delBtn=null;
 var EXPFRAME=true; /* هل الإطار داخل التصدير؟ الإطار طبقة اختيارية */
+var eraseCursor=null;   /* دايرة مؤشر أداة الحذف */
 var handles=[]; /* مقابض تحجيم العنصر المحدد */
 var rotHandle=null; /* مقبض اللف الحر */
 function isFrame(o){return !!(o&&o.role==='frame');}
@@ -502,6 +503,12 @@ function draw(){
       });});
       ctx.restore();
     }
+  }
+  if(tool==='erase'&&eraseCursor&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var rc=ERASE_R()*view.z;
+    ctx.save();ctx.strokeStyle='#e53935';ctx.lineWidth=2;ctx.beginPath();
+    ctx.arc(eraseCursor[0],eraseCursor[1],rc,0,6.283);ctx.stroke();
+    ctx.fillStyle='#e5393522';ctx.fill();ctx.restore();
   }
   if(drag&&drag.mode==='eraseRect'){
     ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle='#e53935';ctx.lineWidth=2;
@@ -1439,6 +1446,23 @@ function segDist2(px,py,ax,ay,bx,by){
   var qx=ax+t*dx,qy=ay+t*dy;
   return (px-qx)*(px-qx)+(py-qy)*(py-qy);
 }
+
+function ERASE_R(){return Math.max(1.2,Math.min(8,20/Math.max(0.2,view.z)));}
+function eraseBrushAt(o,wx,wy,rmm){
+  var src=o.basePolys||o.polys; if(!src)return 0;
+  var r2=rmm*rmm, removed=0, out=[];
+  src.forEach(function(p){
+    var keep=[];
+    p.forEach(function(q){
+      var dx=q[0]-wx, dy=q[1]-wy;
+      if(dx*dx+dy*dy<=r2){removed++;}else keep.push(q);
+    });
+    if(keep.length>=3)out.push(keep);
+    else removed+=keep.length;   /* المسار كله اتمسح */
+  });
+  if(removed){ o.basePolys=out; if(o.round)o.round={}; }
+  return removed;
+}
 function eraseAt(o,wx,wy,maxMM){
   var src=o.basePolys||o.polys; if(!src)return null;
   var max2=maxMM*maxMM, best=null, bd=max2;
@@ -1636,9 +1660,14 @@ cv.addEventListener('pointerdown',function(e){
   if(tool==='erase'&&ensureImgSel(pp)>=0&&O[sel]&&O[sel].type==='img'){
     var oEt=O[sel];
     if(!oEt.basePolys)oEt.basePolys=oEt.polys.map(function(pp9){return pp9.slice();});
+    pushUndo();
     var wE=toWorld(pp[0],pp[1]);
-    drag={mode:'eraseStart',x0:pp[0],y0:pp[1],wx:wE[0],wy:wE[1]};
+    var rem=eraseBrushAt(oEt,wE[0]-oEt.x,wE[1]-oEt.y,ERASE_R());
+    reRound(oEt);refresh();
+    drag={mode:'eraseBrush',lx:pp[0],ly:pp[1],n:rem};
+    eraseCursor=pp.slice();
     try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    el('warn').textContent=rem?('اتمسح '+rem+' نقطة — كمّل سحب على الزيادات، و↶ بيرجّع كله'):'مفيش حاجة تحت صباعك — حرّك شوية أو كبّر';
     return;
   }
   if(tool==='round'&&ensureImgSel(pp)>=0&&O[sel]&&O[sel].type==='img'){
@@ -1743,13 +1772,20 @@ cv.addEventListener('pointermove',function(e){
     el('warn').textContent='الزاوية: '+nr+'°  —  الشكل ده هو اللي بيتصدّر في DST';
     return;
   }
-  if(drag.mode==='eraseStart'){
-    var ddx2=p[0]-drag.x0, ddy2=p[1]-drag.y0;
-    if(Math.hypot(ddx2,ddy2)>10){drag.mode='eraseRect';drag.x1=p[0];drag.y1=p[1];draw();}
+  if(drag.mode==='eraseBrush'){
+    var oB=O[sel];
+    if(!oB)return;
+    var dist=Math.hypot(p[0]-drag.lx,p[1]-drag.ly);
+    if(dist<2){eraseCursor=p.slice();return;}
+    var steps=Math.max(1,Math.ceil(dist/4)), added=0;
+    for(var st=1;st<=steps;st++){
+      var sx=drag.lx+(p[0]-drag.lx)*st/steps, sy=drag.ly+(p[1]-drag.ly)*st/steps;
+      var ww=toWorld(sx,sy);
+      added+=eraseBrushAt(oB,ww[0]-oB.x,ww[1]-oB.y,ERASE_R());
+    }
+    drag.lx=p[0];drag.ly=p[1];drag.n=(drag.n||0)+added;eraseCursor=p.slice();
+    if(added){reRound(oB);refresh();el('warn').textContent='اتمسح '+(drag.n)+' نقطة — ↶ بيرجّع كله';}
     return;
-  }
-  if(drag.mode==='eraseRect'){
-    drag.x1=p[0];drag.y1=p[1];draw();return;
   }
   if(drag.mode==='round'){
     var oR3=O[sel];
@@ -1786,6 +1822,7 @@ cv.addEventListener('pointermove',function(e){
   draw();refreshProps();
 });
 cv.addEventListener('pointerup',function(){
+  if(drag&&drag.mode==='eraseBrush'){eraseCursor=null;drag=null;refreshLayers();return;}
   if(drag&&(drag.mode==='eraseStart'||drag.mode==='eraseRect')&&sel>=0&&O[sel]&&O[sel].type==='img'){
     var oE2=O[sel];
     if(!oE2.basePolys)oE2.basePolys=oE2.polys.map(function(pp3){return pp3.slice();});
