@@ -132,6 +132,54 @@ function textGlyphs(o){
   return g;
 }
 /* ---------- هندسة العنصر ---------- */
+
+/* ===== اختيار الخط: نقرأ ملف الخط من window لو مش متسجل في FONTDATA ===== */
+function minGlyphGap(lay){
+  var gs=lay.glyphs||[],pls=lay.polys||[];
+  if(gs.length<2)return 9;
+  var boxes=[];
+  for(var i=0;i<gs.length;i++){
+    var g=gs[i],b=[1e9,1e9,-1e9,-1e9];
+    for(var k=(g.from||0);k<(g.to||0);k++){
+      var p=pls[k];if(!p)continue;
+      for(var j=0;j<p.length;j++){var q=p[j];if(q[0]<b[0])b[0]=q[0];if(q[0]>b[2])b[2]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[1]>b[3])b[3]=q[1];}
+    }
+    if(b[0]<=b[2])boxes.push(b);
+  }
+  if(boxes.length<2)return 9;
+  boxes.sort(function(a,c){return a[0]-c[0];});
+  var min=9;
+  for(var m=1;m<boxes.length;m++){var gap=boxes[m][0]-boxes[m-1][2];if(gap<min)min=gap;}
+  return min;
+}
+function fontDataFor(name){
+  if(!name||name==='default')return null;
+  if(FONTDATA[name])return FONTDATA[name];
+  var v=FONTVARS[name];
+  if(v&&window[v]){FONTDATA[name]=window[v];return FONTDATA[name];}
+  return null;
+}
+var _thinCache={};
+function thinFontFor(o){
+  /* أقل خط سُمكًا (قلم ≤ 0.09×الارتفاع) للنص الصغير — بيتقاس مرة واحدة وبيتخزن */
+  var key='t';
+  if(_thinCache[key]!==undefined)return _thinCache[key]||null;
+  var best=null,bestW=1e9;
+  var names=Object.keys(FONTVARS);
+  for(var i=0;i<names.length;i++){
+    var fd=fontDataFor(names[i]); if(!fd)continue;
+    var old=FONT; FONT=fd;
+    try{
+      var lay=Emb.layoutText('محمد',40,0.32,{letterGap:0.32});
+      var w=textStrokeWidth(lay.polys);
+      if(w<bestW){bestW=w;best=names[i];}
+    }catch(e){}
+    FONT=old;
+  }
+  _thinCache[key]=best; _thinCache['w']=bestW;
+  return best;
+}
+function thinFontReady(){var n=thinFontFor();return n&&fontDataFor(n)?n:null;}
 function objPolys(o){
   var polys,cids=[];
   if(o.raw&&o.raw.length){
@@ -144,7 +192,9 @@ function objPolys(o){
     });
   }
   if(o.type==='text'){
-    var fd=(o.font&&FONTDATA[o.font])?FONTDATA[o.font]:null, oldF=FONT;
+    var fname=o.font;
+    if((!fname||fname==='default')&&(o.h||40)<30){var tf=thinFontReady();if(tf)fname=tf;}
+    var fd=fontDataFor(fname), oldF=FONT;
     if(fd)FONT=fd;
     var lines=textLines(o.text||' ');
     var em=Math.max(6,o.h||40), lh=em*1.45;
@@ -153,6 +203,13 @@ function objPolys(o){
       var lg=(o.ls===undefined?0.32:o.ls);
       /* تعديل الحروف بيتطبق بعد ملاءمة الصندوق، عشان يبان فعلاً */
       var lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.45:o.ws),arcPct:(o.arc||0)});
+      /* فراغ ≥ 0.3مم بين كل حرفين: نزوّد تباعد الحروف على مستوى التخطيط */
+      for(var tryi=0;tryi<3;tryi++){
+        var mg=minGlyphGap(lay);
+        if(mg>=0.3)break;
+        lg=lg+(0.3-mg)+0.05;
+        lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.45:o.ws),arcPct:(o.arc||0)});
+      }
       var cix=new Array(lay.polys.length);
       (lay.clusters||[]).forEach(function(cl,ci){cl.forEach(function(pi){cix[pi]=ci;});});
       var lp=lay.polys, gidx=new Array(lp.length);
@@ -3359,5 +3416,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 144 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 145 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
