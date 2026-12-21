@@ -279,6 +279,11 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 .insgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;max-height:46vh;overflow:auto}
 .inscell{background:#16233a;color:#e8f0fb;border:1px solid #24344f;border-radius:10px;min-height:42px;font-size:12px;font-weight:700;padding:4px}
 </style>
+<style id="fontcss">
+.fontgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;max-height:42vh;overflow:auto}
+.fcell{background:#0e1829;border:1px solid #22324c;border-radius:10px;padding:4px;cursor:pointer}
+.flab{font-size:10px;color:#8fa3bd;text-align:center;margin-top:2px}
+</style>
 </head>
 <body>
 <button id="insFab" type="button" style="position:fixed;left:12px;bottom:206px;z-index:60;background:#0e6b52;color:#fff;border:0;border-radius:22px;padding:10px 14px;font-weight:800;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.4)">＋ إدخال</button>
@@ -501,7 +506,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="117";
+  var V="118";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -519,7 +524,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=117"></script>
+<script src="app.js?v=118"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>

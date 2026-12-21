@@ -1488,7 +1488,7 @@ function addMyShape(s){
   var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
 }
 function insWord(){
-  var w=el('insWord'), f=el('insFont'), sz=el('insSize');
+  var w=el('insWord'), f=el('insFont'), sz=(el('insSize')||el('insSizeOnly'));
   var kw=((w&&w.value)||'').trim();
   if(!kw){el('warn').textContent='اكتب الكلمة الأول';return;}
   var fn=(f&&f.value)||'default', mm=Math.max(6,num(sz&&sz.value,60));
@@ -1509,6 +1509,57 @@ function insShape(id){
   var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
   el('warn').textContent='اتضاف الشكل في وسط التصميم';
 }
+function drawFontTile(cv,word,fname){
+  var c=cv.getContext('2d'),W=cv.width,H=cv.height;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);
+  c.fillStyle='#0b1422';c.fillRect(0,0,W,H);
+  var fd=FONTDATA[fname];
+  if(!fd){c.fillStyle='#7f8ea3';c.font='600 12px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(fname,W/2,H/2);return;}
+  var oldF=FONT;FONT=fd;
+  try{
+    var polys=Emb.textPolys(word||'محمد',40,0.25,{});
+    var b=[1e9,1e9,-1e9,-1e9];
+    polys.forEach(function(pl){pl.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+    var w=Math.max(0.01,b[2]-b[0]),h=Math.max(0.01,b[3]-b[1]);
+    var k=Math.min((W-14)/w,(H-10)/h);
+    var ox=(W-w*k)/2-b[0]*k, oy=(H-h*k)/2-b[1]*k;
+    c.fillStyle='#e8f0fb';
+    polys.forEach(function(pl){
+      c.beginPath();
+      pl.forEach(function(q,i){var x=ox+q[0]*k,y=oy+q[1]*k;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+      c.closePath();c.fill();
+    });
+  }catch(e){
+    c.fillStyle='#ff9aa2';c.font='11px system-ui';c.textAlign='center';c.fillText('خطأ في الخط',W/2,H/2);
+  }
+  FONT=oldF;
+}
+function insFontGrid(){
+  var host=el('insFonts');if(!host)return;
+  var word=(el('insWord')&&el('insWord').value)||'محمد';
+  host.innerHTML='';
+  Object.keys(FONTVARS).forEach(function(fname){
+    var cell=document.createElement('div');cell.className='fcell';
+    var cv=document.createElement('canvas');cv.width=300;cv.height=110;cv.style.width='100%';cv.style.height='52px';
+    cell.appendChild(cv);
+    var lab=document.createElement('div');lab.className='flab';lab.textContent=fname;cell.appendChild(lab);
+    cell.onclick=function(){
+      var w=(el('insWord')&&el('insWord').value)||'';
+      if(!w){el('warn').textContent='اكتب الكلمة الأول في الخانة فوق';return;}
+      ensureFont(fname,function(){
+        pushUndo();
+        var mm=Math.max(6,num(el('insSize')&&el('insSize').value,60));
+        addObj({type:'text',text:w,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.85,Math.max(mm,w.length*mm*0.5)),h:mm,
+                rot:0,color:PAL[8],stitch:'fill',density:0.45,angle:0,font:fname,name:'كلمة: '+w});
+        var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+        el('warn').textContent='اتضافت «'+w+'» بخط '+fname;
+      });
+    };
+    host.appendChild(cell);
+    drawFontTile(cv,word,fname);
+    ensureFont(fname,function(){drawFontTile(cv,word,fname);});
+  });
+}
 function openIns(){
   var wrap=document.createElement('div');
   var fonts=Object.keys(FONTVARS);
@@ -1517,11 +1568,13 @@ function openIns(){
    +'<label class="lbl">إدخال كلمة</label>'
    +'<input id="insWord" class="inp" placeholder="اكتب الكلمة أو الاسم" value="محمد">'
    +'<div style="display:flex;gap:8px;margin-top:8px">'
-   +'<select id="insFont" class="inp sm" style="flex:2"><option value="default">الخط الافتراضي</option>'+opts+'</select>'
+   +'<input id="insSizeOnly" class="inp sm" type="number" value="60" min="6" step="1" style="flex:1" title="الارتفاع بالمم">'
    +'<input id="insSize" class="inp sm" type="number" value="60" min="6" step="1" style="flex:1" title="الارتفاع بالمم">'
    +'</div>'
    +'<button class="btn" id="insWordBtn" type="button" style="width:100%;margin-top:8px;min-height:46px">إدخال كلمة في التصميم</button>'
    +'</div>'
+   +'<label class="lbl" style="margin-top:14px;display:block">إدخال كلمة — اختار الخط (المعاينة بكلمتك)</label>'
+   +'<div id="insFonts" class="fontgrid"></div>'
    +'<label class="lbl" style="margin-top:14px;display:block">إدخال شكل</label>'
    +'<div id="insGrid" class="insgrid"></div>';
   var grid=wrap.querySelector('#insGrid');
@@ -1533,6 +1586,9 @@ function openIns(){
   });
   modal('إدخال شكل أو كلمة ('+Object.keys(window.SHAPELIB.G).length+' شكل + '+fonts.length+' خط)',wrap);
   var wb=wrap.querySelector('#insWordBtn');if(wb)wb.onclick=function(e){e.preventDefault();insWord();};
+  insFontGrid();
+  var wi=wrap.querySelector('#insWord');
+  if(wi){var tt=null;wi.addEventListener('input',function(){clearTimeout(tt);tt=setTimeout(function(){insFontGrid();},350);});}
 }
 function openLib(){
   var wrap=document.createElement('div');
@@ -3055,5 +3111,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 117 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 118 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
