@@ -590,9 +590,9 @@ function partsFromImportObj(o,maxParts){
      لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
   var minSt=Math.max(20,Math.round(raw.length*0.004));
   var groups=clusterChunks(chunks,1.2,minSt);
-  var TARGET=Math.max(3,Math.min(6,Math.round(chunks.length/6)||4));
+  var TARGET=5;
   var guard=0;
-  while(groups.length>TARGET&&guard<400){
+  while(groups.length>TARGET&&guard<1200){
     guard++;
     var best=null,bd=1e18;
     var boxes=groups.map(rawBBox);
@@ -2632,5 +2632,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 101 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 102 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
