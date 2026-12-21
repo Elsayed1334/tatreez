@@ -134,6 +134,25 @@ function textGlyphs(o){
 /* ---------- هندسة العنصر ---------- */
 
 /* ===== اختيار الخط: نقرأ ملف الخط من window لو مش متسجل في FONTDATA ===== */
+function minClusterGap(lay){
+  /* الفراغ بين المجموعات المتصلة (مش بين حروف الكلمة المتصلة نفسها) */
+  var cls=lay.clusters||[],pls=lay.polys||[];
+  if(cls.length<2)return 9;
+  var boxes=[];
+  for(var i=0;i<cls.length;i++){
+    var b=[1e9,1e9,-1e9,-1e9],any=false;
+    for(var k=0;k<cls[i].length;k++){
+      var p=pls[cls[i][k]];if(!p)continue;any=true;
+      for(var j=0;j<p.length;j++){var q=p[j];if(q[0]<b[0])b[0]=q[0];if(q[0]>b[2])b[2]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[1]>b[3])b[3]=q[1];}
+    }
+    if(any)boxes.push(b);
+  }
+  if(boxes.length<2)return 9;
+  boxes.sort(function(a,c){return a[0]-c[0];});
+  var min=9;
+  for(var m=1;m<boxes.length;m++){var g=boxes[m][0]-boxes[m-1][2];if(g<min)min=g;}
+  return min;
+}
 function minGlyphGap(lay){
   var gs=lay.glyphs||[],pls=lay.polys||[];
   if(gs.length<2)return 9;
@@ -204,10 +223,11 @@ function objPolys(o){
       /* تعديل الحروف بيتطبق بعد ملاءمة الصندوق، عشان يبان فعلاً */
       var lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.45:o.ws),arcPct:(o.arc||0)});
       /* فراغ ≥ 0.3مم بين كل حرفين: نزوّد تباعد الحروف على مستوى التخطيط */
-      for(var tryi=0;tryi<3;tryi++){
-        var mg=minGlyphGap(lay);
+      for(var tryi=0;tryi<2;tryi++){
+        var mg=minClusterGap(lay);
         if(mg>=0.3)break;
-        lg=lg+(0.3-mg)+0.05;
+        var add=Math.min(0.3-mg+0.05,0.3);
+        lg=lg+add;
         lay=Emb.layoutText(L,em,lg,{letterGap:lg,wordGap:(o.ws===undefined?0.45:o.ws),arcPct:(o.arc||0)});
       }
       var cix=new Array(lay.polys.length);
@@ -3416,5 +3436,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 145 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 146 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
