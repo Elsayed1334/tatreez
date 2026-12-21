@@ -1184,7 +1184,7 @@ function retraceImg(){
   /* 0 أو 128 = تلقائي (بيعرف الشكل حتى لو فاتح قوي)، وأي قيمة تانية = يدوي */
   var thr=(!thrV||thrV===128)?'auto':thrV;
   if(thr!=='auto'&&el('imgInv')&&el('imgInv').checked)thr=255-thr;
-  var eps=parseFloat((el('imgEps')&&el('imgEps').value)||1.1);
+  var eps=parseFloat((el('imgEps')&&el('imgEps').value)||2.2);
   var loops=parseInt((el('imgLoops')&&el('imgLoops').value)||40,10);
   var invFlag=(el('imgInv')&&el('imgInv').checked)?true:((IMG.inv===true)?true:false);
   var opts={threshold:thr,targetMM:80,eps:eps,maxLoops:loops,invert:(thr==='auto'&&!invFlag)?undefined:invFlag};
@@ -1225,11 +1225,15 @@ function importImageFile(file){
   if(!file){el('warn').textContent='مفيش صورة';return;}
   var url=URL.createObjectURL(file), img=new Image();
   img.onload=function(){
-    var MAX=240, sc=Math.min(1,MAX/Math.max(img.width,img.height));
+    var MAX=200, sc=Math.min(1,MAX/Math.max(img.width,img.height));
     var w=Math.max(8,Math.round(img.width*sc)), h=Math.max(8,Math.round(img.height*sc));
     var c=document.createElement('canvas'); c.width=w; c.height=h;
     var g=c.getContext('2d');
-    g.fillStyle='#fff'; g.fillRect(0,0,w,h); g.drawImage(img,0,0,w,h);
+    g.fillStyle='#fff'; g.fillRect(0,0,w,h);
+    /* تنعيم خفيف قبل التحليل: بيشيل ضوضاء الصورة اللي بتولّد آلاف المسارات وبتخلي التحليل بطيء */
+    try{g.filter='blur(1.6px)';}catch(e){}
+    g.drawImage(img,0,0,w,h);
+    try{g.filter='none';}catch(e){}
     var data;
     try{data=g.getImageData(0,0,w,h).data;}catch(e){el('warn').textContent='مش قادر أقرأ الصورة';URL.revokeObjectURL(url);return;}
     URL.revokeObjectURL(url);
@@ -3519,5 +3523,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 152 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 153 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
