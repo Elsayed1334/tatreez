@@ -257,6 +257,12 @@ function objPolys(o){
   }
   else if(o.type==='img'&&o.polys&&o.polys.length){polys=o.polys.map(function(p){return p.map(function(q){return [q[0],q[1]];});});}
   else if(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]){polys=window.SHAPELIB.G[o.gen][1]().map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
+  else if(o.gen){
+    /* الشكل من المكتبة الموسّعة ولسه ما اتحمّلش (مثلاً تصميم محفوظ اترجع قبل تحميلها):
+       بنحمّلها ونرسم مربع مؤقت بدل ما الصفحة تقع */
+    if(typeof loadShapes2==='function'){try{loadShapes2(function(){try{refresh();}catch(e){}});}catch(e){}}
+    polys=[[[0,0],[1,0],[1,1],[0,1],[0,0]]].map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});
+  }
   else{polys=unitShape(o.shape).map(function(p){return p.map(function(q){return [q[0]*o.w,q[1]*o.h];});});}
   var b=[1e9,1e9,-1e9,-1e9];
   polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});

@@ -213,7 +213,7 @@ function polyBounds(polys){var b=[1e9,1e9,-1e9,-1e9];polys.forEach(function(p){p
 function running(polys,stitchLen){
   var out=[],jump=true;
   polys.forEach(function(p){
-    if(p.length<2)return;
+    if(!p||p.length<2)return;
     out.push({x:p[0][0],y:p[0][1],jump:true});
     var acc=0;
     for(var i=1;i<p.length;i++){
