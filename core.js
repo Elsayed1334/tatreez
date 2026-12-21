@@ -372,6 +372,9 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
   var groups=(opts.clusters&&opts.clusters.length)?opts.clusters.map(function(cl){return orderPolys(cl);}):groupContours(polys),all=[],last=null;
   var len=opts.stitchLen||stitchLen||3;
   var isFill=(mode==='fill'||mode==='satin'||mode==='tatami');
+  /* التعبئة: الفراغات بتتحسب على كل مسارات العنصر بقاعدة even-odd.
+     التجميع بالاحتواء كان بيخلي فراغات تطلع مليانة لو المركز طلع بره الشكل. */
+  if(isFill&&!(opts.clusters&&opts.clusters.length))groups=[orderPolys(polys)];
   function segInside(a,b,polys){
     /* هل القطعة بين النقطتين داخل الشكل نفسه؟ (تمنع غرز بره الحرف) */
     var n=5,i,t,px,py,c,j;
