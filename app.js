@@ -1562,27 +1562,27 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف نص جديد — اكتب الاسم في خانة «الاسم» فوق.';}
     if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف شكل نجمة — غيّر نوعه من «مكتبة الأشكال» أو من خصائصه.';}
     if(tool==='erase'){
-      if(sel<0||!O[sel]||O[sel].type!=='img'){
-        var ai0=pickImgAt(1e9,1e9);
-        if(ai0>=0){sel=ai0;refresh();}
+      var ai0=(sel<0||!O[sel]||O[sel].type!=='img')?pickImgAt(1e9,1e9):sel;
+      if(ai0>=0&&O[ai0]&&O[ai0].type==='img'){
+        sel=ai0;refresh();
+        el('warn').textContent='دوس على أي زيادة تشيلها، أو اسحب مستطيل حوالين الزيادات وارفع صباعك — وكله قابل للتراجع.';
+      }else{
         tool='select';
         document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
         document.querySelector('.tool[data-tool=select]').classList.add('active');
-        el('warn').textContent='اختار الصورة المستوردة الأول، بعدين دوس «حذف» واضغط على الزيادة اللي عايز تشيلها.';
-      } else {
-        el('warn').textContent='دوس على أي زيادة تشيلها، أو اسحب مستطيل حوالين الزيادات وارفع صباعك — وكله قابل للتراجع.';
+        el('warn').textContent='مفيش صورة مستوردة — استورد صورة الأول بعدين استخدم «حذف».';
       }
     }
     if(tool==='round'){
-      if(sel<0||!O[sel]||O[sel].type!=='img'){
-        var ai1=pickImgAt(1e9,1e9);
-        if(ai1>=0){sel=ai1;refresh();}
+      var ai1=(sel<0||!O[sel]||O[sel].type!=='img')?pickImgAt(1e9,1e9):sel;
+      if(ai1>=0&&O[ai1]&&O[ai1].type==='img'){
+        sel=ai1;refresh();
+        el('warn').textContent='دوس على أي زاوية (النقط الزرقا) تنحني على طول. ضغطة تانية ترجّعها حادة. اسحب من الزاوية تزوّد أو تقلّل الانحناء.';
+      }else{
         tool='select';
         document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
         document.querySelector('.tool[data-tool=select]').classList.add('active');
-        el('warn').textContent='اختار الصورة المستوردة الأول، بعدين دوس «تنعيم» واضغط على الزاوية اللي عايزها تنحني.';
-      } else {
-        el('warn').textContent='دوس على أي زاوية في الشكل تنحني على طول. ضغطة تانية ترجّعها حادة. اسحب من الزاوية تزوّد أو تقلّل الانحناء.';
+        el('warn').textContent='مفيش صورة مستوردة — استورد صورة الأول بعدين استخدم «تنعيم».';
       }
     }
     if(tool==='start'){
