@@ -3187,6 +3187,9 @@ function saveToLibrary(src){
     var arr=libGet();
     var nm=((el('pname')||{}).value||'').trim()||'تصميم';
     var rec={name:nm,ts:Date.now(),hoop:{w:HOOP.w,h:HOOP.h},objects:packObjects(O),thumb:thumb};
+    /* المصغّرة بتترسم من الغرز نفسها ومقصوّصة على التصميم — مش صورة الكانفس كله */
+    try{var _t2=thumbFromDesign(rec);if(_t2)rec.thumb=_t2;}catch(e){}
+    rec.tv=2;
     var idx=-1;
     if(libCurId){for(var q=0;q<arr.length;q++){if(arr[q].id===libCurId){idx=q;break;}}}
     var updated=false;
@@ -3305,12 +3308,8 @@ if(el('libFile'))el('libFile').onchange=function(e){
         var hh=hashDesign({hoop:entry.hoop,objects:entry.objects});  /* من غير الاسم: نفس الملف = نفس البصمة */
         if(seenHash[hh]||seenName[entry.name]){dups++;done();return;}
         /* صورة مصغّرة من التصميم نفسه */
-        var keepO=O,keepSel=sel;
-        try{
-          O=[obj];sel=0;draw();
-          entry.thumb=libThumb();
-        }catch(err){}
-        O=keepO;sel=keepSel;
+        try{entry.thumb=thumbFromDesign(entry);}catch(err){}
+        entry.tv=2;
         cur.push(entry);seenName[entry.name]=1;seenHash[hh]=1;added++;
       }catch(err){bad.push(f.name+' ('+((err&&err.message)||err)+')');}
       done();
@@ -3704,6 +3703,25 @@ function thumbFromDesign(d){
     return c.toDataURL('image/jpeg',0.55);
   }catch(e){return '';}
 }
+/* قلب التصميم رأسياً — للتصميمات المستوردة اللي اتخزنت مقلوبة قبل إصلاح v191 */
+function libFlipY(it){
+  try{
+    var objs=unpackObjects(it.objects||[]),any=false;
+    objs.forEach(function(o){
+      if(o&&o.raw&&o.raw.length){
+        any=true;
+        o.raw=o.raw.map(function(p){var q={};for(var k in p)q[k]=p[k];q.y=-p.y;return q;});
+        delete o._rb;
+      }
+    });
+    if(!any)return false;
+    it.objects=packObjects(objs);
+    var t=thumbFromDesign(it); if(t)it.thumb=t;
+    it.tv=2;
+    libPersist(libGet());
+    return true;
+  }catch(e){return false;}
+}
 var thumbQueue=[],thumbBusy=false;
 function thumbPump(){
   if(thumbBusy)return;
@@ -3713,7 +3731,7 @@ function thumbPump(){
   setTimeout(function(){
     var t=thumbFromDesign(d);
     if(t){
-      d.thumb=t;
+      d.thumb=t;d.tv=2;
       var im=document.querySelector('.lscard img[data-id="'+d.id+'"]');
       if(im){im.src=t;im.style.display='';var ph=document.querySelector('.lscard .ph[data-id="'+d.id+'"]');if(ph)ph.remove();}
       libPersist(libGet());
@@ -3724,7 +3742,7 @@ function thumbPump(){
 }
 function queueThumbs(){
   var arr=libGet(),n=0;
-  arr.forEach(function(d){if(!d.thumb&&n<60){thumbQueue.push(d);n++;}});
+  arr.forEach(function(d){if((!d.thumb||d.tv!==2)&&n<60){thumbQueue.push(d);n++;}});
   thumbPump();
 }
 function libCardRender(q){
@@ -3754,6 +3772,13 @@ function libCardRender(q){
     b1.setAttribute('data-action','lib-open');b1.setAttribute('data-id',it.id);
     var b2=document.createElement('button');b2.type='button';b2.className='dl';b2.textContent='امسح';
     b2.setAttribute('data-action','lib-del');b2.setAttribute('data-id',it.id);
+    var flip=false;
+    try{flip=unpackObjects(it.objects||[]).some(function(o){return o&&o.raw&&o.raw.length;});}catch(e){}
+    if(flip){
+      var b3=document.createElement('button');b3.type='button';b3.className='fl';b3.textContent='اقلب ↕';
+      b3.setAttribute('data-action','lib-flip');b3.setAttribute('data-id',it.id);
+      acts.insertBefore(b3,acts.firstChild);
+    }
     acts.appendChild(b1);acts.appendChild(b2);d.appendChild(acts);
     grid.appendChild(d);
   });
@@ -4145,6 +4170,15 @@ document.addEventListener('click',function(e){
     else if(act==='el-close'){if(e)e.preventDefault();elSheetClose();}
     else if(act==='el-pick'){if(e)e.preventDefault();elPick(+id);}
     else if(act==='lib-del'){if(e)e.preventDefault();libDeleteItem(id);}
+    else if(act==='lib-flip'){if(e)e.preventDefault();
+      var _it=libGet().filter(function(x){return x.id===id;})[0];
+      if(_it&&libFlipY(_it)){
+        var _im=document.querySelector('.lscard img[data-id="'+id+'"]');
+        if(_im&&_it.thumb)_im.src=_it.thumb;
+        if(window.libToast)libToast('اتقلب رأسياً — شوف المعاينة');
+        if(window.libDiag)libDiag('قلب رأسياً: '+(_it.name||''));
+      }else if(window.libToast)libToast('التصميم ده مش مستورد — القلب للملفات المستوردة بس');
+    }
   }catch(err){
     libDiag(null,err);
     try{el('warn').textContent='خطأ: '+((err&&err.message)||err);}catch(_){}
