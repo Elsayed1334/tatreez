@@ -2328,6 +2328,13 @@ if(el('imgThr'))el('imgThr').addEventListener('change',function(){retraceImg();}
 if(el('imgInv'))el('imgInv').onchange=function(){retraceImg();};
 if(el('imgEps'))el('imgEps').onchange=function(){retraceImg();};
 if(el('imgLoops'))el('imgLoops').onchange=function(){retraceImg();};
+
+/* زر «المزيد» بيفتح/يقفل الأدوات الإضافية */
+if(el('moreBtn'))el('moreBtn').onclick=function(){
+  var x=el('railExtra'); if(!x)return;
+  x.hidden=!x.hidden;
+  this.classList.toggle('active',!x.hidden);
+};
 if(el('imgFlipY'))el('imgFlipY').onchange=function(){
   var o=IMG.obj;
   if(!o||o.type!=='img'||!o.polys||!o.polys.length)return;

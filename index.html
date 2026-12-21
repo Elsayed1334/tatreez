@@ -379,21 +379,26 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 
   <div class="body">
     <aside class="rail">
-      <button class="tool active" data-tool="select" title="تحديد">➤</button>
-      <button class="tool" data-tool="text" title="إضافة نص">T</button>
-      <button class="tool" data-tool="shape" title="إضافة شكل">★</button>
-      <button class="tool" data-tool="start" title="تحديد نقطة البداية">◉</button>
-      <div class="rail-sep"></div>
-      <button class="tool" id="zin" title="تكبير">＋</button>
-      <button class="tool" id="zout" title="تصغير">－</button>
-      <button class="tool" id="zfit" title="ملاءمة">⤢</button>
-      <div class="rail-sep"></div>
-      <button class="tool" id="aiBtn" title="تحسين الشكل بAI — تنظيف وإعادة رسم وتبسيط الغرز (كله في المتصفح، مجاني)">AI</button>
-      <button class="tool" id="pasteBtn" title="لصق صورة أو ملف DST/PES — أو Ctrl+V، أو اسحب الملف على اللوحة">لصق</button>
-      <button class="tool" id="rotbtn" title="أفقي / عمودي — يبدّل الاسم بين الوضع الأفقي والوضع العمودي (بيتطبق على DST)">⇄</button>
-      <button class="tool" id="simbtn" title="محاكاة الغرز خطوة بخطوة (تشوف الماكينة بتحط الغرزة فين وبنهي لون)">▶</button>
-      <button class="tool" id="ctr" title="توسيط العنصر في الإطار">⊙</button>
-      <button class="tool" id="rst" title="رجوع للمقاس الأصلي">↺</button>
+      <div class="rgrp">
+        <button class="tool active" data-tool="select" title="تحديد وتحريك العناصر"><span class="tic">➤</span><span class="tcap">تحديد</span></button>
+        <button class="tool" data-tool="text" title="إضافة نص"><span class="tic">T</span><span class="tcap">نص</span></button>
+        <button class="tool" data-tool="shape" title="إضافة شكل"><span class="tic">★</span><span class="tcap">شكل</span></button>
+      </div>
+      <div class="rgrp">
+        <button class="tool" id="zin" title="تكبير"><span class="tic">＋</span><span class="tcap">تكبير</span></button>
+        <button class="tool" id="zout" title="تصغير"><span class="tic">－</span><span class="tcap">تصغير</span></button>
+        <button class="tool" id="zfit" title="ملاءمة"><span class="tic">⤢</span><span class="tcap">ملاءمة</span></button>
+      </div>
+      <button class="tool" id="moreBtn" type="button" title="أدوات أكتر"><span class="tic">⋯</span><span class="tcap">المزيد</span></button>
+      <div class="rgrp extra" id="railExtra" hidden>
+        <button class="tool" data-tool="start" title="تحديد نقطة البداية"><span class="tic">◉</span><span class="tcap">بداية</span></button>
+        <button class="tool" id="aiBtn" title="تحسين الشكل بAI — تنظيف وإعادة رسم وتبسيط الغرز (كله في المتصفح، مجاني)"><span class="tic">AI</span><span class="tcap">تحسين</span></button>
+        <button class="tool" id="pasteBtn" title="لصق صورة أو ملف DST/PES"><span class="tic">لصق</span></button>
+        <button class="tool" id="rotbtn" title="أفقي / عمودي"><span class="tic">⇄</span><span class="tcap">لف</span></button>
+        <button class="tool" id="simbtn" title="محاكاة الغرز"><span class="tic">▶</span><span class="tcap">محاكاة</span></button>
+        <button class="tool" id="ctr" title="توسيط العنصر"><span class="tic">⊙</span><span class="tcap">توسيط</span></button>
+        <button class="tool" id="rst" title="رجوع للمقاس الأصلي"><span class="tic">↺</span><span class="tcap">أصلي</span></button>
+      </div>
       <div id="zoomlvl" title="نسبة التكبير">100%</div>
     </aside>
 
@@ -403,7 +408,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
       <div class="namebar">
         <label>الاسم المطرَّز</label>
         <input id="quick_name" class="inp" placeholder="اكتب الاسم هنا" autocomplete="off">
-        <select id="quick_font" class="inp sm"><option value="default">الخط: افتراضي</option><option value="naskh">نسخ تقليدي</option><option value="kufi">كوفي</option><option value="cairo">القاهرة</option><option value="tajawal">تجوال</option><option value="amiri">أميري (سميك)</option><option value="almarai">المراعي</option><option value="changa">تشانجا</option><option value="messiri">المسيري</option><option value="rakkas">ركّاز (ديواني عريض)</option><option value="lalezar">لاله زار (عريض للتطريز)</option><option value="markazi">مركزي (نسخ حديث)</option><option value="amiri2">أميري (خفيف)</option><option value="notonaskh">نوتو نسخ</option><option value="messiri2">المسيري (عريض)</option><option value="harmattan">هرمتان</option><option value="mada">مدى</option><option value="lateef">لطيف</option><option value="arefruqaa">عارف رقعة</option><option value="notokufi">نوتو كوفي</option><option value="kufam">كوفام</option><option value="marhey">مرحّي</option><option value="alkalami">القلمي</option><option value="qahiri">قاهري</option></select>
+        <select id="quick_font" class="inp sm"><option value="default">الخط: افتراضي</option><option value="naskh">نسخ تقليدي</option><option value="kufi">كوفي</option><option value="tajawal">تجوال</option><option value="amiri">أميري (سميك)</option><option value="almarai">المراعي</option><option value="messiri">المسيري</option><option value="amiri2">أميري (خفيف)</option><option value="notonaskh">نوتو نسخ</option></select>
       </div>
       <div class="canvaswrap"><canvas id="cv" width="1000" height="760"></canvas></div>
       <div class="statusbar">
@@ -531,7 +536,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="159";
+  var V="160";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -549,7 +554,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 <script src="core.js?v=7"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=159"></script>
+<script src="app.js?v=160"></script>
 <script src="extras.js?v=6"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
