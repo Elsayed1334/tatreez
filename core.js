@@ -824,6 +824,8 @@ function toDST(blocks,name){
      الماكينات بتقرا ST وتقارنها بعدد السجلات اللي بتقراها. */
   var body=[];
   var px=0,py=0,trims=0,lastJump=false;
+  /* مفتاح قياس: TZ_NOBRIDGE=1 يوقف التوصيل التلقائي للمقارنة قبل/بعد */
+  var BRANCH_OFF=(typeof window!=='undefined')&&!!window.TZ_NOBRIDGE;
   /* أول سجل قفزة صفرية من نقطة الصفر — ملفات SWF الشغالة كلها بتبدأ كده */
   rec(0,0,'jump');
   function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);body.push(r[0],r[1],r[2]);}
@@ -857,7 +859,7 @@ function toDST(blocks,name){
     var dd=Math.sqrt(Math.pow(tx-px,2)+Math.pow(ty-py,2));
     /* توصيل مباشر (auto-branching): نفس اللون والمسافة قصيرة والاتنين مش مقفولين بقص
        → نمشي بغرزة عادية بدل قص+قفزة+قص. ده بيقلل القصّات والخيط المهدور. */
-    var bridge=!!prev&&sameCol&&!bl.noTrim&&!prev.noTrim&&dd<=45;
+    var bridge=!!prev&&sameCol&&!bl.noTrim&&!prev.noTrim&&dd<=45&&!BRANCH_OFF;
     if(bi>0&&!bridge){
       trim();
       if(!sameCol)rec(0,0,'color');
