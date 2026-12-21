@@ -218,12 +218,30 @@ function rawBBox(st){var b=[1e9,1e9,-1e9,-1e9];st.forEach(function(p){if(p.x<b[0
 function _sArea(p){var a=0;for(var i=0,j=p.length-1;i<p.length;j=i++){a+=(p[j][0]*p[i][1]-p[i][0]*p[j][1]);}return a/2;}
 function _sPerim(p){var s=0;for(var i=0,j=p.length-1;i<p.length;j=i++){s+=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);}return s;}
 function _cIn(q,p){var x=(function(z){var sx=0,sy=0;z.forEach(function(w){sx+=w[0];sy+=w[1];});return [sx/z.length,sy/z.length];})(q),ins=false;for(var i=0,j=p.length-1;i<p.length;j=i++){var xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if(((yi>x[1])!==(yj>x[1]))&&(x[0]<(xj-xi)*(x[1]-yi)/(yj-yi)+xi))ins=!ins;}return ins;}
+function _runs(polys,axis,n){
+  var b=[1e9,1e9,-1e9,-1e9];
+  polys.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+  var runs=[];
+  for(var s=1;s<n;s++){
+    var t=axis?(b[0]+(b[2]-b[0])*s/n):(b[1]+(b[3]-b[1])*s/n),xs=[];
+    polys.forEach(function(p){
+      for(var i=0,j=p.length-1;i<p.length;j=i++){
+        var yi=axis?p[i][1]:p[i][0], yj=axis?p[j][1]:p[j][0];
+        var xi=axis?p[i][0]:p[i][1], xj=axis?p[j][0]:p[j][1];
+        if((yi>t)!==(yj>t))xs.push(xi+(xj-xi)*(t-yi)/(yj-yi));
+      }
+    });
+    xs.sort(function(a,c){return a-c;});
+    for(var k=0;k+1<xs.length;k+=2)runs.push(xs[k+1]-xs[k]);
+  }
+  return runs;
+}
 function textStrokeWidth(pls){
-  /* متوسط عرض عمود الحرف = 2×المساحة/المحيط (تقريب جيد لشريط القلم) */
-  var A=0,P=0;
-  pls.forEach(function(p){A+=Math.abs(_sArea(p));P+=_sPerim(p);});
-  if(P<0.05)return 1.5;
-  return Math.max(0.12,2*A/P);
+  /* عرض عمود الحرف = الوسيط الأصغر لعروض القطع أفقيًا ورأسيًا (سُمك القلم الفعلي) */
+  function med(a){if(!a.length)return 0;a.sort(function(x,y){return x-y;});return a[Math.floor(a.length/2)];}
+  var mh=med(_runs(pls,0,48)), mv=med(_runs(pls,1,48));
+  var s=Math.min(mh||9,mv||9);
+  return Math.max(0.12,s);
 }
 function pullComp(pls,comp){
   /* تعويض الشد: توسيع الحد الخارجي للخارج وضغط الفتحات (العدّادات) للداخل */
@@ -258,9 +276,9 @@ function objStitches(o){
   if(!o._legacy&&(o.word||o.kind==='text'||o.type==='text')){
     /* النص: طول الغرزة وكثافتها بيتحددوا بعرض عمود الحرف نفسه، مش بقيمة ثابتة */
     var sw=textStrokeWidth(pls);
-    slen=Math.min(3,Math.max(0.3,sw*0.9));
-    dens=Math.min(0.55,Math.max(0.28,sw*0.5));
-    var comp=Math.min(0.2,Math.max(0.1,sw*0.12));   /* تعويض شد 0.1–0.2مم */
+    slen=Math.min(2.5,Math.max(0.4,sw*0.9));
+    dens=Math.min(0.5,Math.max(0.28,sw*0.45));
+    var comp=Math.min(0.18,Math.max(0.1,sw*0.08));   /* تعويض شد 0.1–0.2مم */
     pls=pullComp(pls,comp);
     opts.stitchLen=slen;
     o._sw=sw;o._comp=comp;
@@ -3341,5 +3359,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 120 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 144 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
