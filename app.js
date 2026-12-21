@@ -1303,6 +1303,8 @@ function finishTrace(res){
   }
   if(bumped){refresh();n=objStitches(o).length;}
   el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة'+(bumped?' (قلّلت الكثافة لـ'+o.density+' عشان الغرز تحت السقف)':'')+'. غيّر نوع الغرزة من «غرزة عادية» لو عايزها إطار بس.';
+  imgProg(100,'تم');
+  setTimeout(function(){imgProg(false);},450);
 }
 function importImageFile(file){
   if(!file){el('warn').textContent='مفيش صورة';return;}
