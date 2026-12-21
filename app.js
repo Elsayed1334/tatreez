@@ -1480,6 +1480,53 @@ function addMyShape(s){
   addObj({type:'img',polys:JSON.parse(JSON.stringify(s.polys)),x:HOOP.w/2,y:HOOP.h/2,w:Math.round(side),h:Math.round(side),rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:0});
   var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
 }
+function insWord(){
+  var w=el('insWord'), f=el('insFont'), sz=el('insSize');
+  var kw=((w&&w.value)||'').trim();
+  if(!kw){el('warn').textContent='اكتب الكلمة الأول';return;}
+  var fn=(f&&f.value)||'default', mm=Math.max(6,num(sz&&sz.value,60));
+  pushUndo();
+  var obj={type:'text',text:kw,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.85,Math.max(mm,kw.length*mm*0.5)),
+           h:mm,rot:0,color:PAL[8],stitch:'fill',density:0.45,angle:0,font:fn,name:'كلمة: '+kw};
+  addObj(obj);
+  ensureFont(fn,function(){refresh();});
+  var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+  el('warn').textContent='اتضافت كلمة «'+kw+'» بالخط '+fn+' — تقدر تحركها وتكبّرها';
+}
+function insShape(id){
+  pushUndo();
+  var side=Math.min(HOOP.w,HOOP.h)*0.34;
+  addObj({type:'shape',gen:id,x:HOOP.w/2,y:HOOP.h/2,w:Math.round(side),h:Math.round(side),rot:0,
+          color:PAL[0],stitch:'fill',density:0.4,angle:45,
+          name:(window.SHAPELIB&&window.SHAPELIB.G[id]?window.SHAPELIB.G[id][0]:'شكل')});
+  var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+  el('warn').textContent='اتضاف الشكل في وسط التصميم';
+}
+function openIns(){
+  var wrap=document.createElement('div');
+  var fonts=Object.keys(FONTVARS);
+  var opts=fonts.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');
+  wrap.innerHTML='<div class="insbox">'
+   +'<label class="lbl">إدخال كلمة</label>'
+   +'<input id="insWord" class="inp" placeholder="اكتب الكلمة أو الاسم" value="محمد">'
+   +'<div style="display:flex;gap:8px;margin-top:8px">'
+   +'<select id="insFont" class="inp sm" style="flex:2"><option value="default">الخط الافتراضي</option>'+opts+'</select>'
+   +'<input id="insSize" class="inp sm" type="number" value="60" min="6" step="1" style="flex:1" title="الارتفاع بالمم">'
+   +'</div>'
+   +'<button class="btn" id="insWordBtn" type="button" style="width:100%;margin-top:8px;min-height:46px">إدخال كلمة في التصميم</button>'
+   +'</div>'
+   +'<label class="lbl" style="margin-top:14px;display:block">إدخال شكل</label>'
+   +'<div id="insGrid" class="insgrid"></div>';
+  var grid=wrap.querySelector('#insGrid');
+  Object.keys(window.SHAPELIB.G).forEach(function(id){
+    var b=document.createElement('button');b.type='button';b.className='inscell';
+    b.textContent=window.SHAPELIB.G[id][0];
+    b.onclick=function(){insShape(id);};
+    grid.appendChild(b);
+  });
+  modal('إدخال شكل أو كلمة ('+Object.keys(window.SHAPELIB.G).length+' شكل + '+fonts.length+' خط)',wrap);
+  var wb=wrap.querySelector('#insWordBtn');if(wb)wb.onclick=function(e){e.preventDefault();insWord();};
+}
 function openLib(){
   var wrap=document.createElement('div');
   var cats=Object.keys(window.SHAPELIB.CATS);
@@ -2841,9 +2888,12 @@ function splitPart(i){
   sel=i;commit();elRender();
   el('warn').textContent='اتفصل لعنصرين';
 }
+window.TZINS={openIns:openIns,insWord:insWord,insShape:insShape};
 window.TZDIAG={densityParts:densityParts,partsFromImportObj:partsFromImportObj,densityGroups:densityGroups,clusterChunks:clusterChunks,rawChunksOf:rawChunksOf,rawBBox:rawBBox};
 window.TZELS={stripThin:stripThin,stripThin2:stripThin2,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
+  var ib=el('insFab');
+  if(ib)ib.onclick=function(e){e.preventDefault();openIns();};
   var sp=el('splitBtn');
   if(sp)sp.onclick=function(e){e.preventDefault();if(sel>=0)splitPart(sel);};
   var a=el('addWordBtn'),b=el('addShapeBtn');
@@ -2998,5 +3048,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 115 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 116 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
