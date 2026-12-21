@@ -506,7 +506,8 @@ function refreshLayers(){
   O.forEach(function(o,i){
     var d=document.createElement('div');
     d.className='layer'+(i===sel?' active':'');
-    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+(o.type==='text'?(o.text||'نص'):(o.type==='img'?('صورة ('+(o.polys?o.polys.length:0)+' مسار)'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||'')))))+(isFrame(o)?' <b class="frb">إطار</b>':'')+(o.role==='underlay'?' <b class="frb ub">خلفية</b>':'')+'</span>';
+    var nmTxt=(o.name?o.name+' · ':'')+(o.type==='text'?(o.text||'نص'):(o.type==='img'?('صورة ('+(o.polys?o.polys.length:0)+' مسار)'):(o.type==='import'?('جزء مستورد '+(o.raw?o.raw.length:0)+' غرزة'):(o.gen&&window.SHAPELIB&&window.SHAPELIB.G[o.gen]?window.SHAPELIB.G[o.gen][0]:('شكل '+(o.shape||''))))));
+    d.innerHTML='<span class="dot" style="background:'+o.color+'"></span><span class="nm">'+nmTxt+(isFrame(o)?' <b class="frb">إطار</b>':'')+(o.role==='underlay'?' <b class="frb ub">خلفية</b>':'')+'</span>';
     var up=document.createElement('button');up.className='x';up.textContent='▲';up.title='لتحت';
     up.onclick=function(e){e.stopPropagation();if(i>0){var t=O[i-1];O[i-1]=O[i];O[i]=t;sel=i-1;commit(false);}};
     var dn=document.createElement('button');dn.className='x';dn.textContent='▼';dn.title='لفوق';
@@ -939,10 +940,15 @@ function sizeWarn(o){
   var msg=over?('العنصر '+Math.round(o.w)+'×'+Math.round(o.h)+' مم أكبر من الإطار '+Math.round(HOOP.w)+'×'+Math.round(HOOP.h)+' مم — هيطلع بره الإطار، تقدر تكمّل أو تكبّر الإطار من ▣'):'';
   setTimeout(function(){if(el('warn'))el('warn').textContent=msg;},60);  /* بعد ما refresh يفضّي السطر */
 }
+function applyToSelected(fn){
+  if(multiMode&&multiSet.length){pushUndo();multiSet.forEach(function(i){if(O[i])fn(O[i]);});commit();return true;}
+  return false;
+}
 bind('p_w',function(o,v){
   var raw=parseFloat(v); if(!isFinite(raw))return;         /* الخانة فاضية: نسيبها زي ما هي */
   var nw=tom(v), r=o.h/Math.max(1,o.w);
   if(!(nw>0))return;                       /* خانة حرة: بناخد الرقم زي ما هو */
+  if(applyToSelected(function(x){var rr=x.h/Math.max(1,x.w);x.w=nw;if(el('p_lock')&&el('p_lock').checked)x.h=nw*rr;}))return;
   o.w=nw;
   if(el('p_lock')&&el('p_lock').checked){o.h=nw*r;if(el('p_h'))el('p_h').value=Math.round(o.h);}
   sizeWarn(o);
@@ -951,6 +957,7 @@ bind('p_h',function(o,v){
   var raw=parseFloat(v); if(!isFinite(raw))return;
   var nh=tom(v), r=o.w/Math.max(1,o.h);
   if(!(nh>0))return;
+  if(applyToSelected(function(x){var rr=x.w/Math.max(1,x.h);x.h=nh;if(el('p_lock')&&el('p_lock').checked)x.w=nh*rr;}))return;
   o.h=nh;
   if(el('p_lock')&&el('p_lock').checked){o.w=nh*r;if(el('p_w'))el('p_w').value=Math.round(o.w);}
   sizeWarn(o);
@@ -1608,7 +1615,7 @@ function libSpace(){
   var box=el('lsSpace');
   var used=libUsed(),n=libGet().length,mb=used/1048576;
   if(box){
-    box.textContent='المساحة المستخدمة: '+mb.toFixed(1)+' ميجا من 1000 ميجا · '+n+' تصميم';
+    box.textContent='المساحة المستخدمة: '+mb.toFixed(1)+' ميجا من '+Math.round(LIB_CAP/1048576)+' ميجا · '+n+' تصميم';
     box.className='libstat'+(mb>=1000?' libfull':(mb>=800?' libwarn':''));
   }
   var top=el('lsTop5');
@@ -1704,7 +1711,7 @@ function libStats(){
     var k='__tzt';localStorage.setItem(k,'1');ok=(localStorage.getItem(k)==='1')?'شغال':'مقفول';localStorage.removeItem(k);
   }catch(e){ok='مقفول ('+((e&&e.name)||'error')+')';}
   var mb=(libUsed()/1048576);
-  box.textContent='المكتبة: '+n+' تصميم · '+mb.toFixed(1)+' من 1000 ميجا · التخزين '+ok;
+  box.textContent='المكتبة: '+n+' تصميم · '+mb.toFixed(1)+' من '+Math.round(LIB_CAP/1048576)+' ميجا · التخزين '+ok;
 }
 function saveToLibrary(src){
   try{
@@ -2362,5 +2369,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 85 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 86 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
