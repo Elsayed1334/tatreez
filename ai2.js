@@ -146,6 +146,11 @@
     if(!(o.polys&&o.polys.length)){say('المحلل بيشتغل على العناصر المستوردة من صورة أو ملف DST');return;}
     var A=analyze(o);
     if(!A){say('مش قادر أحلل العنصر ده');return;}
+    /* نخلي رقم «قبل» هو نفس رقم الغرز اللي التطبيق بيعرضه، عشان الأرقام ماتختلفش */
+    try{
+      var appSt=T().objStitches(o);
+      if(appSt&&appSt.length){A.stitches=appSt.length;}
+    }catch(e){}
     var ov=document.createElement('div');ov.className='aiov';
     var rows=[];
     function row(key,label,val,bad,fix){
