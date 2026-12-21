@@ -265,7 +265,9 @@ function objStitches(o){
     opts.stitchLen=slen;
     o._sw=sw;o._comp=comp;
   }
-  var st=Emb.buildStitches(pls,md,dens,(o.angle===0?0:(o.angle||0)),slen,1,opts)[0].stitches;
+  var ang=(o.angle===0?0:(o.angle||0));
+  if(o._test){if(o._test.dens!=null)dens=o._test.dens;if(o._test.len!=null)slen=o._test.len;if(o._test.angle!=null)ang=o._test.angle;if(o._test.mode)md=o._test.mode;if(o._test.comp!=null){pls=pullComp(pls,o._test.comp);}}
+  var st=Emb.buildStitches(pls,md,dens,ang,slen,1,opts)[0].stitches;
   if(!st.length)return st;
   var s=objStart(o),bi=0,bd=1e18;
   for(var i=0;i<st.length;i++){var dx=st[i].x-s[0],dy=st[i].y-s[1],d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}
