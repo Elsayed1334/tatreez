@@ -1540,7 +1540,7 @@ function insFontGrid(){
   host.innerHTML='';
   Object.keys(FONTVARS).forEach(function(fname){
     var cell=document.createElement('div');cell.className='fcell';
-    var cv=document.createElement('canvas');cv.width=300;cv.height=110;cv.style.width='100%';cv.style.height='52px';
+    var cv=document.createElement('canvas');cv.width=340;cv.height=150;cv.style.width='100%';cv.style.height='62px';
     cell.appendChild(cv);
     var lab=document.createElement('div');lab.className='flab';lab.textContent=fname;cell.appendChild(lab);
     cell.onclick=function(){
@@ -1568,7 +1568,6 @@ function openIns(){
    +'<label class="lbl">إدخال كلمة</label>'
    +'<input id="insWord" class="inp" placeholder="اكتب الكلمة أو الاسم" value="محمد">'
    +'<div style="display:flex;gap:8px;margin-top:8px">'
-   +'<input id="insSizeOnly" class="inp sm" type="number" value="60" min="6" step="1" style="flex:1" title="الارتفاع بالمم">'
    +'<input id="insSize" class="inp sm" type="number" value="60" min="6" step="1" style="flex:1" title="الارتفاع بالمم">'
    +'</div>'
    +'<button class="btn" id="insWordBtn" type="button" style="width:100%;margin-top:8px;min-height:46px">إدخال كلمة في التصميم</button>'
@@ -3111,5 +3110,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 118 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 119 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
