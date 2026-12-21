@@ -375,6 +375,7 @@ function objStitchBlocks(o){
   if(o._sbc&&o._sbc.sig===sig)return o._sbc.v;
   var v=objStitchBlocks0(o);
   o._sbc={sig:sig,v:v};
+  o._p2=null;   /* مسار الرسم بيتخزّن من جديد */
   return v;
 }
 function objStitchBlocks0(o){
@@ -407,9 +408,9 @@ function buildBlocks(list){
   var src=(list||O);
   if(list&&list!==O)src=orderedForExport(src); /* مسار التصدير */
   src.forEach(function(o){
-    objStitchBlocks(o).forEach(function(st){
+    objStitchBlocks(o).forEach(function(st,si){
       if(!st||!st.length)return;
-      blocks.push({color:o.color,stitches:st,role:o.role||''});
+      blocks.push({color:o.color,stitches:st,role:o.role||'',o:o,i:si});
     });
   });
   return blocks;
@@ -452,7 +453,24 @@ function draw(){
   visBlocks.forEach(function(bl){
     var isW=bl.color==='#ffffff';
     var isFr=!EXPFRAME&&bl.role==='frame';
-    function strokePath(){
+    /* المسار بيتحسب مرة واحدة في إحداثيات التصميم وبعدين بيترسم بالتحويل — أسرع بكتير في السحب والتكبير */
+    function strokePath(lw){
+      var P=(bl.o&&bl.o._p2&&bl.o._p2[bl.i])||null;
+      if(!P&&window.Path2D){
+        try{
+          P=new Path2D();var up2=true;
+          bl.stitches.forEach(function(s){
+            if(s.jump||up2){P.moveTo(s.x,s.y);up2=false;}else{P.lineTo(s.x,s.y);}
+          });
+          if(bl.o){bl.o._p2=bl.o._p2||[];bl.o._p2[bl.i]=P;}
+        }catch(e){P=null;}
+      }
+      if(P){
+        ctx.save();ctx.setTransform(view.z,0,0,view.z,view.ox,view.oy);
+        ctx.lineWidth=lw/view.z;ctx.stroke(P);ctx.restore();
+        return;
+      }
+      ctx.lineWidth=lw;
       ctx.beginPath();var up=true;
       bl.stitches.forEach(function(s){
         var p=toScreen(s.x,s.y);
@@ -461,11 +479,11 @@ function draw(){
       ctx.stroke();
     }
     if(isFr){
-      ctx.strokeStyle='#c9d4e6';ctx.lineWidth=Math.max(0.8,view.z*0.14);strokePath();
+      ctx.strokeStyle='#c9d4e6';strokePath(Math.max(0.8,view.z*0.14));
     }else if(isW){
-      if(view.z>=2.5){ctx.strokeStyle='#dfe5ee';ctx.lineWidth=Math.max(0.8,view.z*0.14);strokePath();}
+      if(view.z>=2.5){ctx.strokeStyle='#dfe5ee';strokePath(Math.max(0.8,view.z*0.14));}
     }else{
-      ctx.strokeStyle=bl.color;ctx.lineWidth=Math.max(1.0,view.z*0.2);strokePath();
+      ctx.strokeStyle=bl.color;strokePath(Math.max(1.0,view.z*0.2));
     }
   });
   blocks.forEach(function(bl){total+=bl.stitches.length;});
