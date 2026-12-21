@@ -261,9 +261,14 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 .verline b{color:#f0e2b6;font-weight:800}
 .verline button{background:#1d2c46;color:#f0e2b6;border:1px solid #d4a72c;border-radius:8px;padding:6px 10px;font-weight:800;font-size:11px;min-height:34px}
 </style>
+<style id="numscss">
+#numsBtn{position:fixed;left:10px;bottom:calc(150px + 52px);z-index:92;background:#111c30;color:#cfe0f5;border:1px solid #2a3a58;border-radius:18px;padding:8px 12px;font-weight:700;font-size:11.5px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+@media (max-width:820px){#numsBtn{bottom:calc(84px + env(safe-area-inset-bottom) + 114px)}}
+</style>
 </head>
 <body>
 <button id="editFab" type="button" data-action="open-elements" title="تعديل التصميم — كل شكل بصورته">✎ تعديل</button>
+<button id="numsBtn" type="button" title="إظهار/إخفاء أرقام العناصر على الكانفس">إظهار الأرقام</button>
 <button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ تصميم جديد</button>
 <div id="libSheet" class="libsheet" aria-hidden="true">
   <div class="lsh">
@@ -479,7 +484,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="96";
+  var V="97";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -497,7 +502,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=96"></script>
+<script src="app.js?v=97"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>

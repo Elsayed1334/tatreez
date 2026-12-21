@@ -387,7 +387,7 @@ function draw(){
       ctx.direction='inherit';ctx.textAlign='center';
     }
   }
-  O.forEach(function(o,i){
+  if(window.__showNums)O.forEach(function(o,i){
     var sp=objStart(o),p=toScreen(sp[0],sp[1]);
     ctx.beginPath();ctx.arc(p[0],p[1],Math.max(7,view.z*2.2),0,Math.PI*2);
     ctx.fillStyle='#00c853';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();
@@ -1675,6 +1675,23 @@ function designSize(d){
   }catch(e){return 0;}
 }
 function libUsed(){var a=libGet(),t=0;for(var i=0;i<a.length;i++)t+=designSize(a[i]);return t;}
+/* إظهار/إخفاء أرقام العناصر — مخفية افتراضيًا وتتحفظ في الإعدادات */
+try{window.__showNums=(localStorage.getItem('tz_shownums')==='1');}catch(e){window.__showNums=false;}
+function numsLabel(){
+  var b=el('numsBtn');
+  if(b)b.textContent=window.__showNums?'إخفاء الأرقام':'إظهار الأرقام';
+}
+function toggleNums(){
+  window.__showNums=!window.__showNums;
+  try{localStorage.setItem('tz_shownums',window.__showNums?'1':'0');}catch(e){}
+  numsLabel();draw();
+  el('warn').textContent=window.__showNums?'الأرقام ظاهرة على الكانفس':'الأرقام مخفية';
+}
+window.toggleNums=toggleNums;
+setTimeout(function(){
+  var b=el('numsBtn');
+  if(b){b.onclick=function(e){e.preventDefault();e.stopPropagation();toggleNums();};numsLabel();}
+},1200);
 function libExportFile(){
   try{
     var arr=libGet();
@@ -2553,5 +2570,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 96 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 97 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
