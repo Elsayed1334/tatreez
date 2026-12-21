@@ -227,6 +227,15 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 .top5row button{background:#3a1620;color:#ffb4b4;border:1px solid #5a2230;border-radius:8px;padding:6px 10px;font-weight:800;font-size:11px}
 .libtop5 .btn{margin-top:8px;width:100%;min-height:40px}
 </style>
+<style id="elcss">
+.elrow{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid #22314e;background:#111c30;border-radius:11px;margin-bottom:6px;cursor:pointer}
+.elrow.on{border-color:#d4a72c;background:#1d2c46}
+.elnum{flex:0 0 30px;height:30px;border-radius:50%;background:#2f6fed;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.elmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.elmid b{font-size:12.5px;color:#f0e2b6;font-weight:800}
+.elmid span{font-size:11px;color:#9fb0c6}
+.eldot{flex:0 0 14px;height:14px;border-radius:4px;border:1px solid #ffffff33}
+</style>
 </head>
 <body>
 <button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ تصميم جديد</button>
@@ -244,6 +253,10 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
     <div id="lsDiag" class="libstat">آخر عملية: — / آخر خطأ: —</div>
     <div id="lsActions"></div>
   </div>
+</div>
+<div id="elSheet" class="libsheet" aria-hidden="true">
+  <div class="lsh"><b>عناصر التصميم</b><span id="elCount" class="lsc"></span><button class="ico" id="elClose" type="button" data-action="el-close" title="إغلاق">✕</button></div>
+  <div class="lsbody"><div id="elList"></div></div>
 </div>
 <div id="mobbar" aria-label="أزرار سريعة"><span></span></div>
 <div class="app">
@@ -268,6 +281,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
       <button class="btn mi" id="mSavep" type="button" data-fw="savep">↓ حفظ المشروع كملف</button>
       <button class="btn mi" id="mOpenp" type="button" data-fw="openp">↑ فتح مشروع محفوظ</button>
       <button class="btn mi" id="mSz" type="button" data-fw="szBtn">▣ مقاس الإطار والوحدة</button>
+      <button class="btn mi" id="mEls" type="button" data-action="open-elements">☰ العناصر المرقّمة</button>
       <button class="btn mi" id="mExpMore" type="button" data-fw="expMore">⋯ صيغ تصدير تانية</button>
       <button class="btn sm" id="moreClose" type="button" title="إغلاق">✕ إغلاق</button>
       <input type="file" id="filein" accept="application/json" hidden>
@@ -427,14 +441,14 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
       </div>
       <div id="libList" class="lib"></div>
       <div class="dh">العناصر والترتيب</div>
-      <div class="edbar"><button class="btn sm" id="explodeBtn" type="button">✂ فكّ التصميم المستورد لأجزاء</button><button class="btn sm" id="multiBtn" type="button">☑ تحديد متعدد</button><button class="btn sm" id="multiDel" type="button">امسح المحدد</button></div>
+      <div class="edbar"><button class="btn sm" id="explodeBtn" type="button">✂ فكّ التصميم المستورد لأجزاء</button><button class="btn sm" id="multiBtn" type="button">☑ تحديد متعدد</button><button class="btn sm" id="multiDel" type="button">امسح المحدد</button><button class="btn sm" id="elBtn2" type="button" data-action="open-elements">☰ العناصر المرقّمة</button></div>
       <div id="layers" class="layers"></div>
     </aside>
   </div>
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="88";
+  var V="89";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -452,7 +466,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=88"></script>
+<script src="app.js?v=89"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>

@@ -531,15 +531,12 @@ function refreshLayers(){
 }
 /* ===== تعديل أي حاجة: فكّ التصميم المستورد لأجزاء + تحديد متعدد ===== */
 var multiSet=[], multiMode=false;
-function explodeImport(){
-  if(sel<0||!O[sel]){el('warn').textContent='اختار التصميم المستورد الأول';return false;}
-  var o=O[sel];
-  if(!o.raw||!o.raw.length){el('warn').textContent='العنصر ده مش تصميم مستورد (مفيش غرز خام)';return false;}
+function partsFromImportObj(o,maxParts){
+  if(!o||!o.raw||!o.raw.length)return null;
   var raw=o.raw, b=rawBBox(raw);
   var bw=Math.max(0.01,b[2]-b[0]), bh=Math.max(0.01,b[3]-b[1]);
   var sx=o.w/bw, sy=o.h/bh, cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
   var rad=(o.rot||0)*Math.PI/180, ca=Math.cos(rad), sa=Math.sin(rad);
-  /* نقسم عند كل قفزة (تغيير لون/بلوك) */
   var chunks=[], cur=[];
   for(var i=0;i<raw.length;i++){
     var pt=raw[i];
@@ -547,10 +544,8 @@ function explodeImport(){
     cur.push(pt);
   }
   if(cur.length)chunks.push(cur);
-  if(chunks.length<2){el('warn').textContent='التصميم كتلة واحدة — مفيش أجزاء تتفك';return false;}
-  var MAXP=30, group=Math.ceil(chunks.length/MAXP);
-  pushUndo();
-  var parts=[];
+  if(chunks.length<2)return null;
+  var MAXP=maxParts||30, group=Math.ceil(chunks.length/MAXP), parts=[];
   for(var g=0;g<chunks.length;g+=group){
     var sub=[];
     for(var k=g;k<Math.min(g+group,chunks.length);k++)sub=sub.concat(chunks[k]);
@@ -566,6 +561,15 @@ function explodeImport(){
       rot:o.rot||0, color:PAL[parts.length%PAL.length], stitch:'import', name:'جزء '+(parts.length+1)
     });
   }
+  return parts.length>1?parts:null;
+}
+function explodeImport(){
+  if(sel<0||!O[sel]){el('warn').textContent='اختار التصميم المستورد الأول';return false;}
+  var o=O[sel];
+  if(!o.raw||!o.raw.length){el('warn').textContent='العنصر ده مش تصميم مستورد (مفيش غرز خام)';return false;}
+  var parts=partsFromImportObj(o,30);
+  if(!parts){el('warn').textContent='التصميم كتلة واحدة — مفيش أجزاء تتفك';return false;}
+  pushUndo();
   O.splice(sel,1);
   parts.forEach(function(pp){O.push(pp);});
   sel=O.length-parts.length;
@@ -1851,10 +1855,11 @@ if(el('libFile'))el('libFile').onchange=function(e){
         p.stitches.forEach(function(q){if(q.x<b[0])b[0]=q.x;if(q.y<b[1])b[1]=q.y;if(q.x>b[2])b[2]=q.x;if(q.y>b[3])b[3]=q.y;});
         var w=Math.max(1,b[2]-b[0]),h=Math.max(1,b[3]-b[1]);
         var obj={type:'import',raw:p.stitches,x:Math.round(w)/2+5,y:Math.round(h)/2+5,w:Math.round(w),h:Math.round(h),rot:0,color:PAL[8],stitch:'import',name:f.name};
+        var _parts=partsFromImportObj(obj,30);   /* الفكّ التلقائي: أي DST مستورد يدخل مقسّم لعناصره */
         var entry={id:'d'+Date.now()+Math.random().toString(36).slice(2,7),
                    name:'DST '+(cur.length+1)+' — '+Math.round(w)+'×'+Math.round(h)+' مم — '+p.stitches.length+' غرزة',
                    ts:Date.now(),hoop:{w:Math.ceil(w*1.1),h:Math.ceil(h*1.1)},
-                   objects:packObjects([obj]),thumb:''};
+                   objects:packObjects(_parts||[obj]),thumb:''};
         var hh=hashDesign({hoop:entry.hoop,objects:entry.objects});  /* من غير الاسم: نفس الملف = نفس البصمة */
         if(seenHash[hh]||seenName[entry.name]){dups++;done();return;}
         /* صورة مصغّرة من التصميم نفسه */
@@ -2299,6 +2304,52 @@ function libCardRender(q){
   });
   thumbPump();
 }
+function elTypeName(o){
+  if(!o)return '';
+  if(o.type==='text')return 'نص';
+  if(o.type==='import')return 'جزء مستورد';
+  if(o.type==='img')return 'صورة';
+  if(isFrame(o))return 'إطار';
+  return 'شكل';
+}
+function elSheetOpen(){
+  var sh=el('elSheet'); if(!sh)return;
+  elRender();
+  sh.classList.add('on');sh.setAttribute('aria-hidden','false');
+  document.documentElement.classList.add('libopen');
+}
+function elSheetClose(){
+  var sh=el('elSheet'); if(!sh)return;
+  sh.classList.remove('on');sh.setAttribute('aria-hidden','true');
+  document.documentElement.classList.remove('libopen');
+}
+function elPick(i){
+  if(!(i>=0&&i<O.length))return;
+  sel=i;multiSet=[];multiMode=false;
+  elSheetClose();refresh();openDockFor();
+  var o=O[i];
+  el('warn').textContent='العنصر '+(i+1)+' — '+elTypeName(o)+' '+Math.round(o.w)+'×'+Math.round(o.h)+' مم';
+}
+function elRender(){
+  var box=el('elList'); if(!box)return;
+  var cnt=el('elCount'); if(cnt)cnt.textContent=O.length+' عنصر';
+  box.innerHTML='';
+  if(!O.length){var e=document.createElement('div');e.className='lsempty';e.textContent='مفيش عناصر — ضيف نص أو شكل أو استورد DST';box.appendChild(e);return;}
+  O.forEach(function(o,i){
+    var row=document.createElement('div');row.className='elrow'+(i===sel?' on':'');
+    var num=document.createElement('span');num.className='elnum';num.textContent=(i+1);
+    var mid=document.createElement('div');mid.className='elmid';
+    var t1=document.createElement('b');t1.textContent=elTypeName(o)+(o.name?' · '+o.name:'');
+    var t2=document.createElement('span');
+    var st=0;try{st=objStitches(o).length;}catch(e){}
+    t2.textContent=Math.round(o.w)+'×'+Math.round(o.h)+' مم · '+st+' غرزة';
+    mid.appendChild(t1);mid.appendChild(t2);
+    var dot=document.createElement('span');dot.className='eldot';dot.style.background=o.color||'#333';
+    row.appendChild(num);row.appendChild(mid);row.appendChild(dot);
+    row.onclick=function(){elPick(i);};
+    box.appendChild(row);
+  });
+}
 function libSheetOpen(){
   libEnsureActions();
   if(!libSheetEl)return;
@@ -2369,6 +2420,9 @@ document.addEventListener('click',function(e){
       f.click();
     }
     else if(act==='lib-open'){if(e)e.preventDefault();libOpenItem(id);}
+    else if(act==='open-elements'){if(e)e.preventDefault();elSheetOpen();}
+    else if(act==='el-close'){if(e)e.preventDefault();elSheetClose();}
+    else if(act==='el-pick'){if(e)e.preventDefault();elPick(+id);}
     else if(act==='lib-del'){if(e)e.preventDefault();libDeleteItem(id);}
   }catch(err){
     libDiag(null,err);
@@ -2392,5 +2446,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 88 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 89 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
