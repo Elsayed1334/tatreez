@@ -1114,6 +1114,53 @@ function newText(t){
   addObj({type:'text',text:t||'اسمك',x:sp[0],y:sp[1],w:100,h:36,rot:0,color:PAL[1],stitch:'fill',density:0.45,angle:0});
 }
 var IMG={data:null,w:0,h:0,obj:null};
+
+/* ===== استيراد الصور: معالجة في Worker + سبينر + سقف للغرز ===== */
+var IMGWORKER=null, IMGJOB=0, IMGPENDING=null;
+var MAXSTITCH=30000, MAXPTS=7000;
+function imgSpin(on,txt){
+  var s=document.getElementById('imgSpin');
+  if(!s){
+    s=document.createElement('div');s.id='imgSpin';
+    s.style.cssText='position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:9999;background:#0b1422ee;color:#fff;border:1px solid #24344f;border-radius:14px;padding:14px 18px;font:600 14px system-ui,sans-serif;display:none;box-shadow:0 8px 30px #0007';
+    s.innerHTML='<span style="display:inline-block;width:14px;height:14px;border:2px solid #ffffff55;border-top-color:#ffd35c;border-radius:50%;vertical-align:-2px;margin-inline-end:8px" class="sp"></span><span id="imgSpinTxt">بشتغل…</span>';
+    document.body.appendChild(s);
+    var st=document.createElement('style');st.textContent='#imgSpin .sp{animation:imgspin .8s linear infinite}@keyframes imgspin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(st);
+  }
+  var t=document.getElementById('imgSpinTxt');
+  if(t&&txt)t.textContent=txt;
+  s.style.display=on?'block':'none';
+}
+function imgWorker(){
+  if(IMGWORKER)return IMGWORKER;
+  try{IMGWORKER=new Worker('imgworker.js');}catch(e){IMGWORKER=null;}
+  return IMGWORKER;
+}
+function simplifyLoop(k,eps,opts,cb){
+  if(k>=4){cb(null);return;}
+  var next=eps*1.8;
+  imgSpin(true,'ببسّط التفاصيل…');
+  traceAsync(IMG.data,IMG.w,IMG.h,{threshold:opts.threshold,targetMM:opts.targetMM,eps:next,maxLoops:opts.maxLoops,invert:opts.invert},function(err,res){
+    if(err||!res){cb(null);return;}
+    if(res.pts&&res.pts>MAXPTS){simplifyLoop(k+1,next,opts,cb);return;}
+    imgSpin(false);cb(res);
+  });
+}
+function traceAsync(data,w,h,opts,cb){
+  var wk=imgWorker();
+  if(!wk){var r0=Emb.imageToPolys(data,w,h,opts);var p0=0;(r0.polys||[]).forEach(function(p){p0+=p.length;});cb(null,{polys:r0.polys,loops:r0.loops,pts:p0});return;}
+  var id=++IMGJOB;
+  IMGPENDING=id;
+  wk.onmessage=function(e){
+    var d=e.data||{};
+    if(d.id!==IMGPENDING)return;
+    if(!d.ok){cb(new Error(d.error||'فشل'),null);return;}
+    cb(null,{polys:d.polys,loops:d.loops,pts:d.pts});
+  };
+  var copy=new Uint8ClampedArray(data);
+  wk.postMessage({id:id,data:copy,w:w,h:h,opts:opts},[copy.buffer]);
+}
 function retraceImg(){
   if(!IMG.data){el('warn').textContent='استورد صورة الأول';return;}
   var thrV=parseInt((el('imgThr')&&el('imgThr').value)||0,10);
@@ -1123,8 +1170,27 @@ function retraceImg(){
   var eps=parseFloat((el('imgEps')&&el('imgEps').value)||1.1);
   var loops=parseInt((el('imgLoops')&&el('imgLoops').value)||40,10);
   var invFlag=(el('imgInv')&&el('imgInv').checked)?true:((IMG.inv===true)?true:false);
-  var res=Emb.imageToPolys(IMG.data,IMG.w,IMG.h,{threshold:thr,targetMM:80,eps:eps,maxLoops:loops,invert:(thr==='auto'&&!invFlag)?undefined:invFlag});
-  if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
+  var opts={threshold:thr,targetMM:80,eps:eps,maxLoops:loops,invert:(thr==='auto'&&!invFlag)?undefined:invFlag};
+  imgSpin(true,'بحلّل الصورة…');
+  el('warn').textContent='بحلّل الصورة…';
+  setTimeout(function(){
+    traceAsync(IMG.data,IMG.w,IMG.h,opts,function(err,res){
+      imgSpin(false);
+      if(err||!res){el('warn').textContent='مش قادر أحلّل الصورة — جرّب صورة أوضح';return;}
+      if(!res.polys||!res.polys.length){el('warn').textContent='مفيش خطوط واضحة — جرّب تغيّر الحدّة أو تعكس الألوان';return;}
+      /* سقف للنقاط قبل حساب الغرز: الصورة المعقّدة بتولّد آلاف النقاط وبتعلّق الموبايل */
+      if(res.pts&&res.pts>MAXPTS){
+        simplifyLoop(0,eps,opts,function(r2){
+          if(!r2||!r2.polys||!r2.polys.length){el('warn').textContent='الصورة معقّدة جدًا — استخدم صورة أبسط أو أوضح';return;}
+          finishTrace(r2);
+        });
+        return;
+      }
+      finishTrace(res);
+    });
+  },40);
+}
+function finishTrace(res){
   var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
   if(o){pushUndo();o.polys=res.polys;}
   else{
@@ -3434,5 +3500,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 148 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 150 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
