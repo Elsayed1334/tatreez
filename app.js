@@ -1594,16 +1594,46 @@ function libPut(arr){
   libPersist(arr);
   return true;
 }
+var LIB_CAP=100*1048576;   /* سقف التطبيق: ١٠٠ ميجا */
+function designSize(d){
+  try{
+    var s=JSON.stringify(d&&d.objects||[]);
+    var b=(typeof Blob!=='undefined')?new Blob([s]).size:s.length;
+    var t=(d&&d.thumb)?Math.round(d.thumb.length*0.75):0;
+    return b+t;
+  }catch(e){return 0;}
+}
+function libUsed(){var a=libGet(),t=0;for(var i=0;i<a.length;i++)t+=designSize(a[i]);return t;}
 function libSpace(){
   var box=el('lsSpace');
-  function show(txt){if(box)box.textContent=txt;}
-  if(!navigator.storage||!navigator.storage.estimate){show('');return;}
-  navigator.storage.estimate().then(function(q){
-    var used=(q.usage||0)/1048576, all=(q.quota||0)/1048576;
-    var n=libGet().length;
-    show('المساحة المستخدمة: '+used.toFixed(1)+' ميجا من '+all.toFixed(0)+' ميجا · '+n+' تصميم');
-  }).catch(function(){show('');});
+  var used=libUsed(),n=libGet().length,mb=used/1048576;
+  if(box){
+    box.textContent='المساحة المستخدمة: '+mb.toFixed(1)+' ميجا من 100 ميجا · '+n+' تصميم';
+    box.className='libstat'+(mb>=100?' libfull':(mb>=80?' libwarn':''));
+  }
+  var top=el('lsTop5');
+  if(top){
+    if(mb>=80){
+      var arr=libGet().slice().sort(function(a,b){return designSize(b)-designSize(a);}).slice(0,5);
+      var h='<b>أكبر '+(mb>=100?'خمسة':'5')+' تصميمات — امسح واحد لو المساحة ضاقت:</b>';
+      top.innerHTML=h;
+      arr.forEach(function(d){
+        var row=document.createElement('div');row.className='top5row';
+        var nm=document.createElement('span');nm.textContent=(d.name||'بدون اسم')+' — '+(designSize(d)/1048576).toFixed(1)+' ميجا';
+        var b=document.createElement('button');b.type='button';b.textContent='امسح';
+        b.setAttribute('data-action','lib-del');b.setAttribute('data-id',d.id);
+        row.appendChild(nm);row.appendChild(b);top.appendChild(row);
+      });
+      if(mb>=100&&window.TZCLOUD&&TZCLOUD.pushAll){
+        var up=document.createElement('button');up.type='button';up.className='btn sm gold';up.textContent='ارفع المكتبة للسحابة';
+        up.onclick=function(){TZCLOUD.pushAll();};
+        top.appendChild(up);
+      }
+      top.style.display='';
+    }else{top.innerHTML='';top.style.display='none';}
+  }
 }
+
 function libBoot(){
   if(libBooted)return Promise.resolve();
   libBooted=true;
@@ -1673,7 +1703,8 @@ function libStats(){
     try{bytes=Math.round(JSON.stringify(arr).length/1024);}catch(e){bytes=0;}
     var k='__tzt';localStorage.setItem(k,'1');ok=(localStorage.getItem(k)==='1')?'شغال':'مقفول';localStorage.removeItem(k);
   }catch(e){ok='مقفول ('+((e&&e.name)||'error')+')';}
-  box.textContent='المكتبة على الجهاز: '+n+' تصميم · '+bytes+' كيلوبايت · التخزين '+ok;
+  var mb=(libUsed()/1048576);
+  box.textContent='المكتبة: '+n+' تصميم · '+mb.toFixed(1)+' من 100 ميجا · التخزين '+ok;
 }
 function saveToLibrary(src){
   try{
@@ -1688,6 +1719,16 @@ function saveToLibrary(src){
     var idx=-1;
     if(libCurId){for(var q=0;q<arr.length;q++){if(arr[q].id===libCurId){idx=q;break;}}}
     var updated=false;
+    var used=libUsed(), oldSize=(idx>=0?designSize(arr[idx]):0);
+    if(used-oldSize+designSize(rec)>LIB_CAP){
+      var msg='المكتبة وصلت 100 ميجا — امسح تصميم قديم أو ارفعه للسحابة';
+      el('warn').textContent=msg;
+      if(window.libToast)libToast(msg);
+      if(window.libDiag)libDiag('حفظ: مرفوض — السقف 100 ميجا');
+      libSpace();
+      if(window.TZLIB&&!libSheetEl.classList.contains('on'))libSheetOpen();
+      return false;
+    }
     if(idx>=0){ rec.id=libCurId; arr[idx]=rec; updated=true; }
     else { rec.id=uid(); arr.push(rec); libCurId=rec.id; }
     if(!libPut(arr)){
@@ -2320,5 +2361,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 83 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 84 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
