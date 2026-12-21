@@ -585,13 +585,17 @@ function partsFromImportObj(o,maxParts){
   }
   if(cur.length)chunks.push(cur);
   if(chunks.length<2)return null;
-  /* تجميع ذكي: ربط مكاني + دمج الصغير في الأقرب */
-  var linkMM=Math.max(1.2,Math.min(3.0,Math.min(bw,bh)/40));
-  var minSt=Math.max(25,Math.round(raw.length*0.01));
-  var groups=clusterChunks(chunks,linkMM,minSt);
-  /* لو الأجزاء أكتر من ١٢، نربطهم أكتر شوية */
-  var tries=0;
-  while(groups.length>12&&tries<4){linkMM*=1.6;groups=clusterChunks(chunks,linkMM,minSt*1.5);tries++;}
+  /* تجميع ذكي: نجرّب مسافات ربط من الصغير للكبير ونختار أكبر ربط
+     لسه بيدي ٤ أجزاء على الأقل (الهدف ٤–٦ مش ٣٠) */
+  var minSt=Math.max(20,Math.round(raw.length*0.004));
+  var cands=[0.8,1.1,1.5,2.0,2.6,3.4,4.5];
+  var groups=null,bestGroups=null,bestL=cands[0];
+  for(var ci=0;ci<cands.length;ci++){
+    var g2=clusterChunks(chunks,cands[ci],minSt);
+    if(g2.length>=4){bestGroups=g2;bestL=cands[ci];}
+    else{if(!bestGroups)bestGroups=g2;break;}
+  }
+  groups=bestGroups||clusterChunks(chunks,cands[0],minSt);
   var parts=[];
   groups.forEach(function(sub){
     if(!sub.length)return;
@@ -2614,5 +2618,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 98 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 99 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
