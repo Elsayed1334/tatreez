@@ -69,7 +69,8 @@
   #mobbar #numsBtn{order:5;background:#111c30!important;color:#cfe0f5!important;border:1px solid #2a3a58!important}
   #mobbar #editFab{order:6;background:#1d2c46!important;color:#f0e2b6!important;border:1px solid #d4a72c!important}
   #mobbar #xdk{order:1;position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important}
-  #mobbar #xdk button{padding:11px 16px!important;border-radius:22px!important;font-size:13px!important;font-weight:800}
+  #mobbar #xdk{flex:1 1 0!important;min-width:0;display:flex}
+  #mobbar #xdk button{padding:8px 4px!important;border-radius:12px!important;font-size:10.5px!important;font-weight:800;width:100%;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tb-sec #dup,.tb-sec #del{font-size:0!important;justify-content:flex-start}
   .tb-sec #dup:after{content:'نسخ العنصر';font-size:13px}
   .tb-sec #del:after{content:'حذف العنصر';font-size:13px}
@@ -83,7 +84,7 @@
   .dock>.dh:first-child{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);border-radius:16px 16px 0 0}
   #dockClose{display:inline-flex!important}
   /* شريط سفلي ثابت */
-  #mobbar{position:fixed;left:0;right:0;bottom:0;z-index:94;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(11,20,36,.55),rgba(11,20,36,.97) 40%);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
+  #mobbar{position:fixed;left:0;right:0;bottom:0;z-index:94;display:flex;gap:5px;padding-inline:8px!important;justify-content:space-between;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(11,20,36,.55),rgba(11,20,36,.97) 40%);backdrop-filter:blur(6px);border-top:1px solid var(--line)}
   #newFab{position:static!important;left:auto!important;bottom:auto!important;box-shadow:0 6px 16px rgba(0,0,0,.35)}
   #ordBtn{position:static!important;right:auto!important;bottom:auto!important;left:auto!important;top:auto!important}
 }
@@ -516,7 +517,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="126";
+  var V="127";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -534,7 +535,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=4"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=126"></script>
+<script src="app.js?v=127"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
@@ -572,5 +573,6 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 })();
 </script>
 <!--itqan-net-footer--><nav class="itqan-net" aria-label="مواقع شبكة إتقان" style="margin:28px 0 0;padding:16px 12px;border-top:1px solid rgba(128,128,128,.35);display:flex;flex-wrap:wrap;gap:10px 22px;justify-content:center;align-items:center;font-size:13px;line-height:1.9;text-align:center"><b style="font-weight:700">شبكة إتقان:</b> <a href="https://wasla.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">وصلة — دليل محلات</a> <a href="https://taj.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">تاج — تصميم فساتين</a> <a href="https://eqtbas.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">اقتباس</a> <a href="https://itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">إتقان IFRS</a> <a href="https://athkar.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">أذكار</a> <a href="https://network.itqan-ifrs.com/" style="color:inherit;text-decoration:none;border-bottom:1px dotted rgba(128,128,128,.6)">كل مواقع الشبكة</a></nav>
-<div id="verBadge">v120</div>
+<div id="verBadge">v</div>
+<script>try{document.getElementById("verBadge").textContent="v"+(window.V||"127");}catch(e){}</script>
 </body></html>

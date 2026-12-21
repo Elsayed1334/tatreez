@@ -3038,7 +3038,7 @@ document.addEventListener('keydown',function(e){
 });
 setTimeout(function(){
   updateUndoBtns();
-  var vb=el('verBadge');if(vb)vb.textContent='v120';
+  var vb=el('verBadge');if(vb)vb.textContent='v'+(window.V||'127');
   var ib=el('insFab');
   if(ib)ib.onclick=function(e){e.preventDefault();openIns();};
   var sp=el('splitBtn');
