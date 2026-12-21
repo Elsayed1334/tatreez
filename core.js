@@ -788,7 +788,8 @@ function toDST(blocks,name){
   var total=0;
   seq.forEach(function(bl){total+=bl.stitches.length;});
   var b=[1e9,1e9,-1e9,-1e9],has=false;
-  seq.forEach(function(bl){bl.stitches.forEach(function(st){has=true;var x=st.x*10,y=st.y*10;
+  /* الملف القياسي +Y لفوق: بنكتب -y عشان الماكينة تقرا التصميم صح */
+  seq.forEach(function(bl){bl.stitches.forEach(function(st){has=true;var x=st.x*10,y=-st.y*10;
     if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});});
   if(!has){b=[0,0,0,0];}
   /* توسيط التصميم على نقطة الصفر: هيدر DST بيقيس من مركز التصميم (+X/-X/+Y/-Y) */
@@ -841,16 +842,16 @@ function toDST(blocks,name){
     if(!sts.length)return;
     var f=sts[0];
     /* أول حركة من نقطة الصفر لازم تكون JUMP مش غرزة، وإلا الماكينة تخيط خط قطرى */
-    moveTo(f.x*10-ccx,f.y*10-ccy,true);lastJump=true;
+    moveTo(f.x*10-ccx,-f.y*10-ccy,true);lastJump=true;
     /* قفزة محصورة بين قصين: قص قبل التنقل وقص بعد الوصول، فمفيش خيط ظاهر بين الكلمات */
     if(bi>0)trim();
     for(var k=1;k<sts.length;k++){
       var st=sts[k];
       if(st.jump){
         /* جوه الحرف نفسه: قفزة بدون قص — القص بس بين الحروف (بداية كل بلوك) */
-        moveTo(st.x*10-ccx,st.y*10-ccy,true);lastJump=true;
+        moveTo(st.x*10-ccx,-st.y*10-ccy,true);lastJump=true;
       }else{
-        moveTo(st.x*10-ccx,st.y*10-ccy,false);lastJump=false;
+        moveTo(st.x*10-ccx,-st.y*10-ccy,false);lastJump=false;
       }
     }
   });

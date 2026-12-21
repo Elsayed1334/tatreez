@@ -479,8 +479,9 @@
       if (b2 === 0xC3) { colors++; continue; }
       var r = dstRec(b0, b1, b2);
       x += r.dx; y += r.dy;
-      if (r.jump) { jumps++; out.push({ x: x / 10, y: y / 10, jump: true }); }
-      else out.push({ x: x / 10, y: y / 10, jump: false });
+      /* DST القياسي: +Y لفوق، والشاشة +Y لتحت — لازم نقلب Y وإلا القالب المستورد يطلع مقلوب */
+      if (r.jump) { jumps++; out.push({ x: x / 10, y: -y / 10, jump: true }); }
+      else out.push({ x: x / 10, y: -y / 10, jump: false });
     }
     return { stitches: out, jumps: jumps, colors: colors };
   }
