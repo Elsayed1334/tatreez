@@ -24,12 +24,22 @@
 
   function hash(s){var h=5381;for(var i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}return 'd'+(h>>>0).toString(36)+'_'+s.length.toString(36);}
 
-  /* رفع تصميم واحد أو المكتبة كلها */
-  async function put(designs){
+  /* رفع تصميم واحد أو المكتبة كلها — بتقدّم وأخطاء ظاهرة */
+  function prog(i,n,msg){
+    var bar=el('cloudBar'), box=el('cloudProg');
+    if(box)box.textContent=msg;
+    if(bar){bar.style.display='';bar.value=n?Math.round(i*100/n):0;}
+  }
+  async function put(designs,onProgress){
     var a=A();if(!a)throw new Error('NOAUTH');
-    var t=await tok(),base=docBase(a.uid),ok=0,fail=0;
+    var t=await tok(),base=docBase(a.uid),ok=0,fail=0,errs={},big=[];
+    var n=designs.length,i=0;
     for(var d of designs){
+      i++;
       var data=JSON.stringify({name:d.name,hoop:d.hoop,objects:d.objects});
+      var size=data.length+(d.thumb?d.thumb.length:0);
+      if(size>950000){big.push((d.name||'تصميم')+' ('+Math.round(size/1024)+' كيلو)');fail++;errs['أكبر من حد Firestore ١ ميجا']=1;
+        if(onProgress)onProgress(i,n);continue;}
       var docId=hash(data);
       var body={fields:{
         name:{stringValue:String(d.name||'تصميم')},
@@ -40,10 +50,21 @@
       }};
       try{
         var r=await fetch(base+'/'+docId,{method:'PATCH',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)});
-        if(r.ok)ok++;else fail++;
-      }catch(e){fail++;}
+        if(r.ok){ok++;}
+        else{
+          fail++;
+          var txt='';try{txt=await r.text();}catch(e){}
+          var reason='HTTP '+r.status;
+          if(r.status===403)reason='صلاحيات مرفوضة (403) — راجع Firestore rules';
+          else if(r.status===401)reason='الجلسة انتهت (401) — سجّل دخول تاني';
+          else if(r.status===400)reason='طلب مرفوض (400)';
+          errs[reason]=1;
+        }
+      }catch(e){fail++;errs['شبكة: '+((e&&e.message)||e)]=1;}
+      if(onProgress)onProgress(i,n);
+      if(i%5===0)await new Promise(function(r){setTimeout(r,60);});
     }
-    return {ok:ok,fail:fail};
+    return {ok:ok,fail:fail,errs:Object.keys(errs),big:big};
   }
   async function list(){
     var a=A();if(!a)return null;
@@ -116,13 +137,27 @@
 
   async function pushAll(){
     var cur=[];
-    try{cur=JSON.parse(localStorage.getItem('tz_library_v1')||'[]')||[];}catch(e){}
+    try{cur=(window.libGet?window.libGet():JSON.parse(localStorage.getItem('tz_library_v1')||'[]'))||[];}catch(e){}
     if(!cur.length){say('المكتبة فاضية');return;}
-    say('برفع '+cur.length+' تصميم…');
+    if(!A()){say('محتاج تسجيل دخول الأول');return;}
+    var n=cur.length;
+    prog(0,n,'بترفع 0 من '+n+'…');
+    say('بترفع '+n+' تصميم…');
     try{
-      var r=await put(cur);
-      say('اترفع '+r.ok+' تصميم للسحابة'+(r.fail?(' — فشل '+r.fail+' (غالبًا صلاحيات Firestore)'):''));
-    }catch(e){say('الرفع فشل: '+(e.message==='NOAUTH'?'محتاج تسجيل دخول':'')+' '+e.message);}
+      var r=await put(cur,function(i,nn){prog(i,nn,'بترفع '+i+' من '+nn+'…');});
+      prog(n,n,'خلص الرفع');
+      var msg='اترفع '+r.ok+' تصميم من '+n;
+      if(r.fail)msg+=' — فشل '+r.fail+(r.errs.length?(' ('+r.errs.slice(0,2).join(' · ')+')'):'');
+      if(r.big&&r.big.length)msg+=' · أكبر من الحد: '+r.big.slice(0,3).join('، ');
+      say(msg);
+      if(window.libToast)libToast(msg);
+      if(window.libDiag)libDiag('رفع للسحابة: '+msg);
+    }catch(e){
+      var m=(e&&e.message==='NOAUTH')?'محتاج تسجيل دخول':'';
+      say('الرفع فشل: '+(m||((e&&e.message)||e)));
+      prog(0,n,'الرفع وقف');
+      if(window.libDiag)libDiag('رفع للسحابة: فشل',e);
+    }
   }
   async function pullAll(){
     say('بنزّل من السحابة…');
