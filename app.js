@@ -2330,7 +2330,7 @@ if(el('imgEps'))el('imgEps').onchange=function(){retraceImg();};
 if(el('imgLoops'))el('imgLoops').onchange=function(){retraceImg();};
 
 /* زر «المزيد» بيفتح/يقفل الأدوات الإضافية */
-if(el('moreBtn'))el('moreBtn').onclick=function(){
+if(el('railMore'))el('railMore').onclick=function(){
   var x=el('railExtra'); if(!x)return;
   x.hidden=!x.hidden;
   this.classList.toggle('active',!x.hidden);
