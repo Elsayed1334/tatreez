@@ -84,13 +84,11 @@ function learnStitch(v){
   reorderStitch();
 }
 
-var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJWAAL',
-  amiri:'FONT_AMIRI',almarai:'FONT_ALMARAI',changa:'FONT_CHANGA',messiri:'FONT_MESSIRI',
-  rakkas:'FONT_RAKKAS',lalezar:'FONT_LALEZAR',markazi:'FONT_MARKAZI',amiri2:'FONT_AMIRI2',notonaskh:'FONT_NOTONASKH',messiri2:'FONT_MESSIRI2',
-  harmattan:'FONT_HARMATTAN2',mada:'FONT_MADA2',lateef:'FONT_LATEEF2',arefruqaa:'FONT_AREFFRUQAA2',
-  notokufi:'FONT_NOTOKUFI',kufam:'FONT_KUFAM',marhey:'FONT_MARHEY',alkalami:'FONT_ALKALAMI',qahiri:'FONT_QAHIRI'};
-FONTVARS.tajawal='FONT_TAJAWAL';
-function ensureFont(name,cb){
+var BASEFONT=(typeof FONT!=='undefined')?FONT:null,FONTDATA={},FONTVARS={naskh:'FONT_NASKH',kufi:'FONT_KUFI',cairo:'FONT_CAIRO',tajawal:'FONT_TAJAWAL',
+  amiri:'FONT_AMIRI',almarai:'FONT_ALMARAI',messiri:'FONT_MESSIRI',amiri2:'FONT_AMIRI2',notonaskh:'FONT_NOTONASKH'};
+/* خطوط اتشالت بعد فحص بصري: changa/cairo/rakkas/lalezar/messiri2/harmattan/mada/lateef/arefruqaa/notokufi/kufam/marhey/alkalami/qahiri/markazi —
+   حروفها بتطلع مقطوعة أو متباعدة أو فيها حلقات ونقط مقلوبة. القائمة الحالية بس الخطوط اللي بتطلع سليمة. */
+var CLEANFONTS=['naskh','kufi','tajawal','amiri','almarai','messiri','amiri2','notonaskh'];function ensureFont(name,cb){
   if(!name||name==='default'||FONTDATA[name]){if(cb)cb();return;}
   var v=FONTVARS[name];if(!v){if(cb)cb();return;}
   var sc=document.createElement('script');sc.src='fonts/'+name+'.js';
@@ -184,7 +182,7 @@ function thinFontFor(o){
   var key='t';
   if(_thinCache[key]!==undefined)return _thinCache[key]||null;
   var best=null,bestW=1e9;
-  var names=Object.keys(FONTVARS);
+  var names=CLEANFONTS.slice();
   for(var i=0;i<names.length;i++){
     var fd=fontDataFor(names[i]); if(!fd)continue;
     var old=FONT; FONT=fd;
@@ -3436,5 +3434,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 146 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 148 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
