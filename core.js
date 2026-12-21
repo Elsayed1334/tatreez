@@ -121,7 +121,7 @@ function layoutText(txt,sizeMM,gapMM,opts){
   var lgap=(opts.letterGap!==undefined&&!isNaN(opts.letterGap))?opts.letterGap:(isNaN(gapMM)?0.25:gapMM);
   var wgap=(opts.wordGap!==undefined&&!isNaN(opts.wordGap))?opts.wordGap:0.28;
   var arc=opts.arc||0, arcPct=opts.arcPct, lets=opts.letters||{};
-  var shaped=fixBidi(rtlOrder(shapeText(txt||' '))),scale=sizeMM/FONT.upem,polys=[],glyphs=[],clusters=[],curCl=null,joinNext=false;
+  var shaped=fixBidi(shapeText(txt||' ')),scale=sizeMM/FONT.upem,polys=[],glyphs=[],clusters=[],curCl=null,joinNext=false;
   var total=0;
   shaped.forEach(function(s){
     if(s.space){total+=wgap*sizeMM;return;}
