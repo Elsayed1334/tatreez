@@ -488,6 +488,12 @@ function draw(){
   });
   blocks.forEach(function(bl){total+=bl.stitches.length;});
 
+  if(drag&&drag.mode==='eraseRect'){
+    ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle='#e53935';ctx.lineWidth=2;
+    ctx.strokeRect(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));
+    ctx.fillStyle='#e5393522';ctx.fillRect(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));
+    ctx.restore();
+  }
   delBtn=null;
   if(sel>=0&&O[sel]){
     var o=O[sel],cs=[[-o.w/2,-o.h/2],[o.w/2,-o.h/2],[o.w/2,o.h/2],[-o.w/2,o.h/2]];
@@ -1382,9 +1388,11 @@ function defaultRoundRadius(o,pi,vi){
   return Math.max(0.6,Math.min(l1,l2)*0.10);   /* ١٠٪ من الضلع */
 }
 function nearestVertexScreen(o,pp,maxPx){
-  if(!o||!o.polys)return null;
+  if(!o)return null;
+  var src=o.basePolys||o.polys;
+  if(!src)return null;
   var best=null,bd=maxPx*maxPx;
-  o.polys.forEach(function(p,pi){
+  src.forEach(function(p,pi){
     p.forEach(function(q,vi){
       var s=toScreen(o.x+q[0],o.y+q[1]);
       var d=(s[0]-pp[0])*(s[0]-pp[0])+(s[1]-pp[1])*(s[1]-pp[1]);
@@ -1406,6 +1414,53 @@ function reRound(o){
   o.polys=applyRounds(o.basePolys,o.round);
   o._pv=(o._pv||0)+1;
   o._p2=null;
+}
+
+/* ---------- حذف الزيادات من الرسمة ---------- */
+function polyBBox(p){var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.forEach(function(q){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});return [x0,y0,x1,y1];}
+function segDist2(px,py,ax,ay,bx,by){
+  var dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  var t=l2?Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/l2)):0;
+  var qx=ax+t*dx,qy=ay+t*dy;
+  return (px-qx)*(px-qx)+(py-qy)*(py-qy);
+}
+function eraseAt(o,wx,wy,maxMM){
+  var src=o.basePolys||o.polys; if(!src)return null;
+  var max2=maxMM*maxMM, best=null, bd=max2;
+  src.forEach(function(p,pi){
+    for(var i=0;i<p.length-1;i++){
+      var d=segDist2(wx,wy,p[i][0],p[i][1],p[i+1][0],p[i+1][1]);
+      if(d<bd){bd=d;best={pi:pi,seg:i};}
+    }
+  });
+  if(!best)return null;
+  var p=src[best.pi];
+  if(p.length<=10){ src.splice(best.pi,1); return {kind:'path',n:1}; }
+  /* مسار طويل: نشيل حتة صغيرة حوالين اللمسة بس */
+  var a=Math.max(1,best.seg-3), b=Math.min(p.length-1,best.seg+4);
+  src[best.pi]=p.slice(0,a).concat(p.slice(b));
+  return {kind:'part',n:b-a};
+}
+function eraseInRect(o,rx0,ry0,rx1,ry1){
+  var src=o.basePolys||o.polys; if(!src)return 0;
+  var x0=Math.min(rx0,rx1),x1=Math.max(rx0,rx1),y0=Math.min(ry0,ry1),y1=Math.max(ry0,ry1);
+  var keep=[],removed=0;
+  src.forEach(function(p){
+    var bb=polyBBox(p),cx=(bb[0]+bb[2])/2,cy=(bb[1]+bb[3])/2;
+    if(cx>=x0&&cx<=x1&&cy>=y0&&cy<=y1){removed++;}else keep.push(p);
+  });
+  if(removed){ o.basePolys=keep; if(o.round)o.round={}; }
+  return removed;
+}
+function cleanTinyPaths(o,minPts,minMM){
+  var src=o.basePolys||o.polys; if(!src)return 0;
+  var keep=[],removed=0;
+  src.forEach(function(p){
+    var bb=polyBBox(p), w=bb[2]-bb[0], h=bb[3]-bb[1];
+    if(p.length<minPts||(w<minMM&&h<minMM)){removed++;}else keep.push(p);
+  });
+  if(removed){ o.basePolys=keep; if(o.round)o.round={}; }
+  return removed;
 }
 function flipPolysY(polys){
   /* مضلعات الصورة بتيجي بإحداثيات الشاشة (Y لتحت)، والرسم بيستخدم Y لفوق — نقلبها عشان الصورة تطلع معدولة */
@@ -1471,6 +1526,16 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     if(tool==='select'){el('warn').textContent='وضع التحديد: اضغط على أي عنصر في اللوحة لتحريكه، وعلى المربعات الزرقا لتغيير المقاس، وعلى ↻ للف. مفيش عنصر؟ استخدم T للنص أو ★ للشكل أو استورد صورة.';}
     if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف نص جديد — اكتب الاسم في خانة «الاسم» فوق.';}
     if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف شكل نجمة — غيّر نوعه من «مكتبة الأشكال» أو من خصائصه.';}
+    if(tool==='erase'){
+      if(sel<0||!O[sel]||O[sel].type!=='img'){
+        tool='select';
+        document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
+        document.querySelector('.tool[data-tool=select]').classList.add('active');
+        el('warn').textContent='اختار الصورة المستوردة الأول، بعدين دوس «حذف» واضغط على الزيادة اللي عايز تشيلها.';
+      } else {
+        el('warn').textContent='دوس على أي زيادة تشيلها، أو اسحب مستطيل حوالين الزيادات وارفع صباعك — وكله قابل للتراجع.';
+      }
+    }
     if(tool==='round'){
       if(sel<0||!O[sel]||O[sel].type!=='img'){
         tool='select';
@@ -1554,6 +1619,13 @@ cv.addEventListener('pointerdown',function(e){
     pushUndo();O.splice(sel,1);sel=O.length?0:-1;delBtn=null;refresh();return;
   }
   var p=pos(e),w=toWorld(p[0],p[1]),i=hitTol(w,18);   /* أولوية للأقرب + منطقة لمس أوسع للأجزاء الصغيرة */
+  if(tool==='erase'&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var oE=O[sel];
+    if(!oE.basePolys)oE.basePolys=oE.polys.map(function(pp2){return pp2.slice();});
+    drag={mode:'eraseStart',x0:pp[0],y0:pp[1],wx:toWorld(pp[0],pp[1])[0],wy:toWorld(pp[0],pp[1])[1]};
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    return;
+  }
   if(tool==='round'&&sel>=0&&O[sel]&&O[sel].type==='img'){
     var hv=nearestVertexScreen(O[sel],pp,26);
     if(hv){
@@ -1603,6 +1675,14 @@ cv.addEventListener('pointermove',function(e){
     el('warn').textContent='الزاوية: '+nr+'°  —  الشكل ده هو اللي بيتصدّر في DST';
     return;
   }
+  if(drag.mode==='eraseStart'){
+    var ddx2=pp[0]-drag.x0, ddy2=pp[1]-drag.y0;
+    if(Math.hypot(ddx2,ddy2)>10){drag.mode='eraseRect';drag.x1=pp[0];drag.y1=pp[1];draw();}
+    return;
+  }
+  if(drag.mode==='eraseRect'){
+    drag.x1=pp[0];drag.y1=pp[1];draw();return;
+  }
   if(drag.mode==='round'){
     var oR3=O[sel];
     if(!oR3||!oR3.round)return;
@@ -1637,7 +1717,26 @@ cv.addEventListener('pointermove',function(e){
   }
   draw();refreshProps();
 });
-cv.addEventListener('pointerup',function(){if(drag){drag=null;refreshLayers();}});
+cv.addEventListener('pointerup',function(){
+  if(drag&&(drag.mode==='eraseStart'||drag.mode==='eraseRect')&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var oE2=O[sel];
+    if(!oE2.basePolys)oE2.basePolys=oE2.polys.map(function(pp3){return pp3.slice();});
+    pushUndo();
+    var n=0;
+    if(drag.mode==='eraseRect'){
+      var a=toWorld(drag.x0,drag.y0),b=toWorld(drag.x1,drag.y1);
+      n=eraseInRect(oE2,a[0],a[1],b[0],b[1]);
+      el('warn').textContent=n?('اتمسح '+n+' جزء جوه المستطيل — تقدر ترجّع بـ↶'):'مفيش حاجة جوه المستطيل';
+    }else{
+      var r2=eraseAt(oE2,drag.wx,drag.wy,Math.max(2,26/Math.max(0.2,view.z)));
+      n=r2?1:0;
+      el('warn').textContent=r2?(r2.kind==='path'?'اتمسح المسار كله — تقدر ترجّع بـ↶':('اتمسح جزء صغير من المسار ('+r2.n+' نقطة) — تقدر ترجّع بـ↶')):'مفيش زيادة قريبة من اللمسة';
+    }
+    if(n){reRound(oE2);refresh();}
+    drag=null;return;
+  }
+  if(drag){drag=null;refreshLayers();}
+});
 cv.addEventListener('pointercancel',function(){drag=null;});
 cv.addEventListener('wheel',function(e){e.preventDefault();view.z=clamp(view.z*(e.deltaY<0?1.1:0.9),0.2,12);draw();},{passive:false});
 /* زووم وتحريك بإصبعين */
