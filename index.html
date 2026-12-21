@@ -58,10 +58,15 @@
   .statusbar{flex-wrap:wrap!important;overflow:hidden;font-size:10px!important;gap:6px 10px!important;padding:5px 8px!important}
   .statusbar span{white-space:nowrap}
   .statusbar #warn{flex:1 0 100%;white-space:normal;font-size:10.5px}
-  #mobbar{justify-content:space-between;gap:6px}
+  #mobbar{justify-content:flex-start;gap:6px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #mobbar::-webkit-scrollbar{display:none}
   #mobbar>*{flex:0 0 auto}
+  #mobbar #insFab,#mobbar #numsBtn,#mobbar #editFab,#mobbar #newFab,#mobbar #ordBtn{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;box-shadow:none!important;border-radius:14px!important;padding:9px 11px!important;font-size:12px!important;font-weight:800;line-height:1.1;min-height:44px}
   #mobbar #newFab{order:2}
   #mobbar #ordBtn{order:3}
+  #mobbar #insFab{order:4;background:#0e6b52!important;color:#fff!important;border:1px solid #12a37c!important}
+  #mobbar #numsBtn{order:5;background:#111c30!important;color:#cfe0f5!important;border:1px solid #2a3a58!important}
+  #mobbar #editFab{order:6;background:#1d2c46!important;color:#f0e2b6!important;border:1px solid #d4a72c!important}
   #mobbar #xdk{order:1;position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important}
   #mobbar #xdk button{padding:11px 16px!important;border-radius:22px!important;font-size:13px!important;font-weight:800}
   .tb-sec #dup,.tb-sec #del{font-size:0!important;justify-content:flex-start}
@@ -285,20 +290,15 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 .flab{font-size:10px;color:#8fa3bd;text-align:center;margin-top:2px}
 </style>
 <style id="fabstack">
-#insFab{position:fixed;left:10px;bottom:206px;z-index:93;background:#0e6b52;color:#fff;border:2px solid #12a37c;border-radius:22px;padding:10px 14px;font-weight:800;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,.45)}
-@media (max-width:820px){
-  #editFab{bottom:calc(84px + env(safe-area-inset-bottom) + 46px) !important;z-index:93}
-  #numsBtn{bottom:calc(84px + env(safe-area-inset-bottom) + 100px) !important;z-index:93}
-  #insFab{bottom:calc(84px + env(safe-area-inset-bottom) + 154px) !important;z-index:93}
-}
+
 #verBadge{position:fixed;right:8px;bottom:calc(84px + env(safe-area-inset-bottom) + 4px);z-index:95;background:#0b1422cc;color:#9fb3cc;border:1px solid #24344f;border-radius:9px;padding:2px 7px;font-size:10.5px;font-weight:700;letter-spacing:.3px}
 </style>
 </head>
 <body>
 <button id="insFab" type="button" title="إدخال شكل أو كلمة في التصميم">＋ إدخال</button>
 <button id="editFab" type="button" data-action="open-elements" title="تعديل التصميم — كل شكل بصورته">✎ تعديل</button>
-<button id="numsBtn" type="button" title="إظهار/إخفاء أرقام العناصر على الكانفس">إظهار الأرقام</button>
-<button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ تصميم جديد</button>
+<button id="numsBtn" type="button" title="إظهار/إخفاء أرقام العناصر على الكانفس">الأرقام</button>
+<button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ جديد</button>
 <div id="libSheet" class="libsheet" aria-hidden="true">
   <div class="lsh">
     <b>مكتبة التصاميم</b>
@@ -515,7 +515,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="123";
+  var V="124";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -533,7 +533,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=4"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=123"></script>
+<script src="app.js?v=124"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
@@ -554,7 +554,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
   });
   function bar(){
     var b=el('mobbar');if(!b)return;
-    ['newFab','ordBtn','xdk'].forEach(function(id){var n=el(id);if(n&&n.parentNode!==b){b.appendChild(n);}});
+    ['xdk','newFab','insFab','numsBtn','editFab','ordBtn'].forEach(function(id){var n=el(id);if(n&&n.parentNode!==b){b.appendChild(n);}});
   }
   bar();window.addEventListener('load',bar);setTimeout(bar,1200);setTimeout(bar,3000);setTimeout(bar,6000);
   /* سطر المقاس: مخفي افتراضيًا على الموبايل، يفتح من زرار ▣ */
