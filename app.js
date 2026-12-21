@@ -213,6 +213,34 @@ function objStart(o){
 }
 function rotSign(o){ return (o && o.type === 'text') ? -1 : 1; } /* العربي العمودي بيتلف عكس عقارب الساعة عشان أول حرف يطلع فوق */
 function rawBBox(st){var b=[1e9,1e9,-1e9,-1e9];st.forEach(function(p){if(p.x<b[0])b[0]=p.x;if(p.y<b[1])b[1]=p.y;if(p.x>b[2])b[2]=p.x;if(p.y>b[3])b[3]=p.y;});return b;}
+
+/* ===== هندسة الخياطة للنص الصغير: كثافة حسب عرض عمود الحرف + تعويض شد ===== */
+function _sArea(p){var a=0;for(var i=0,j=p.length-1;i<p.length;j=i++){a+=(p[j][0]*p[i][1]-p[i][0]*p[j][1]);}return a/2;}
+function _sPerim(p){var s=0;for(var i=0,j=p.length-1;i<p.length;j=i++){s+=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);}return s;}
+function _cIn(q,p){var x=polyCentroid(q),ins=false;for(var i=0,j=p.length-1;i<p.length;j=i++){var xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if(((yi>x[1])!==(yj>x[1]))&&(x[0]<(xj-xi)*(x[1]-yi)/(yj-yi)+xi))ins=!ins;}return ins;}
+function textStrokeWidth(pls){
+  /* متوسط عرض عمود الحرف = 2×المساحة/المحيط (تقريب جيد لشريط القلم) */
+  var A=0,P=0;
+  pls.forEach(function(p){A+=Math.abs(_sArea(p));P+=_sPerim(p);});
+  if(P<0.05)return 1.5;
+  return Math.max(0.12,2*A/P);
+}
+function pullComp(pls,comp){
+  /* تعويض الشد: توسيع الحد الخارجي للخارج وضغط الفتحات (العدّادات) للداخل */
+  return pls.map(function(p,i){
+    var isHole=false;
+    for(var k=0;k<pls.length;k++){
+      if(k===i)continue;
+      if(Math.abs(_sArea(pls[k]))>Math.abs(_sArea(p))&&_cIn(p,pls[k])){isHole=true;break;}
+    }
+    var c=polyCentroid(p),b=[1e9,1e9,-1e9,-1e9];
+    p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});
+    var w=Math.max(0.05,b[2]-b[0]),h=Math.max(0.05,b[3]-b[1]);
+    var d=isHole?-comp:comp;
+    var kx=Math.max(0.2,(w+2*d)/w), ky=Math.max(0.2,(h+2*d)/h);
+    return p.map(function(q){return [c[0]+(q[0]-c[0])*kx, c[1]+(q[1]-c[1])*ky];});
+  });
+}
 function objStitches(o){
   /* عنصر مستورد (DST/PES): غرزه جاهزة، بيتحوّل بمقاسه ودورانه */
   if(o.raw&&o.raw.length){
@@ -226,7 +254,18 @@ function objStitches(o){
     });
   }
   var md=o.stitch||'fill';
-  var st=Emb.buildStitches(objPolys(o),md,o.density||0.45,(o.angle===0?0:(o.angle||0)),o.len||3,1,{underlay:o.underlay!==false})[0].stitches;
+  var pls=objPolys(o), dens=o.density||0.45, slen=o.len||3, opts={underlay:o.underlay!==false};
+  if(o.word||o.kind==='text'){
+    /* النص: طول الغرزة وكثافتها بيتحددوا بعرض عمود الحرف نفسه، مش بقيمة ثابتة */
+    var sw=textStrokeWidth(pls);
+    slen=Math.min(3,Math.max(0.3,sw*0.9));
+    dens=Math.min(0.55,Math.max(0.28,sw*0.5));
+    var comp=Math.min(0.2,Math.max(0.1,sw*0.12));   /* تعويض شد 0.1–0.2مم */
+    pls=pullComp(pls,comp);
+    opts.stitchLen=slen;
+    o._sw=sw;o._comp=comp;
+  }
+  var st=Emb.buildStitches(pls,md,dens,(o.angle===0?0:(o.angle||0)),slen,1,opts)[0].stitches;
   if(!st.length)return st;
   var s=objStart(o),bi=0,bd=1e18;
   for(var i=0;i<st.length;i++){var dx=st[i].x-s[0],dy=st[i].y-s[1],d=dx*dx+dy*dy;if(d<bd){bd=d;bi=i;}}
