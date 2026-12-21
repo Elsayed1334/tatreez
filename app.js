@@ -1593,6 +1593,34 @@ function openDockFor(){
 }
 cv.addEventListener('pointerdown',function(e){
   var pp=pos(e);
+  /* أدوات التنعيم والحذف بتشتغل فوق أي حاجة — المقابض ماتخطفش اللمسة */
+  if(tool==='erase'&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var oEt=O[sel];
+    if(!oEt.basePolys)oEt.basePolys=oEt.polys.map(function(pp9){return pp9.slice();});
+    var wE=toWorld(pp[0],pp[1]);
+    drag={mode:'eraseStart',x0:pp[0],y0:pp[1],wx:wE[0],wy:wE[1]};
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    return;
+  }
+  if(tool==='round'&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var hv0=nearestVertexScreen(O[sel],pp,26);
+    if(hv0){
+      var oR0=O[sel];
+      if(!oR0.basePolys)oR0.basePolys=oR0.polys.map(function(pp8){return pp8.slice();});
+      if(!oR0.round)oR0.round={};
+      if(!oR0.round[hv0.pi])oR0.round[hv0.pi]={};
+      pushUndo();
+      var cur0=oR0.round[hv0.pi][hv0.vi]||0;
+      if(cur0>0){oR0.round[hv0.pi][hv0.vi]=0;}
+      else {oR0.round[hv0.pi][hv0.vi]=defaultRoundRadius(oR0,hv0.pi,hv0.vi);}
+      reRound(oR0);refresh();
+      drag={mode:'round',pi:hv0.pi,vi:hv0.vi,r0:oR0.round[hv0.pi][hv0.vi],px:pp[0],py:pp[1]};
+      el('warn').textContent=(oR0.round[hv0.pi][hv0.vi]>0)?'اتنعّمت الزاوية — اسحب لتغيير نصف القطر':'الزاوية رجعت حادة';
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      return;
+    }
+    drag=null;return;
+  }
   /* مقبض اللف الحر */
   if(sel>=0&&O[sel]&&rotHandle&&Math.sqrt(Math.pow(pp[0]-rotHandle.x,2)+Math.pow(pp[1]-rotHandle.y,2))<rotHandle.r){
     pushUndo();
