@@ -642,6 +642,44 @@ function densityGroups(raw){
   }
   return big.length>1?big:null;
 }
+function densityParts(o,raw,sx,sy,cx,cy,ca,sa){
+  var dg2=densityGroups(raw);
+  if(!dg2||dg2.length<2)return null;
+  var TGT=5, guard=0;
+  function bd(A,B){
+    var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
+    var dy=Math.max(0,Math.max(A[1]-B[3],B[1]-A[3]));
+    return dx*dx+dy*dy;
+  }
+  while(dg2.length>TGT&&guard<300){
+    guard++;
+    var boxes=dg2.map(rawBBox);
+    var si=0;
+    for(var q=1;q<dg2.length;q++)if(dg2[q].length<dg2[si].length)si=q;
+    var nj=-1,nd=1e18;
+    for(var u=0;u<dg2.length;u++){
+      if(u===si)continue;
+      var d=bd(boxes[si],boxes[u]);
+      if(d<nd){nd=d;nj=u;}
+    }
+    if(nj<0)break;
+    dg2[si]=dg2[si].concat(dg2[nj]);
+    dg2.splice(nj,1);
+  }
+  var dp=[];
+  dg2.forEach(function(g2,gi){
+    var b2=rawBBox(g2);
+    var mx2=(b2[0]+b2[2])/2,my2=(b2[1]+b2[3])/2;
+    var X2=(mx2-cx)*sx,Y2=(my2-cy)*sy;
+    dp.push({type:'import',raw:g2,
+      x:Math.round((o.x+X2*ca-Y2*sa)*10)/10,
+      y:Math.round((o.y+X2*sa+Y2*ca)*10)/10,
+      w:Math.max(0.5,(b2[2]-b2[0])*sx),h:Math.max(0.5,(b2[3]-b2[1])*sy),
+      rot:o.rot||0,color:partColor(g2,o,gi),stitch:'import',
+      name:(o.name?o.name+' · ':'')+(gi+1)});
+  });
+  return dp;
+}
 function partsFromImportObj(o,maxParts){
   if(!o||!o.raw||!o.raw.length)return null;
   /* ١) الفصل بالألوان الأول: كل لون خيط = عنصر، بلونه الحقيقي */
@@ -681,22 +719,10 @@ function partsFromImportObj(o,maxParts){
   }
   if(cur.length)chunks.push(cur);
   if(chunks.length<2){
-    var dg2=densityGroups(raw);
-    if(!dg2)return null;
-    var dp=[];
-    dg2.forEach(function(g2,gi){
-      var b2=rawBBox(g2);
-      var mx2=(b2[0]+b2[2])/2,my2=(b2[1]+b2[3])/2;
-      var X2=(mx2-cx)*sx,Y2=(my2-cy)*sy;
-      dp.push({type:'import',raw:g2,x:Math.round((o.x+X2*ca-Y2*sa)*10)/10,
-        y:Math.round((o.y+X2*sa+Y2*ca)*10)/10,
-        w:Math.max(0.5,(b2[2]-b2[0])*sx),h:Math.max(0.5,(b2[3]-b2[1])*sy),
-        rot:o.rot||0,color:partColor(g2,o,gi),stitch:'import',name:(o.name?o.name+' ':'')+(gi+1)});
-    });
-    return dp.length>1?dp:null;
+    var _dp=densityParts(o,raw,sx,sy,cx,cy,ca,sa);
+    if(_dp&&_dp.length>1)return _dp;
+    return null;
   }
-  /* تجميع ذكي: ربط مكاني، وبعدين دمج تدريجي لأقرب مجموعتين
-     لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
   /* خطوط الوصل: أي مقطع طويل ومستقيم تقريبًا (طول المسار ≈ قطر الإطار) ده ترحيل خيط
      مش شكل — بيتضم لأقرب مقطع حقيقي */
   var tflag=[];
@@ -820,7 +846,12 @@ function partsFromImportObj(o,maxParts){
       name:'شكل '+(parts.length+1)
     });
   });
-  return parts.length>1?parts:null;
+  if(parts.length<2){
+    var _dp2=densityParts(o,raw,sx,sy,cx,cy,ca,sa);
+    if(_dp2&&_dp2.length>1)return _dp2;
+    return null;
+  }
+  return parts;
 }
 function explodeImport(){
   if(sel<0||!O[sel]){el('warn').textContent='اختار التصميم المستورد الأول';return false;}
@@ -2810,7 +2841,7 @@ function splitPart(i){
   sel=i;commit();elRender();
   el('warn').textContent='اتفصل لعنصرين';
 }
-window.TZDIAG={partsFromImportObj:partsFromImportObj,densityGroups:densityGroups,clusterChunks:clusterChunks,rawChunksOf:rawChunksOf,rawBBox:rawBBox};
+window.TZDIAG={densityParts:densityParts,partsFromImportObj:partsFromImportObj,densityGroups:densityGroups,clusterChunks:clusterChunks,rawChunksOf:rawChunksOf,rawBBox:rawBBox};
 window.TZELS={stripThin:stripThin,stripThin2:stripThin2,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
   var sp=el('splitBtn');
@@ -2967,5 +2998,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 114 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 115 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
