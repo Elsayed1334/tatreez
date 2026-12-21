@@ -2580,6 +2580,42 @@ function elThumb(o){
     return c.toDataURL('image/jpeg',0.6);
   }catch(e){return '';}
 }
+function rawChunksOf(rr){
+  var out=[],cur=[];
+  for(var k=0;k<rr.length;k++){
+    var q=rr[k],pv=k?rr[k-1]:null;
+    var fr=pv?(Math.abs(q.x-pv.x)>1.6||Math.abs(q.y-pv.y)>1.6):false;
+    if(k>0&&(q.jump||fr)&&cur.length){out.push(cur);cur=[];}
+    cur.push(q);
+  }
+  if(cur.length)out.push(cur);
+  return out;
+}
+function isThinChunk(c){
+  if(!c||c.length<4)return false;
+  var L=0;
+  for(var k=1;k<c.length;k++)L+=Math.hypot(c[k].x-c[k-1].x,c[k].y-c[k-1].y);
+  var bb=rawBBox(c), dg=Math.hypot(bb[2]-bb[0],bb[3]-bb[1]);
+  if(dg<15)return false;
+  return L/Math.max(0.01,dg)<2.5;
+}
+function stripThin(i){
+  var o=O[i];
+  if(!o||!o.raw||o.raw.length<20){el('warn').textContent='العنصر ده مش مستورد، مفيش خطوط تتشال';return;}
+  var before=o.raw.length;
+  if(!confirm('هشيل الخطوط الرفيعة من العنصر ده.\nعدد الغرز قبل: '+before+'\nأكمل؟'))return;
+  var keep=[];
+  rawChunksOf(o.raw).forEach(function(c){ if(!isThinChunk(c)) keep=keep.concat(c); });
+  var after=keep.length;
+  pushUndo();
+  if(after<10){
+    O.splice(i,1); sel=-1; commit(); elRender();
+    el('warn').textContent='العنصر كله كان خطوط رفيعة، اتشال من التصميم';
+    return;
+  }
+  o.raw=keep; commit(); elRender();
+  el('warn').textContent='اتشالت الخطوط: الغرز '+before+' → '+after;
+}
 function replaceWithWord(i){
   var o=O[i]; if(!o)return;
   var kw=prompt('الكلمة الجديدة مكان «'+elTypeName(o)+'»:','');
@@ -2633,7 +2669,7 @@ function splitPart(i){
   sel=i;commit();elRender();
   el('warn').textContent='اتفصل لعنصرين';
 }
-window.TZELS={replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
+window.TZELS={stripThin:stripThin,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
   var sp=el('splitBtn');
   if(sp)sp.onclick=function(e){e.preventDefault();if(sel>=0)splitPart(sel);};
@@ -2667,6 +2703,8 @@ function elRender(){
     var rw=document.createElement('button');rw.type='button';rw.className='elword';rw.textContent='استبدل بكلمة';
     rw.onclick=function(e){e.stopPropagation();replaceWithWord(i);};
     var mg=document.createElement('button');mg.type='button';mg.className='elmerge';mg.textContent='دمج ⤵';
+    var stp=document.createElement('button');stp.type='button';stp.className='elstrip';stp.textContent='شيل الخطوط';
+    stp.onclick=function(e){e.stopPropagation();stripThin(i);};
     var spl=document.createElement('button');spl.type='button';spl.className='elsplit';spl.textContent='فصل ✂';
     spl.onclick=function(e){e.stopPropagation();splitPart(i);};
     mg.onclick=function(e){e.stopPropagation();mergeWithNext(i);};
@@ -2678,7 +2716,7 @@ function elRender(){
       el('warn').textContent='اتمسح العنصر '+(i+1);
       if(window.libDiag)libDiag('مسح عنصر: '+(i+1));
     };
-    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);acts.appendChild(spl);
+    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);acts.appendChild(spl);acts.appendChild(stp);
     card.appendChild(acts);
     card.onclick=function(){ sel=i; refresh(); elRender(); };
     box.appendChild(card);
@@ -2785,5 +2823,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 107 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 108 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
