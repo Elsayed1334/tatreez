@@ -589,26 +589,43 @@ function partsFromImportObj(o,maxParts){
   /* تجميع ذكي: ربط مكاني، وبعدين دمج تدريجي لأقرب مجموعتين
      لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
   var minSt=Math.max(20,Math.round(raw.length*0.004));
-  var groups=clusterChunks(chunks,1.2,minSt);
-  var TARGET=5;
-  var guard=0;
-  while(groups.length>TARGET&&guard<1200){
+  var groups=clusterChunks(chunks,2.5,minSt);
+  var TARGET=5, guard=0;
+  /* ندمج دايمًا أصغر جزء في أقرب جزء ليه — كده مفيش أجزاء يتيمة بغرزة واحدة */
+  function bdist(A,B){
+    var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
+    var dy=Math.max(0,Math.max(A[1]-B[3],B[1]-A[3]));
+    return Math.sqrt(dx*dx+dy*dy);
+  }
+  while(groups.length>TARGET&&guard<400){
     guard++;
-    var best=null,bd=1e18;
-    var boxes=groups.map(rawBBox);
-    for(var a1=0;a1<groups.length;a1++){
-      for(var b1=a1+1;b1<groups.length;b1++){
-        var A=boxes[a1],B=boxes[b1];
-        var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
-        var dy=Math.max(0,Math.max(A[1]-B[3],B[1]-A[3]));
-        var d=dx*dx+dy*dy;
-        if(d<bd){bd=d;best=[a1,b1];}
-      }
+    var boxes=groups.map(rawBBox), sizes=groups.map(function(g){return g.length;});
+    var si=0; for(var q=1;q<sizes.length;q++)if(sizes[q]<sizes[si])si=q;
+    var nj=-1,nd=1e18;
+    for(var q2=0;q2<groups.length;q2++){
+      if(q2===si)continue;
+      var d=bdist(boxes[si],boxes[q2]);
+      if(d<nd){nd=d;nj=q2;}
     }
-    if(!best)break;
-    var merged=groups[best[0]].concat(groups[best[1]]);
-    groups=groups.filter(function(_,k){return k!==best[0]&&k!==best[1];});
-    groups.push(merged);
+    if(nj<0)break;
+    groups[si]=groups[si].concat(groups[nj]);
+    groups.splice(nj,1);
+  }
+  /* أي جزء صغير فاضل يتشفط في أقرب جزء كبير */
+  var changed=true,pass=0;
+  while(changed&&pass<6){
+    changed=false;pass++;
+    var bx=groups.map(rawBBox);
+    for(var t=0;t<groups.length;t++){
+      if(groups[t].length>=minSt)continue;
+      var bj=-1,bdd=1e18;
+      for(var u=0;u<groups.length;u++){
+        if(u===t||groups[u].length<minSt)continue;
+        var dd=bdist(bx[t],bx[u]);
+        if(dd<bdd){bdd=dd;bj=u;}
+      }
+      if(bj>=0){groups[bj]=groups[bj].concat(groups[t]);groups.splice(t,1);changed=true;break;}
+    }
   }
   var parts=[];
   groups.forEach(function(sub){
@@ -2695,5 +2712,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 103 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 104 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
