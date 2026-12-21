@@ -236,3 +236,8 @@ html body img,html body video,html body iframe,html body canvas,html body svg{ma
 .dh.foldable{cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none}
 .dh.foldable::after{content:'\203A';margin-inline-start:auto;font-size:16px;opacity:.7;transform:rotate(90deg)}
 .dh.foldable[data-open="1"]::after{transform:rotate(-90deg)}
+
+/* أزرار الهيدر على الموبايل: ٤٤px كحد أدنى للمس (v168) */
+@media (max-width:640px){
+  header button, .hdr button, #undo, #redo, #libBtn, #dockBtn, #moreBtn, #expToggle{min-width:44px;min-height:44px}
+}
