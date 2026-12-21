@@ -1597,13 +1597,14 @@ function libQuotaMsg(e){
   if(window.libDiag)libDiag('تخزين: فشل',e||new Error('quota'));
   libSpace();
 }
+function designSig(d){try{return hashDesign(d)+'|'+(d.ts||'')+'|'+designSize(d)+'|'+String(d.name||'');}catch(e){return 'x';}}
 function libPersist(arr){
   if(!IDB)return;
   var ids={},changed=[];
-  arr.forEach(function(d){if(!d||!d.id)return;ids[d.id]=1;if(!persisted[d.id])changed.push(d);});
+  arr.forEach(function(d){if(!d||!d.id)return;ids[d.id]=1;if(persisted[d.id]!==designSig(d))changed.push(d);});
   var gone=Object.keys(persisted).filter(function(id){return !ids[id];});
   idbPutAll(IDB,changed).then(function(){
-    changed.forEach(function(d){persisted[d.id]=1;});
+    changed.forEach(function(d){persisted[d.id]=designSig(d);});
     return idbDel(IDB,gone);
   }).then(function(){gone.forEach(function(id){delete persisted[id];});libSpace();})
     .catch(function(e){libQuotaMsg(e);});
@@ -1684,7 +1685,7 @@ function libBoot(){
   }).then(function(rows){
     rows.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
     LIBCACHE=rows;
-    rows.forEach(function(r){persisted[r.id]=1;});
+    rows.forEach(function(r){persisted[r.id]=designSig(r);});
     if(window.libRender)libRender();
     if(window.libStats)libStats();
     if(window.TZLIB&&TZLIB.render)TZLIB.render('');
@@ -2391,5 +2392,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 87 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 88 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
