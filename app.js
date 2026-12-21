@@ -489,6 +489,20 @@ function draw(){
   });
   blocks.forEach(function(bl){total+=bl.stitches.length;});
 
+  if((tool==='round'||tool==='erase')&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var oV=O[sel], srcV=oV.basePolys||oV.polys||[];
+    var tot=0; srcV.forEach(function(pp7){tot+=pp7.length;});
+    if(tot<=900){
+      ctx.save();ctx.fillStyle='#2f6fed';
+      var rr2=Math.max(2.5,Math.min(6,view.z*1.2));
+      srcV.forEach(function(pp6){pp6.forEach(function(q6){
+        var sp6=toScreen(oV.x+q6[0],oV.y+q6[1]);
+        if(sp6[0]<-10||sp6[1]<-10||sp6[0]>W+10||sp6[1]>H+10)return;
+        ctx.beginPath();ctx.arc(sp6[0],sp6[1],rr2,0,6.283);ctx.fill();
+      });});
+      ctx.restore();
+    }
+  }
   if(drag&&drag.mode==='eraseRect'){
     ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle='#e53935';ctx.lineWidth=2;
     ctx.strokeRect(Math.min(drag.x0,drag.x1),Math.min(drag.y0,drag.y1),Math.abs(drag.x1-drag.x0),Math.abs(drag.y1-drag.y0));
@@ -1463,6 +1477,26 @@ function cleanTinyPaths(o,minPts,minMM){
   if(removed){ o.basePolys=keep; if(o.round)o.round={}; }
   return removed;
 }
+
+function pickImgAt(wx,wy){
+  var best=-1,bd=1e18;
+  O.forEach(function(o,i){
+    if(o.type!=='img')return;
+    var dx=wx-o.x, dy=wy-o.y;
+    if(Math.abs(dx)<=o.w/2+4&&Math.abs(dy)<=o.h/2+4){
+      var d=dx*dx+dy*dy; if(d<bd){bd=d;best=i;}
+    }
+  });
+  if(best<0){ O.forEach(function(o,i){ if(o.type==='img'&&best<0)best=i; }); }
+  return best;
+}
+function ensureImgSel(pp){
+  if(sel>=0&&O[sel]&&O[sel].type==='img')return sel;
+  var w=toWorld(pp[0],pp[1]);
+  var i=pickImgAt(w[0],w[1]);
+  if(i>=0){sel=i;refresh();}
+  return i;
+}
 function flipPolysY(polys){
   /* مضلعات الصورة بتيجي بإحداثيات الشاشة (Y لتحت)، والرسم بيستخدم Y لفوق — نقلبها عشان الصورة تطلع معدولة */
   return (polys||[]).map(function(p){return p.map(function(q){return [q[0],-q[1]];});});
@@ -1529,6 +1563,8 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف شكل نجمة — غيّر نوعه من «مكتبة الأشكال» أو من خصائصه.';}
     if(tool==='erase'){
       if(sel<0||!O[sel]||O[sel].type!=='img'){
+        var ai0=pickImgAt(1e9,1e9);
+        if(ai0>=0){sel=ai0;refresh();}
         tool='select';
         document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
         document.querySelector('.tool[data-tool=select]').classList.add('active');
@@ -1539,6 +1575,8 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     }
     if(tool==='round'){
       if(sel<0||!O[sel]||O[sel].type!=='img'){
+        var ai1=pickImgAt(1e9,1e9);
+        if(ai1>=0){sel=ai1;refresh();}
         tool='select';
         document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
         document.querySelector('.tool[data-tool=select]').classList.add('active');
@@ -1595,7 +1633,7 @@ function openDockFor(){
 cv.addEventListener('pointerdown',function(e){
   var pp=pos(e);
   /* أدوات التنعيم والحذف بتشتغل فوق أي حاجة — المقابض ماتخطفش اللمسة */
-  if(tool==='erase'&&sel>=0&&O[sel]&&O[sel].type==='img'){
+  if(tool==='erase'&&ensureImgSel(pp)>=0&&O[sel]&&O[sel].type==='img'){
     var oEt=O[sel];
     if(!oEt.basePolys)oEt.basePolys=oEt.polys.map(function(pp9){return pp9.slice();});
     var wE=toWorld(pp[0],pp[1]);
@@ -1603,8 +1641,8 @@ cv.addEventListener('pointerdown',function(e){
     try{cv.setPointerCapture(e.pointerId);}catch(err){}
     return;
   }
-  if(tool==='round'&&sel>=0&&O[sel]&&O[sel].type==='img'){
-    var hv0=nearestVertexScreen(O[sel],pp,26);
+  if(tool==='round'&&ensureImgSel(pp)>=0&&O[sel]&&O[sel].type==='img'){
+    var hv0=nearestVertexScreen(O[sel],pp,38);
     if(hv0){
       var oR0=O[sel];
       if(!oR0.basePolys)oR0.basePolys=oR0.polys.map(function(pp8){return pp8.slice();});
@@ -1620,6 +1658,7 @@ cv.addEventListener('pointerdown',function(e){
       try{cv.setPointerCapture(e.pointerId);}catch(err){}
       return;
     }
+    el('warn').textContent='مفيش زاوية قريبة — قرّب على الزاوية أو زوّد التكبير';
     drag=null;return;
   }
   /* مقبض اللف الحر */
