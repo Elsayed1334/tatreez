@@ -217,7 +217,7 @@ function rawBBox(st){var b=[1e9,1e9,-1e9,-1e9];st.forEach(function(p){if(p.x<b[0
 /* ===== هندسة الخياطة للنص الصغير: كثافة حسب عرض عمود الحرف + تعويض شد ===== */
 function _sArea(p){var a=0;for(var i=0,j=p.length-1;i<p.length;j=i++){a+=(p[j][0]*p[i][1]-p[i][0]*p[j][1]);}return a/2;}
 function _sPerim(p){var s=0;for(var i=0,j=p.length-1;i<p.length;j=i++){s+=Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);}return s;}
-function _cIn(q,p){var x=polyCentroid(q),ins=false;for(var i=0,j=p.length-1;i<p.length;j=i++){var xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if(((yi>x[1])!==(yj>x[1]))&&(x[0]<(xj-xi)*(x[1]-yi)/(yj-yi)+xi))ins=!ins;}return ins;}
+function _cIn(q,p){var x=(function(z){var sx=0,sy=0;z.forEach(function(w){sx+=w[0];sy+=w[1];});return [sx/z.length,sy/z.length];})(q),ins=false;for(var i=0,j=p.length-1;i<p.length;j=i++){var xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if(((yi>x[1])!==(yj>x[1]))&&(x[0]<(xj-xi)*(x[1]-yi)/(yj-yi)+xi))ins=!ins;}return ins;}
 function textStrokeWidth(pls){
   /* متوسط عرض عمود الحرف = 2×المساحة/المحيط (تقريب جيد لشريط القلم) */
   var A=0,P=0;
