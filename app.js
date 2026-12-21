@@ -748,6 +748,28 @@ function hit(wx,wy){
   return -1;
 }
 function pos(e){var r=cv.getBoundingClientRect();return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height];}
+function hitTol(w,pxTol){
+  var i=hit(w[0],w[1]); if(i>=0)return i;
+  var best=-1,bd=1e18, tol=(pxTol||18)/Math.max(0.05,view.z);
+  for(var k=O.length-1;k>=0;k--){
+    var o=O[k], rad=(o.rot||0)*Math.PI/180, ca=Math.cos(rad), sa=Math.sin(rad);
+    var dx=w[0]-o.x, dy=w[1]-o.y;
+    var lx=dx*ca+dy*sa, ly=-dx*sa+dy*ca;
+    var ex=Math.max(0,Math.abs(lx)-o.w/2), ey=Math.max(0,Math.abs(ly)-o.h/2);
+    var d=Math.sqrt(ex*ex+ey*ey);
+    if(d<tol&&d<bd){bd=d;best=k;}
+  }
+  return best;
+}
+function openDockFor(){
+  try{
+    if(window.innerWidth<=820){
+      var d=document.querySelector('.dock');
+      if(d&&!d.classList.contains('open'))d.classList.add('open');
+    }
+  }catch(e){}
+  refreshProps();
+}
 cv.addEventListener('pointerdown',function(e){
   var pp=pos(e);
   /* مقبض اللف الحر */
@@ -775,9 +797,9 @@ cv.addEventListener('pointerdown',function(e){
   if(delBtn&&sel>=0&&Math.sqrt(Math.pow(pp[0]-delBtn.x,2)+Math.pow(pp[1]-delBtn.y,2))<delBtn.r){
     pushUndo();O.splice(sel,1);sel=O.length?0:-1;delBtn=null;refresh();return;
   }
-  var p=pos(e),w=toWorld(p[0],p[1]),i=hit(w[0],w[1]);
+  var p=pos(e),w=toWorld(p[0],p[1]),i=hitTol(w,18);   /* أولوية للأقرب + منطقة لمس أوسع للأجزاء الصغيرة */
   if(tool==='start'&&sel>=0){pushUndo();O[sel].start=[Math.round(w[0]*10)/10,Math.round(w[1]*10)/10];tool='select';document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});document.querySelector('.tool[data-tool=select]').classList.add('active');el('warn').textContent='';refresh();return;}
-  if(i>=0){sel=i;pushUndo();drag={dx:w[0]-O[i].x,dy:w[1]-O[i].y};refresh();}
+  if(i>=0){sel=i;pushUndo();drag={dx:w[0]-O[i].x,dy:w[1]-O[i].y};refresh();openDockFor();}   /* أي لمسة على عنصر تفتح خصائصه فورًا */
   else{sel=-1;refresh();}
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
 });
@@ -2369,5 +2391,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 86 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 87 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
