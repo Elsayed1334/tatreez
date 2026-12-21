@@ -1398,7 +1398,7 @@ function finishTrace(res){
   if(el('imgFlipY'))el('imgFlipY').checked=false;
   imgProg(90,'برسم…');
   var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
-  if(o){pushUndo();o.polys=res.polys;}
+  if(o){pushUndo();o.polys=res.polys;o._pv=(o._pv||0)+1;}
   else{
     var SZ=110, sp=(O.length===0)?[HOOP.w/2,HOOP.h/2]:freeSpot(SZ,SZ);
     o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'fill',density:0.4,angle:0};
