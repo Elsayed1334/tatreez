@@ -1142,6 +1142,8 @@ function autoSave(){
     }catch(e){}
   },900);
 }
+/* أي سحب/تحجيم/تدوير بيعدّل التصميم من غير refresh — بنحفظ بعد ما الصباع يتشال */
+document.addEventListener('pointerup',function(){try{autoSave();}catch(e){}});
 function autoRestore(){
   try{
     var raw=localStorage.getItem('tz_auto');if(!raw)return false;
