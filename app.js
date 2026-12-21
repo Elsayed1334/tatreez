@@ -588,6 +588,35 @@ function partsFromImportObj(o,maxParts){
   if(chunks.length<2)return null;
   /* تجميع ذكي: ربط مكاني، وبعدين دمج تدريجي لأقرب مجموعتين
      لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
+  /* خطوط الوصل: أي مقطع طويل ومستقيم تقريبًا (طول المسار ≈ قطر الإطار) ده ترحيل خيط
+     مش شكل — بيتضم لأقرب مقطع حقيقي */
+  var tflag=[];
+  for(var ci=0;ci<chunks.length;ci++){
+    var c=chunks[ci]; tflag[ci]=0;
+    if(c.length<3)continue;
+    var L=0;
+    for(var ck=1;ck<c.length;ck++)L+=Math.hypot(c[ck].x-c[ck-1].x,c[ck].y-c[ck-1].y);
+    var cb=rawBBox(c), dg=Math.hypot(cb[2]-cb[0],cb[3]-cb[1]);
+    if(dg>12&&L/Math.max(0.01,dg)<1.7)tflag[ci]=1;
+  }
+  var anyT=tflag.indexOf(1)>=0;
+  if(anyT){
+    for(var ti=0;ti<chunks.length;ti++){
+      if(!tflag[ti])continue;
+      var tb=rawBBox(chunks[ti]),bj=-1,bdd=1e18;
+      for(var tj=0;tj<chunks.length;tj++){
+        if(tj===ti||tflag[tj])continue;
+        var A3=rawBBox(chunks[tj]);
+        var dx3=Math.max(0,Math.max(A3[0]-tb[2],tb[0]-A3[2]));
+        var dy3=Math.max(0,Math.max(A3[1]-tb[3],tb[1]-A3[3]));
+        var dd3=dx3*dx3+dy3*dy3;
+        if(dd3<bdd){bdd=dd3;bj=tj;}
+      }
+      if(bj>=0)chunks[bj]=chunks[bj].concat(chunks[ti]);
+      chunks[ti]=[];
+    }
+    chunks=chunks.filter(function(c){return c.length;});
+  }
   var minSt=Math.max(20,Math.round(raw.length*0.004));
   var groups=clusterChunks(chunks,2.5,minSt);
   /* خطوط الوصل: أجزاء مساحتها الفعلية شبه فاضية (خط رفيع بيعدّي على التصميم)
@@ -630,7 +659,7 @@ function partsFromImportObj(o,maxParts){
     });
     groups=real;
   }
-  var TARGET=6, guard=0;
+  var TARGET=5, guard=0;
   /* ندمج دايمًا أصغر جزء في أقرب جزء ليه — كده مفيش أجزاء يتيمة بغرزة واحدة */
   function bdist(A,B){
     var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
@@ -2756,5 +2785,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 106 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 107 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
