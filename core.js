@@ -88,6 +88,19 @@ function shapeText(txt){
   return out;
 }
 /* ---- تحويل النص لمضلعات بالمليمتر ---- */
+function rtlOrder(arr){
+  /* العربية بتتكتب من اليمين للشمال: نعكس ترتيب المجموعات مع إبقاء التشكيل ملتصق بحرفه */
+  var groups=[],i=0;
+  while(i<arr.length){
+    var g=[arr[i]];i++;
+    while(i<arr.length&&(arr[i].mark||arr[i].skip)){g.push(arr[i]);i++;}
+    groups.push(g);
+  }
+  groups.reverse();
+  var flat=[];
+  for(var k=0;k<groups.length;k++)flat=flat.concat(groups[k]);
+  return flat;
+}
 function fixBidi(shaped){
   var i=0;
   while(i<shaped.length){
@@ -108,7 +121,7 @@ function layoutText(txt,sizeMM,gapMM,opts){
   var lgap=(opts.letterGap!==undefined&&!isNaN(opts.letterGap))?opts.letterGap:(isNaN(gapMM)?0.25:gapMM);
   var wgap=(opts.wordGap!==undefined&&!isNaN(opts.wordGap))?opts.wordGap:0.28;
   var arc=opts.arc||0, arcPct=opts.arcPct, lets=opts.letters||{};
-  var shaped=fixBidi(shapeText(txt||' ')),scale=sizeMM/FONT.upem,polys=[],glyphs=[],clusters=[],curCl=null,joinNext=false;
+  var shaped=fixBidi(rtlOrder(shapeText(txt||' '))),scale=sizeMM/FONT.upem,polys=[],glyphs=[],clusters=[],curCl=null,joinNext=false;
   var total=0;
   shaped.forEach(function(s){
     if(s.space){total+=wgap*sizeMM;return;}
