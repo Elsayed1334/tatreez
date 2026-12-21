@@ -846,18 +846,27 @@ function toDST(blocks,name){
     }
     px=x;py=y;
   }
+  var bridged=0;
   seq.forEach(function(bl,bi){
-    if(bi>0){
-      trim();
-      if((bl.color||'').toLowerCase()!==(seq[bi-1].color||'').toLowerCase())rec(0,0,'color');
-    }
     var sts=bl.stitches;
     if(!sts.length)return;
     var f=sts[0];
+    var prev=bi>0?seq[bi-1]:null;
+    var sameCol=prev&&(bl.color||'').toLowerCase()===(prev.color||'').toLowerCase();
+    var tx=f.x*10-ccx, ty=-f.y*10-ccy;
+    var dd=Math.sqrt(Math.pow(tx-px,2)+Math.pow(ty-py,2));
+    /* توصيل مباشر (auto-branching): نفس اللون والمسافة قصيرة والاتنين مش مقفولين بقص
+       → نمشي بغرزة عادية بدل قص+قفزة+قص. ده بيقلل القصّات والخيط المهدور. */
+    var bridge=!!prev&&sameCol&&!bl.noTrim&&!prev.noTrim&&dd<=45;
+    if(bi>0&&!bridge){
+      trim();
+      if(!sameCol)rec(0,0,'color');
+    }
     /* أول حركة من نقطة الصفر لازم تكون JUMP مش غرزة، وإلا الماكينة تخيط خط قطرى */
-    moveTo(f.x*10-ccx,-f.y*10-ccy,true);lastJump=true;
-    /* قفزة محصورة بين قصين: قص قبل التنقل وقص بعد الوصول، فمفيش خيط ظاهر بين الكلمات */
-    if(bi>0)trim();
+    moveTo(tx,ty,!bridge);lastJump=!bridge;
+    if(bridge)bridged++;
+    /* قفزة محصورة بين قصين: قص قبل التنقل وقص بعد الوصول */
+    if(bi>0&&!bridge)trim();
     for(var k=1;k<sts.length;k++){
       var st=sts[k];
       if(st.jump){
@@ -878,7 +887,7 @@ function toDST(blocks,name){
   for(var bi2=0;bi2<body.length;bi2++)bytes.push(body[bi2]);
   bytes.push(0x1A); /* DOS EOF بعد سجل النهاية — ملفات SWF كلها كده */
   var out=new Uint8Array(bytes);
-  out.trims=trims;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;out.colors=Math.min(order.length,MAXCOL);
+  out.trims=trims;out.bridges=bridged;out.colorChanges=colorChanges;out.blockCount=seq.length;out.stitchCount=total;out.colors=Math.min(order.length,MAXCOL);
   return out;
 }
 function toEXP(blocks){

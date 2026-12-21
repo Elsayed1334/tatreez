@@ -487,6 +487,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
         <label class="lbl">دوران الحرف <span id="lrotv">0</span>°</label><input id="p_lrot" type="range" min="-90" max="90" value="0" step="1" class="rng">
         <button class="btn" id="lreset">صفّر تعديل الحرف</button>
         <label class="exfr"><input type="checkbox" id="p_frame"> العنصر ده إطار (اختياري)</label>
+        <label class="exfr"><input type="checkbox" id="p_noTrim"> من غير قص قبل/بعد العنصر (توصيل مباشر — قصّات أقل)</label>
         <div class="dh2">نقطة بداية التطريز</div>
         <div class="hint" style="font-size:11.5px;margin:2px 0 6px">دوس على «تحديد نقطة البداية» بعدين المس المكان اللي عايز الماكينة تبدأ منه، أو اختار من الأزرار:</div>
         <div class="row" style="gap:6px;flex-wrap:wrap">
@@ -552,7 +553,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="225";
+  var V="226";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -567,10 +568,10 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 })();
 </script>
 <script src="font.js?v=1"></script>
-<script src="core.js?v=13"></script>
+<script src="core.js?v=14"></script>
     <script src="shapes.js?v=5"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=225"></script>
+<script src="app.js?v=226"></script>
 <script src="extras.js?v=6"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>

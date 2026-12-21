@@ -430,7 +430,7 @@ function buildBlocks(list){
   src.forEach(function(o){
     objStitchBlocks(o).forEach(function(st,si){
       if(!st||!st.length)return;
-      blocks.push({color:o.color,stitches:st,role:o.role||'',o:o,i:si});
+      blocks.push({color:o.color,stitches:st,role:o.role||'',o:o,i:si,noTrim:!!o.noTrim});
     });
   });
   return blocks;
@@ -660,6 +660,7 @@ function refreshProps(){
   if(el('p_len'))el('p_len').value=o.len||3;
   if(el('p_underlay'))el('p_underlay').checked=o.underlay!==false;
   if(el('p_frame'))el('p_frame').checked=isFrame(o);
+  if(el('p_noTrim'))el('p_noTrim').checked=!!o.noTrim;
   if(el('imgOpts'))el('imgOpts').hidden=!(o.type==='img'&&IMG.data);
   if(o.type==='img')IMG.obj=o;
   el('dv').textContent=(o.density||0.45).toFixed(2);el('av').textContent=o.angle||45;
@@ -2260,6 +2261,7 @@ if(el('p_rotsl'))el('p_rotsl').addEventListener('input',function(){setRot(+this.
 if(el('rotR'))el('rotR').onclick=function(){if(sel>=0&&O[sel])setRot((O[sel].rot||0)+90);};
 if(el('rotL'))el('rotL').onclick=function(){if(sel>=0&&O[sel])setRot((O[sel].rot||0)-90);};
 if(el('rotZ'))el('rotZ').onclick=function(){if(sel>=0&&O[sel])setRot(0);};
+if(el('p_noTrim'))el('p_noTrim').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].noTrim=true;else delete O[sel].noTrim;refresh();};
 if(el('p_frame'))el('p_frame').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].role='frame';else delete O[sel].role;refresh();};
 if(el('expframe'))el('expframe').onchange=function(){EXPFRAME=this.checked;refresh();};
 if(el('ctr'))el('ctr').onclick=function(){if(sel<0||!O[sel]){el('warn').textContent='⊙ اختار عنصر الأول عشان يتوسّط في الإطار';return;}pushUndo();O[sel].x=HOOP.w/2;O[sel].y=HOOP.h/2;refresh();el('warn').textContent='⊙ العنصر اتوسّط في الإطار';};
