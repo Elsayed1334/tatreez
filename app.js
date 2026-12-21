@@ -2566,6 +2566,8 @@ function splitPart(i){
 }
 window.TZELS={replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
+  var sp=el('splitBtn');
+  if(sp)sp.onclick=function(e){e.preventDefault();if(sel>=0)splitPart(sel);};
   var a=el('addWordBtn'),b=el('addShapeBtn');
   if(a)a.onclick=function(e){e.preventDefault();addWordQuick();};
   if(b)b.onclick=function(e){e.preventDefault();addShapeQuick();};
@@ -2712,5 +2714,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 104 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 105 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
