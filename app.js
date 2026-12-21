@@ -2349,6 +2349,33 @@ if(el('imgInv'))el('imgInv').onchange=function(){retraceImg();};
 if(el('imgEps'))el('imgEps').onchange=function(){retraceImg();};
 if(el('imgLoops'))el('imgLoops').onchange=function(){retraceImg();};
 
+
+/* ---------- طي أقسام اللوحة الجانبية: خصائص العنصر مفتوحة والباقي «خيارات متقدمة» ---------- */
+function foldDock(){
+  var hs=document.querySelectorAll('.dock .dh');
+  if(!hs.length)return;
+  var mobile=window.matchMedia&&window.matchMedia('(max-width:640px)').matches;
+  Array.prototype.forEach.call(hs,function(h,i){
+    if(i===0)return;
+    if(h.dataset.folded)return;
+    h.dataset.folded='1';
+    h.classList.add('foldable');
+    var wrap=document.createElement('div');
+    wrap.className='dsec';
+    var n=h.nextSibling;
+    while(n&&!(n.nodeType===1&&n.classList.contains('dh'))){
+      var nx=n.nextSibling; wrap.appendChild(n); n=nx;
+    }
+    h.parentNode.insertBefore(wrap,h.nextSibling);
+    var open=!mobile;
+    wrap.hidden=!open; h.dataset.open=open?'1':'0';
+    h.addEventListener('click',function(){
+      var o=wrap.hidden; wrap.hidden=!o; h.dataset.open=o?'1':'0';
+    });
+  });
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',foldDock);else setTimeout(foldDock,0);
+
 /* زر «المزيد» بيفتح/يقفل الأدوات الإضافية */
 if(el('railMore'))el('railMore').onclick=function(){
   var x=el('railExtra'); if(!x)return;
