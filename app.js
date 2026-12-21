@@ -1412,17 +1412,17 @@ function retraceImg(){
         imgProg(78,'بحسب الغرز…');
         setTimeout(function(){imgSpin(false);finishTrace(r);},16);
       }
-      if((res.polys||[]).length<=24&&IMG.w<(MOBILE?300:380)){
-        var big=MOBILE?300:Math.min(420,Math.max(IMG.w,380));
+      if((res.polys||[]).length<=24&&IMG.w<(MOBILE?520:820)){
+        var big=MOBILE?520:820;
         var sc2=big/Math.max(IMG.w,IMG.h), w2=Math.max(8,Math.round(IMG.w*sc2)), h2=Math.max(8,Math.round(IMG.h*sc2));
         var c2=document.createElement('canvas');c2.width=w2;c2.height=h2;
         var g2=c2.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,w2,h2);
-        try{g2.filter='blur(0.8px)';}catch(e){}
+        try{g2.filter='blur(0.4px)';}catch(e){}
         g2.drawImage(IMG.src,0,0,w2,h2);
         var d2=null;try{d2=g2.getImageData(0,0,w2,h2).data;}catch(e){}
         if(!d2){afterBig(res);return;}
         imgProg(70,'بدقة أعلى…');
-        traceAsync(d2,w2,h2,{threshold:thr,targetMM:80,eps:Math.max(1.2,eps*0.8),maxLoops:loops,invert:opts.invert},function(e2,r2){
+        traceAsync(d2,w2,h2,{threshold:thr,targetMM:80,eps:Math.max(1.2,eps*sc2*0.9),maxLoops:loops,invert:opts.invert},function(e2,r2){
           var p2=0;((r2&&r2.polys)||[]).forEach(function(p){p2+=p.length;});
           if(!e2&&r2&&r2.polys&&r2.polys.length&&p2<=MAXPTS*1.6){r2.pts=p2;res=r2;}
           afterBig(res);
