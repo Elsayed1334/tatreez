@@ -586,17 +586,30 @@ function partsFromImportObj(o,maxParts){
   }
   if(cur.length)chunks.push(cur);
   if(chunks.length<2)return null;
-  /* تجميع ذكي: نجرّب مسافات ربط من الصغير للكبير ونختار أكبر ربط
-     لسه بيدي ٤ أجزاء على الأقل (الهدف ٤–٦ مش ٣٠) */
+  /* تجميع ذكي: ربط مكاني، وبعدين دمج تدريجي لأقرب مجموعتين
+     لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
   var minSt=Math.max(20,Math.round(raw.length*0.004));
-  var cands=[0.8,1.1,1.5,2.0,2.6,3.4,4.5];
-  var groups=null,bestGroups=null,bestL=cands[0];
-  for(var ci=0;ci<cands.length;ci++){
-    var g2=clusterChunks(chunks,cands[ci],minSt);
-    if(g2.length>=4){bestGroups=g2;bestL=cands[ci];}
-    else{if(!bestGroups)bestGroups=g2;break;}
+  var groups=clusterChunks(chunks,1.2,minSt);
+  var TARGET=Math.max(3,Math.min(6,Math.round(chunks.length/6)||4));
+  var guard=0;
+  while(groups.length>TARGET&&guard<400){
+    guard++;
+    var best=null,bd=1e18;
+    var boxes=groups.map(rawBBox);
+    for(var a1=0;a1<groups.length;a1++){
+      for(var b1=a1+1;b1<groups.length;b1++){
+        var A=boxes[a1],B=boxes[b1];
+        var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
+        var dy=Math.max(0,Math.max(A[1]-B[3],B[1]-A[3]));
+        var d=dx*dx+dy*dy;
+        if(d<bd){bd=d;best=[a1,b1];}
+      }
+    }
+    if(!best)break;
+    var merged=groups[best[0]].concat(groups[best[1]]);
+    groups=groups.filter(function(_,k){return k!==best[0]&&k!==best[1];});
+    groups.push(merged);
   }
-  groups=bestGroups||clusterChunks(chunks,cands[0],minSt);
   var parts=[];
   groups.forEach(function(sub){
     if(!sub.length)return;
@@ -2619,5 +2632,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 100 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 101 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
