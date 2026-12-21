@@ -514,10 +514,101 @@ function refreshLayers(){
     var x=document.createElement('button');x.className='x';x.textContent='✕';
     x.onclick=function(e){e.stopPropagation();O.splice(i,1);sel=-1;commit();};
     d.appendChild(up);d.appendChild(dn);d.appendChild(x);
-    d.onclick=function(){sel=i;refresh();};
+    if(multiSet.indexOf(i)>=0)d.classList.add('multi');
+    d.onclick=function(){
+      if(multiMode){
+        var k=multiSet.indexOf(i);
+        if(k>=0)multiSet.splice(k,1);else multiSet.push(i);
+        refreshLayers();
+        el('warn').textContent='محدد: '+multiSet.length+' عنصر'+(multiSet.length?' — «امسح المحدد» أو غيّر اللون من الخصائص':'');
+        return;
+      }
+      sel=i;refresh();
+    };
     L.appendChild(d);
   });
 }
+/* ===== تعديل أي حاجة: فكّ التصميم المستورد لأجزاء + تحديد متعدد ===== */
+var multiSet=[], multiMode=false;
+function explodeImport(){
+  if(sel<0||!O[sel]){el('warn').textContent='اختار التصميم المستورد الأول';return false;}
+  var o=O[sel];
+  if(!o.raw||!o.raw.length){el('warn').textContent='العنصر ده مش تصميم مستورد (مفيش غرز خام)';return false;}
+  var raw=o.raw, b=rawBBox(raw);
+  var bw=Math.max(0.01,b[2]-b[0]), bh=Math.max(0.01,b[3]-b[1]);
+  var sx=o.w/bw, sy=o.h/bh, cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
+  var rad=(o.rot||0)*Math.PI/180, ca=Math.cos(rad), sa=Math.sin(rad);
+  /* نقسم عند كل قفزة (تغيير لون/بلوك) */
+  var chunks=[], cur=[];
+  for(var i=0;i<raw.length;i++){
+    var pt=raw[i];
+    if(i>0&&pt.jump&&cur.length){chunks.push(cur);cur=[];}
+    cur.push(pt);
+  }
+  if(cur.length)chunks.push(cur);
+  if(chunks.length<2){el('warn').textContent='التصميم كتلة واحدة — مفيش أجزاء تتفك';return false;}
+  var MAXP=30, group=Math.ceil(chunks.length/MAXP);
+  pushUndo();
+  var parts=[];
+  for(var g=0;g<chunks.length;g+=group){
+    var sub=[];
+    for(var k=g;k<Math.min(g+group,chunks.length);k++)sub=sub.concat(chunks[k]);
+    if(!sub.length)continue;
+    var bb=rawBBox(sub);
+    var mx=(bb[0]+bb[2])/2, my=(bb[1]+bb[3])/2;
+    var X=(mx-cx)*sx, Y=(my-cy)*sy;
+    parts.push({
+      type:'import',raw:sub,
+      x:Math.round((o.x+X*ca-Y*sa)*10)/10,
+      y:Math.round((o.y+X*sa+Y*ca)*10)/10,
+      w:Math.max(0.5,(bb[2]-bb[0])*sx), h:Math.max(0.5,(bb[3]-bb[1])*sy),
+      rot:o.rot||0, color:PAL[parts.length%PAL.length], stitch:'import', name:'جزء '+(parts.length+1)
+    });
+  }
+  O.splice(sel,1);
+  parts.forEach(function(pp){O.push(pp);});
+  sel=O.length-parts.length;
+  multiSet=[];multiMode=false;
+  commit();
+  el('warn').textContent='اتفكّ لـ'+parts.length+' جزء — كل جزء بيتحدد ويتحرك ويتلوّن لوحده';
+  if(window.libDiag)libDiag('فكّ تصميم: '+parts.length+' جزء');
+  return true;
+}
+function multiToggle(){
+  multiMode=!multiMode;
+  if(!multiMode)multiSet=[];
+  refreshLayers();
+  el('warn').textContent=multiMode?'وضع التحديد المتعدد شغال — دوس على العناصر اللي عايزها':'التحديد المتعدد اتقفل';
+}
+function multiDelete(){
+  if(!multiSet.length){el('warn').textContent='مفيش عناصر محددة';return;}
+  pushUndo();
+  var keep=O.filter(function(o,i){return multiSet.indexOf(i)<0;});
+  var n=O.length-keep.length;
+  O=keep;sel=-1;multiSet=[];multiMode=false;
+  commit();
+  el('warn').textContent='اتمسح '+n+' عنصر';
+}
+function multiColor(c){
+  if(!multiSet.length)return;
+  pushUndo();
+  multiSet.forEach(function(i){if(O[i])O[i].color=c;});
+  commit();
+  el('warn').textContent='اللون اتغيّر في '+multiSet.length+' عنصر';
+}
+window.TZEDIT={explode:explodeImport,multiToggle:multiToggle,multiDelete:multiDelete};
+['explodeBtn','multiBtn','multiDel'].forEach(function(id){var b=el(id);if(!b)return;
+  b.onclick=function(e){e.preventDefault();e.stopPropagation();
+    if(id==='explodeBtn')explodeImport();
+    else if(id==='multiBtn')multiToggle();
+    else multiDelete();
+  };
+});
+/* تغيير اللون بيطبّق على المحدد المتعدد كمان */
+setTimeout(function(){
+  var pc=el('p_color');
+  if(pc)pc.addEventListener('change',function(){ if(multiSet.length)multiColor(pc.value); },true);
+},1500);
 function refresh(){refreshProps();refreshLayers();draw();}
 /* ---------- تراجع ---------- */
 function snap(){return JSON.stringify({o:O,s:sel});}
@@ -2064,5 +2155,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 79 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 80 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
