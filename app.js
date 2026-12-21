@@ -99,7 +99,7 @@ function ensureFont(name,cb){
   document.head.appendChild(sc);
 }
 
-var HOOP={w:300,h:300},UNIT='mm';
+var HOOP={w:250,h:450},UNIT='mm';   /* الافتراضي: عرض ٢٥٠ × طول ٤٥٠ مم */
 var cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 function el(i){return document.getElementById(i)}
 function num(v,d){v=parseFloat(v);return isNaN(v)?d:v}
@@ -850,16 +850,18 @@ function sizeWarn(o){
 }
 bind('p_w',function(o,v){
   var raw=parseFloat(v); if(!isFinite(raw))return;         /* الخانة فاضية: نسيبها زي ما هي */
-  var nw=clamp(tom(v),1,1000), r=o.h/Math.max(1,o.w);
+  var nw=tom(v), r=o.h/Math.max(1,o.w);
+  if(!(nw>0))return;                       /* خانة حرة: بناخد الرقم زي ما هو */
   o.w=nw;
-  if(el('p_lock')&&el('p_lock').checked){o.h=clamp(nw*r,1,1000);if(el('p_h'))el('p_h').value=Math.round(o.h);}
+  if(el('p_lock')&&el('p_lock').checked){o.h=nw*r;if(el('p_h'))el('p_h').value=Math.round(o.h);}
   sizeWarn(o);
 });
 bind('p_h',function(o,v){
   var raw=parseFloat(v); if(!isFinite(raw))return;
-  var nh=clamp(tom(v),1,1000), r=o.w/Math.max(1,o.h);
+  var nh=tom(v), r=o.w/Math.max(1,o.h);
+  if(!(nh>0))return;
   o.h=nh;
-  if(el('p_lock')&&el('p_lock').checked){o.w=clamp(nh*r,1,1000);if(el('p_w'))el('p_w').value=Math.round(o.w);}
+  if(el('p_lock')&&el('p_lock').checked){o.w=nh*r;if(el('p_w'))el('p_w').value=Math.round(o.w);}
   sizeWarn(o);
 });
 document.querySelectorAll('[data-sw]').forEach(function(b){
@@ -1270,7 +1272,7 @@ function applyHoop(){
     var wRaw=parseFloat(el('hw').value), hRaw=parseFloat(el('hh').value);
     if(!isFinite(wRaw)||!isFinite(hRaw))return;   /* لسه بيكتب أو مسح الخانة — منغيّرش حاجة */
     var w=wRaw*f, hh=hRaw*f;
-    if(w>1000||hh>1000){w=Math.min(w,1000);hh=Math.min(hh,1000);}
+    if(!(w>0)||!(hh>0))return;               /* خانة حرة: مفيش تقييد */
     HOOP={w:w,h:hh};
     var msg='';
     if(w>300||hh>300)msg='الإطار '+Math.round(w)+'×'+Math.round(hh)+' مم — أكبر من ٣٠٠×٣٠٠، تأكد إن الماكينة بتستوعبه';
@@ -1284,7 +1286,9 @@ function applyHoop(){
     else if(v==='100')HOOP={w:100,h:100};
     else if(v==='130x180')HOOP={w:130,h:180};
     else if(v==='180x300')HOOP={w:180,h:300};
-    else HOOP={w:300,h:300};
+    else if(v==='250x450')HOOP={w:250,h:450};
+    else if(v==='300')HOOP={w:300,h:300};
+    else HOOP={w:250,h:450};
   }
   O.forEach(function(o){o.x=Math.min(o.x,HOOP.w);o.y=Math.min(o.y,HOOP.h);});
   syncCanvasAspect();refresh();
@@ -2060,5 +2064,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 78 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 79 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
