@@ -1524,13 +1524,115 @@ function hashDesign(d){
     return 'h'+(h>>>0).toString(36)+'_'+s.length.toString(36);
   }catch(e){return '';}
 }
-function libGet(){try{return JSON.parse(localStorage.getItem(LIBKEY)||'[]')||[];}catch(e){return [];}}
+/* ===== تخزين المكتبة في IndexedDB (بدل localStorage المحدود) ===== */
+var LIBCACHE=null, IDB=null, libBooted=false, persisted={};
+function idbOpen(){
+  return new Promise(function(res,rej){
+    var r=indexedDB.open('tatreez',1);
+    r.onupgradeneeded=function(){var db=r.result;
+      if(!db.objectStoreNames.contains('designs'))db.createObjectStore('designs',{keyPath:'id'});
+      if(!db.objectStoreNames.contains('meta'))db.createObjectStore('meta');};
+    r.onsuccess=function(){res(r.result);};
+    r.onerror=function(){rej(r.error||new Error('idb'));};
+  });
+}
+function idbAll(db){
+  return new Promise(function(res,rej){
+    var t=db.transaction('designs','readonly'),q=t.objectStore('designs').getAll();
+    q.onsuccess=function(){res(q.result||[]);};q.onerror=function(){rej(q.error);};
+  });
+}
+function idbPutAll(db,arr){
+  return new Promise(function(res,rej){
+    if(!arr.length)return res(0);
+    var t=db.transaction('designs','readwrite'),st=t.objectStore('designs');
+    arr.forEach(function(d){try{st.put(d);}catch(e){}});
+    t.oncomplete=function(){res(arr.length);};
+    t.onerror=function(){rej(t.error||new Error('quota'));};
+    t.onabort=function(){rej(t.error||new Error('quota'));};
+  });
+}
+function idbDel(db,ids){
+  return new Promise(function(res){
+    if(!ids.length)return res();
+    var t=db.transaction('designs','readwrite'),st=t.objectStore('designs');
+    ids.forEach(function(id){try{st.delete(id);}catch(e){}});
+    t.oncomplete=function(){res();};t.onerror=function(){res();};
+  });
+}
+function libQuotaMsg(e){
+  var m='مساحة المتصفح اتملّت — امسح أقدم تصميم من المكتبة أو ارفعهم للسحابة';
+  if(e&&e.name)m+=' ('+e.name+')';
+  try{el('warn').textContent=m;}catch(_){}
+  try{if(window.libToast)libToast(m);}catch(_){}
+  if(window.libDiag)libDiag('تخزين: فشل',e||new Error('quota'));
+  libSpace();
+}
+function libPersist(arr){
+  if(!IDB)return;
+  var ids={},changed=[];
+  arr.forEach(function(d){if(!d||!d.id)return;ids[d.id]=1;if(!persisted[d.id])changed.push(d);});
+  var gone=Object.keys(persisted).filter(function(id){return !ids[id];});
+  idbPutAll(IDB,changed).then(function(){
+    changed.forEach(function(d){persisted[d.id]=1;});
+    return idbDel(IDB,gone);
+  }).then(function(){gone.forEach(function(id){delete persisted[id];});libSpace();})
+    .catch(function(e){libQuotaMsg(e);});
+}
+function libGet(){
+  if(LIBCACHE)return LIBCACHE;
+  try{LIBCACHE=JSON.parse(localStorage.getItem(LIBKEY)||'[]')||[];}catch(e){LIBCACHE=[];}
+  return LIBCACHE;
+}
 function libPut(arr){
-  try{localStorage.setItem(LIBKEY,JSON.stringify(arr));return true;}
-  catch(e){
-    try{el('warn').textContent='مساحة التخزين اتملّت — امسح تصميم قديم من المكتبة';}catch(_){}
-    return false;
+  LIBCACHE=arr;
+  if(!IDB){
+    /* لسه IndexedDB مفتوحش: نسيب نسخة صغيرة في localStorage لحد ما يجهز */
+    try{localStorage.setItem(LIBKEY,JSON.stringify(arr));}catch(e){libQuotaMsg(e);return false;}
+    return true;
   }
+  libPersist(arr);
+  return true;
+}
+function libSpace(){
+  var box=el('lsSpace');
+  function show(txt){if(box)box.textContent=txt;}
+  if(!navigator.storage||!navigator.storage.estimate){show('');return;}
+  navigator.storage.estimate().then(function(q){
+    var used=(q.usage||0)/1048576, all=(q.quota||0)/1048576;
+    var n=libGet().length;
+    show('المساحة المستخدمة: '+used.toFixed(1)+' ميجا من '+all.toFixed(0)+' ميجا · '+n+' تصميم');
+  }).catch(function(){show('');});
+}
+function libBoot(){
+  if(libBooted)return Promise.resolve();
+  libBooted=true;
+  return idbOpen().then(function(db){
+    IDB=db;
+    return idbAll(db).then(function(rows){
+      var legacy=[];try{legacy=JSON.parse(localStorage.getItem(LIBKEY)||'[]')||[];}catch(e){}
+      if(legacy.length){
+        var have={};rows.forEach(function(r){have[r.id]=1;});
+        var add=legacy.filter(function(d){return d&&d.id&&!have[d.id];});
+        return idbPutAll(db,add).then(function(){
+          try{localStorage.removeItem(LIBKEY);}catch(e){}
+          if(window.libDiag)libDiag('هجرة المكتبة: '+add.length+' تصميم اتنقلوا لـIndexedDB');
+          return rows.concat(add);
+        });
+      }
+      return rows;
+    });
+  }).then(function(rows){
+    rows.sort(function(a,b){return (a.ts||0)-(b.ts||0);});
+    LIBCACHE=rows;
+    rows.forEach(function(r){persisted[r.id]=1;});
+    if(window.libRender)libRender();
+    if(window.libStats)libStats();
+    if(window.TZLIB&&TZLIB.render)TZLIB.render('');
+    libSpace();
+  }).catch(function(e){
+    if(window.libDiag)libDiag('IndexedDB مش متاح — بنكمل على localStorage',e);
+  });
 }
 function libThumb(){
   var t=document.createElement('canvas');t.width=150;t.height=100;
@@ -1565,9 +1667,9 @@ function libStats(){
   if(!box)return;
   var n=0,bytes=0,ok='—';
   try{
-    var raw=localStorage.getItem(LIBKEY)||'[]';
-    bytes=Math.round(raw.length/1024);
-    n=(JSON.parse(raw)||[]).length;
+    var arr=libGet();
+    n=arr.length;
+    try{bytes=Math.round(JSON.stringify(arr).length/1024);}catch(e){bytes=0;}
     var k='__tzt';localStorage.setItem(k,'1');ok=(localStorage.getItem(k)==='1')?'شغال':'مقفول';localStorage.removeItem(k);
   }catch(e){ok='مقفول ('+((e&&e.name)||'error')+')';}
   box.textContent='المكتبة على الجهاز: '+n+' تصميم · '+bytes+' كيلوبايت · التخزين '+ok;
@@ -2147,6 +2249,9 @@ var libSearchEl=el('lsSearch');
 if(libSearchEl)libSearchEl.oninput=function(){libCardRender(this.value);};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')libSheetClose();});
 window.TZLIB={open:libSheetOpen,close:libSheetClose,render:libCardRender,diag:libDiag};
+window.libBoot=libBoot;window.libSpace=libSpace;
+setTimeout(function(){libBoot();},400);
+setTimeout(function(){libSpace();},2500);
 ['newFab','openp','filein'].forEach(function(id){
   var n=el(id);
   if(n)n.addEventListener('click',libNewDesignReset,true);
@@ -2155,5 +2260,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 80 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 81 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
