@@ -3546,14 +3546,27 @@ function nsFrameFit(objs,pad){
   f.y=Math.round((b[1]+b[3])/2);
 }
 /* بعد ما القالب يتحط: نصغّر النص لو طلع برة الهوب، وبعدها الإطار يتقاس على الاسم ويتمركز */
+/* حدود الاسم اللي بيتشال بالفعل (الغرز) — مش صندوق الخط النظري */
+function nsInk(t){
+  var b=[1e9,1e9,-1e9,-1e9];
+  try{
+    var st=objStitches(t);
+    if(st&&st.length){st.forEach(function(q){if(q.x<b[0])b[0]=q.x;if(q.y<b[1])b[1]=q.y;if(q.x>b[2])b[2]=q.x;if(q.y>b[3])b[3]=q.y;});}
+    if(b[0]<=b[2])return b;
+  }catch(e){}
+  try{
+    var ps=objPolys(t);
+    ps.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+  }catch(e){return null;}
+  return b[0]<=b[2]?b:null;
+}
 function nsFitAll(objs,W,H,pad){
   var t=null,f=null;
   objs.forEach(function(o){if(!t&&o.type==='text')t=o;if(!f&&o.role==='frame')f=o;});
   if(!t)return;
   var m=(pad===undefined?14:pad);
-  var b=null;
-  try{var ps=objPolys(t);b=[1e9,1e9,-1e9,-1e9];ps.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});}catch(e){return;}
-  if(b[0]>b[2])return;
+  var b=nsInk(t);
+  if(!b)return;
   var iw=b[2]-b[0], ih=b[3]-b[1];
   var limW=Math.max(10,W-2*m), limH=Math.max(6,H-2*m);
   if(iw>limW||ih>limH){
@@ -3561,8 +3574,8 @@ function nsFitAll(objs,W,H,pad){
     t.w=Math.max(6,Math.round(t.w*k*10)/10);
     t.h=Math.max(6,Math.round(t.h*k*10)/10);
     delete t._inkBox;delete t._inkSig;
-    try{var ps2=objPolys(t);b=[1e9,1e9,-1e9,-1e9];ps2.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});}catch(e){return;}
-    if(b[0]>b[2])return;
+    b=nsInk(t);
+    if(!b)return;
   }
   var tcx=(b[0]+b[2])/2, tcy=(b[1]+b[3])/2;
   var dx=W/2-tcx, dy=H/2-tcy;
