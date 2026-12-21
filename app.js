@@ -1566,7 +1566,105 @@ function insFontGrid(){
     ensureFont(fname,function(){drawFontTile(cv,word,fname);});
   });
 }
+function loadShapes2(cb){
+  if(window.SHAPELIB2){cb();return;}
+  var sc=document.createElement('script');sc.src='shapes2.js?v=1';
+  sc.onload=function(){
+    try{
+      Object.keys(window.SHAPELIB2.G).forEach(function(k){window.SHAPELIB.G[k]=window.SHAPELIB2.G[k];});
+      Object.keys(window.SHAPELIB2.CATS).forEach(function(c){window.SHAPELIB.CATS[c]=window.SHAPELIB2.CATS[c];});
+    }catch(e){}
+    cb();
+  };
+  sc.onerror=function(){cb();};
+  document.head.appendChild(sc);
+}
+function shapeThumb(cv,id){
+  var c=cv.getContext('2d'),W=cv.width,H=cv.height;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H);c.fillStyle='#0b1422';c.fillRect(0,0,W,H);
+  try{
+    var polys=window.SHAPELIB.G[id][1]();
+    var b=[1e9,1e9,-1e9,-1e9];
+    polys.forEach(function(pl){pl.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+    var w=Math.max(0.01,b[2]-b[0]),h=Math.max(0.01,b[3]-b[1]);
+    var k=Math.min((W-8)/w,(H-8)/h),ox=(W-w*k)/2-b[0]*k,oy=(H-h*k)/2-b[1]*k;
+    c.strokeStyle='#e8f0fb';c.lineWidth=1.6;c.lineJoin='round';
+    polys.forEach(function(pl){
+      c.beginPath();
+      pl.forEach(function(q,i){var x=ox+q[0]*k,y=oy+q[1]*k;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
+      c.stroke();
+    });
+  }catch(e){c.fillStyle='#ff9aa2';c.fillText('خطأ',6,14);}
+}
 function openIns(){
+  var wrap=document.createElement('div');
+  var fonts=Object.keys(FONTVARS);
+  wrap.innerHTML='<div class="insbox">'
+   +'<label class="lbl">إدخال كلمة</label>'
+   +'<input id="insWord" class="inp" placeholder="اكتب الكلمة أو الاسم" value="محمد">'
+   +'<div style="display:flex;gap:8px;margin-top:8px">'
+   +'<input id="insSize" class="inp sm" type="number" value="60" min="6" step="1" style="flex:1" title="الارتفاع بالمم">'
+   +'</div>'
+   +'<button class="btn" id="insWordBtn" type="button" style="width:100%;margin-top:8px;min-height:46px">إدخال كلمة في التصميم</button>'
+   +'</div>'
+   +'<label class="lbl" style="margin-top:14px;display:block">إدخال كلمة — اختار الخط (المعاينة بكلمتك)</label>'
+   +'<div id="insFonts" class="fontgrid"></div>'
+   +'<label class="lbl" style="margin-top:14px;display:block">إدخال شكل</label>'
+   +'<input id="insSearch" class="inp sm" placeholder="ابحث بالعربي… (وردة، نخلة، نجمة، قلب)" style="margin:4px 0 6px">'
+   +'<div id="insTabs" class="instabs"></div>'
+   +'<div id="insGrid" class="insgrid"></div>';
+  modal('إدخال شكل أو كلمة',wrap);
+  var wb=wrap.querySelector('#insWordBtn');if(wb)wb.onclick=function(e){e.preventDefault();insWord();};
+  insFontGrid();
+  var wi=wrap.querySelector('#insWord');
+  if(wi){var tt=null;wi.addEventListener('input',function(){clearTimeout(tt);tt=setTimeout(function(){insFontGrid();},350);});}
+  var grid=wrap.querySelector('#insGrid'), tabs=wrap.querySelector('#insTabs'), srch=wrap.querySelector('#insSearch');
+  var cats=Object.keys(window.SHAPELIB.CATS||{});
+  function paint(ids){
+    grid.innerHTML='';
+    ids.forEach(function(id){
+      if(!window.SHAPELIB.G[id])return;
+      var cell=document.createElement('div');cell.className='inscell2';
+      var cv=document.createElement('canvas');cv.width=160;cv.height=110;cv.style.width='100%';cv.style.height='54px';
+      cell.appendChild(cv);
+      var lab=document.createElement('div');lab.className='inslab';lab.textContent=window.SHAPELIB.G[id][0];cell.appendChild(lab);
+      cell.onclick=function(){insShape(id);};
+      grid.appendChild(cell);
+      shapeThumb(cv,id);
+    });
+    if(!ids.length){var em=document.createElement('div');em.className='hint';em.textContent='مفيش شكل بالاسم ده';grid.appendChild(em);}
+  }
+  function paintTabs(){
+    tabs.innerHTML='';
+    cats.forEach(function(c){
+      var b=document.createElement('button');b.type='button';b.className='instab';b.textContent=c+' ('+(window.SHAPELIB.CATS[c]||[]).length+')';
+      b.onclick=function(){[].slice.call(tabs.children).forEach(function(x){x.classList.remove('on');});b.classList.add('on');paint(window.SHAPELIB.CATS[c]);};
+      tabs.appendChild(b);
+    });
+    if(tabs.firstChild)tabs.firstChild.classList.add('on');
+  }
+  function load(){
+    paintTabs();
+    paint(window.SHAPELIB.CATS[cats[0]]||[]);
+  }
+  if(srch)srch.addEventListener('input',function(){
+    var q=(srch.value||'').trim();
+    if(!q){load();return;}
+    var ids=[];
+    Object.keys(window.SHAPELIB.G).forEach(function(id){
+      var lb=window.SHAPELIB.G[id][0]||'';
+      if(lb.indexOf(q)>=0||id.indexOf(q)>=0)ids.push(id);
+    });
+    paint(ids);
+  });
+  load();
+  loadShapes2(function(){
+    cats=Object.keys(window.SHAPELIB.CATS||{});
+    load();
+    el('warn').textContent='مكتبة الأشكال بقت '+Object.keys(window.SHAPELIB.G).length+' شكل في '+cats.length+' قسم';
+  });
+}
+function openInsOld(){
   var wrap=document.createElement('div');
   var fonts=Object.keys(FONTVARS);
   var opts=fonts.map(function(k){return '<option value="'+k+'">'+k+'</option>';}).join('');

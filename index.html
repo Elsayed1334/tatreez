@@ -295,6 +295,15 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 
 #verBadge{position:fixed;right:8px;bottom:calc(84px + env(safe-area-inset-bottom) + 4px);z-index:95;background:#0b1422cc;color:#9fb3cc;border:1px solid #24344f;border-radius:9px;padding:2px 7px;font-size:10.5px;font-weight:700;letter-spacing:.3px}
 </style>
+<style id="inslibcss">
+.instabs{display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:none}
+.instabs::-webkit-scrollbar{display:none}
+.instab{flex:0 0 auto;background:#16233a;color:#cfe0f5;border:1px solid #24344f;border-radius:14px;padding:6px 10px;font-size:11px;font-weight:700}
+.instab.on{background:#0e6b52;color:#fff;border-color:#12a37c}
+.insgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:40vh;overflow:auto}
+.inscell2{background:#0e1829;border:1px solid #22324c;border-radius:10px;padding:4px;cursor:pointer}
+.inslab{font-size:9.5px;color:#9fb3cc;text-align:center;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
 </head>
 <body>
 <button id="insFab" type="button" title="إدخال شكل أو كلمة في التصميم">＋ إدخال</button>
@@ -517,7 +526,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="127";
+  var V="128";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -535,7 +544,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=4"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=127"></script>
+<script src="app.js?v=128"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
