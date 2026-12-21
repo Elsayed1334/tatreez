@@ -1500,7 +1500,7 @@ function insWord(){
   var fn=(f&&f.value)||'default', mm=Math.max(6,num(sz&&sz.value,60));
   pushUndo();
   var obj={type:'text',text:kw,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.85,Math.max(mm,kw.length*mm*0.5)),
-           h:mm,rot:0,color:PAL[8],stitch:'fill',density:0.45,angle:0,font:fn,name:'كلمة: '+kw};
+           h:mm,rot:0,color:PAL[8],stitch:'fill',density:0.4,angle:0,font:fn,name:'كلمة: '+kw};
   addObj(obj);
   ensureFont(fn,function(){refresh();});
   var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
