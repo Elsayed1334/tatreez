@@ -11,7 +11,7 @@ function ring(cx,cy,r1,r2,n){return [circle(cx,cy,r1,n||44),circle(cx,cy,r2,n||4
 function arc(cx,cy,r,a0,a1,n){var a=[];for(var i=0;i<=n;i++){var t=a0+(a1-a0)*i/n;a.push([cx+r*Math.cos(t),cy+r*Math.sin(t)]);}return a;}
 function wave(y,amp,freq,n){var a=[];for(var i=0;i<=n;i++){var t=i/n;a.push([t,y+amp*Math.sin(t*Math.PI*2*freq)]);}return a;}
 function zig(y,amp,steps){var a=[];for(var i=0;i<=steps;i++){a.push([i/steps,y+((i%2)?amp:-amp)]);}return a;}
-function textPoly(txt,size){try{var p=Emb.textPolys(txt,size||60,0.2,{});var b=[1e9,1e9,-1e9,-1e9];p.forEach(function(pl){pl.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});var w=Math.max(0.01,b[2]-b[0]),h=Math.max(0.01,b[3]-b[1]),k=1/Math.max(w,h);return p.map(function(pl){return pl.map(function(q){return [(q[0]-b[0])*k*0.9+0.05,(q[1]-b[1])*k*0.9+0.05];});});}catch(e){return [rect(0.1,0.1,0.8,0.8)];}}
+function textPoly(txt,size){try{var p=Emb.textPolys(txt,size||60,0.2,{});var b=[1e9,1e9,-1e9,-1e9];p.forEach(function(pl){pl.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});var w=Math.max(0.01,b[2]-b[0]),h=Math.max(0.01,b[3]-b[1]),k=1/Math.max(w,h);return p.map(function(pl){return pl.map(function(q){return [(q[0]-b[0])*k*0.9+0.05,(b[3]-q[1])*k*0.9+0.05];});});}catch(e){return [rect(0.1,0.1,0.8,0.8)];}}
 function D(s){return s.split(";").map(function(p){return p.split(" ").map(function(q){var a=q.split(",");return [+a[0],+a[1]];});});}
 var G={};
 G["fl5"]=["وردة 5 ورقات",function(){return petalFlower(0.5,0.5,5,0.34,0.2,0.3).concat([circle(0.5,0.5,0.08,28)]);}];
