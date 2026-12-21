@@ -2340,13 +2340,14 @@ function elThumb(o){
     var bw=Math.max(1,b[2]-b[0]),bh=Math.max(1,b[3]-b[1]);
     var sc=Math.min((W-12)/bw,(H-12)/bh);
     var ox=(W-bw*sc)/2-b[0]*sc, oy=(H-bh*sc)/2-b[1]*sc;
-    g.strokeStyle=o.color||'#333';g.lineWidth=1.2;g.beginPath();
+    g.strokeStyle=(o.color&&o.color!=='#ffffff')?o.color:'#1a1a1a';g.lineWidth=2.2;g.lineJoin='round';g.beginPath();
     var step=Math.max(1,Math.floor(st.length/600));
     for(var i=0;i<st.length;i+=step){
       var p=st[i],x=p.x*sc+ox,y=p.y*sc+oy;
       if(i===0||p.jump)g.moveTo(x,y);else g.lineTo(x,y);
     }
     g.stroke();
+    if(st.length<14){var p0=st[0];g.beginPath();g.arc(p0.x*sc+ox,p0.y*sc+oy,2.6,0,Math.PI*2);g.fillStyle=g.strokeStyle;g.fill();}
     return c.toDataURL('image/jpeg',0.6);
   }catch(e){return '';}
 }
@@ -2483,5 +2484,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 91 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 92 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
