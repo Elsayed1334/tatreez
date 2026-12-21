@@ -521,8 +521,8 @@
     body.innerHTML = '<div class="hint">يفتح ملف عميل جاهز (DST أو PES)، وبعدها تقدر تكبّره أو تصغّره أو تلفّه، والتصدير بيعيد حساب الغرز على المقاس الجديد.</div>' +
       '<input id="impFile" type="file" accept=".dst,.pes,application/octet-stream" />' +
       '<div class="hint" id="impInfo"></div>' +
-      '<div class="row"><label style="flex:1">العرض (مم)<input id="impW" type="number" value="100" min="10" max="300" /></label>' +
-      '<label style="flex:1">الطول (مم)<input id="impH" type="number" value="100" min="10" max="300" /></label></div>' +
+      '<div class="row"><label style="flex:1">العرض (مم)<input id="impW" type="number" value="100" min="1" step="1" inputmode="numeric" /></label>' +
+      '<label style="flex:1">الطول (مم)<input id="impH" type="number" value="100" min="1" step="1" inputmode="numeric" /></label></div>' +
       '<label class="hl-chk" style="margin-top:8px"><input type="checkbox" id="impLock" checked> حافظ على النسبة</label>' +
       '<button class="btn wide gold" id="impGo" type="button">حط الملف على التصميم</button>';
     var parsed = null;

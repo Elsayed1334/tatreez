@@ -1781,7 +1781,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
         var obj={type:'import',raw:p.stitches,x:Math.round(w)/2+5,y:Math.round(h)/2+5,w:Math.round(w),h:Math.round(h),rot:0,color:PAL[8],stitch:'import',name:f.name};
         var entry={id:'d'+Date.now()+Math.random().toString(36).slice(2,7),
                    name:'DST '+(cur.length+1)+' — '+Math.round(w)+'×'+Math.round(h)+' مم — '+p.stitches.length+' غرزة',
-                   ts:Date.now(),hoop:{w:Math.min(300,Math.ceil(w*1.1)),h:Math.min(300,Math.ceil(h*1.1))},
+                   ts:Date.now(),hoop:{w:Math.ceil(w*1.1),h:Math.ceil(h*1.1)},
                    objects:packObjects([obj]),thumb:''};
         var hh=hashDesign({hoop:entry.hoop,objects:entry.objects});  /* من غير الاسم: نفس الملف = نفس البصمة */
         if(seenHash[hh]||seenName[entry.name]){dups++;done();return;}
@@ -2260,5 +2260,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 81 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 82 — المكتبة '+libGet().length+' تصميم');},1500);
 })();

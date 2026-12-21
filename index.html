@@ -420,11 +420,27 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
     </aside>
   </div>
 </div>
+<script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
+(function(){
+  var V='82';
+  try{
+    var seen=localStorage.getItem('tz_appver');
+    if(seen!==V){
+      localStorage.setItem('tz_appver',V);
+      if(!sessionStorage.getItem('tz_reload_'+V)){
+        sessionStorage.setItem('tz_reload_'+V,'1');
+        location.replace(location.pathname+'?v='+V+'-'+Date.now());
+      }
+    }
+  }catch(e){}
+  window.APPVER=V;
+})();
+</script>
 <script src="font.js?v=1"></script>
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=81"></script>
+<script src="app.js?v=82"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
