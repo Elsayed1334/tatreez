@@ -365,6 +365,17 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     }
     return ord;
   }
+  /* تعويض الشد: توسيع المسارات بمقدار opts.pull مم حول مركز الشكل */
+  if(opts.pull&&opts.pull>0){
+    polys=polys.map(function(pl){
+      if(!pl||pl.length<3)return pl;
+      var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+      pl.forEach(function(q){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];});
+      var cx=(x0+x1)/2, cy=(y0+y1)/2, m=Math.max(0.01,Math.max(x1-x0,y1-y0));
+      var k=1+(2*opts.pull)/m;
+      return pl.map(function(q){return [cx+(q[0]-cx)*k, cy+(q[1]-cy)*k];});
+    });
+  }
   var groups=(opts.clusters&&opts.clusters.length)?opts.clusters.map(function(cl){return orderPolys(cl);}):groupContours(polys),all=[],last=null;
   var len=opts.stitchLen||stitchLen||3;
   var isFill=(mode==='fill'||mode==='satin'||mode==='tatami');
@@ -420,11 +431,29 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
   function buildGroup(g){
 
     if(isFill){
-      if(opts.underlay!==false){
-        /* طبقة التثبيت: حدود الشكل بغرزة عادية + خط نص الشكل */
-        push(running(g,2.5),g);
-        var cl=centerLine(g);
-        if(cl.length)push(running(cl,2.5),g);
+      if(opts.underlay!==false&&opts.underlay!=null){
+        var uu=opts.underlay===true?'edge+center':opts.underlay;
+        /* edge: حدود الشكل | center: خط في النص | zigzag: زجزاج على الحدود | double: تمريرتين */
+        if(uu.indexOf('edge')>=0||uu==='double')push(running(g,2.5),g);
+        if(uu==='double')push(running(g,2.0),g);
+        if(uu.indexOf('center')>=0){
+          var cl=centerLine(g);
+          if(cl.length)push(running(cl,2.5),g);
+        }
+        if(uu==='zigzag'){
+          var zg=g.map(function(pl){
+            if(!pl||pl.length<3)return null;
+            var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+            pl.forEach(function(q){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];});
+            var cx=(x0+x1)/2, cy=(y0+y1)/2, out=[];
+            pl.forEach(function(q,i){
+              if(i%2===0){out.push(q);}
+              else{out.push([cx+(q[0]-cx)*0.955, cy+(q[1]-cy)*0.955]);}
+            });
+            return out;
+          }).filter(function(x){return x&&x.length>2;});
+          if(zg.length)push(running(zg,2.2),g);
+        }
       }
       if(mode==='tatami'){
         push(scanFill(g,density,angle,Math.min(len,2.6),0,true),g);

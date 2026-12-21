@@ -388,7 +388,20 @@ function objStitches(o){
   return st;
 }
 function objSig(o){
-  return [o.type,o.w,o.h,o.density,o.stitch,o.angle,o.len,o.underlay,o.text||'',o.font||'',o.shape||'',o._pv||0,o.raw?(o.raw.length):0].join('|');
+  return [o.type,o.w,o.h,o.density,o.stitch,o.angle,o.len,o.underlay,o.pull||0,o.text||'',o.font||'',o.shape||'',o._pv||0,o.raw?(o.raw.length):0].join('|');
+}
+/* بروفايلات القماش: كثافة + نوع التثبيت + تعويض شد (مم) */
+var FABRICS={
+ cotton:{n:'قطن',d:0.40,u:'edge+center',pull:0.15,len:3},
+ knit:{n:'تريكو (مطاطي)',d:0.42,u:'double',pull:0.55,len:2.6},
+ chiffon:{n:'شيفون',d:0.36,u:'edge',pull:0.75,len:2.4},
+ cap:{n:'كاب',d:0.45,u:'center',pull:0.25,len:2.8},
+ denim:{n:'جينز',d:0.42,u:'edge',pull:0.10,len:3.2}
+};
+function applyFabric(o,key){
+  var f=FABRICS[key]; if(!o||!f)return;
+  o.fabric=key; o.density=f.d; o.underlay=f.u; o.pull=f.pull; o.len=f.len;
+  o._pv=(o._pv||0)+1; o._p2=null; o._sbc=null;
 }
 function objStitchBlocks(o){
   var sig=objSig(o);
@@ -403,7 +416,7 @@ function objStitchBlocks0(o){
   if(o.raw&&o.raw.length)return [objStitches(o)];
   if(o.type!=='text')return [objStitches(o)];
   var md=o.stitch||'fill';
-  var bs=Emb.buildStitches(objPolys(o),md,o.density||0.45,(o.angle===0?0:(o.angle||0)),o.len||3,1,{underlay:o.underlay!==false,split:true,clusters:o._clusters});
+  var bs=Emb.buildStitches(objPolys(o),md,o.density||0.45,(o.angle===0?0:(o.angle||0)),o.len||3,1,{underlay:o.underlay!==false,split:true,clusters:o._clusters,pull:(o.pull||0)});
   var blocks=bs.map(function(b){return b.stitches;}).filter(function(st){return st&&st.length;});
   if(!blocks.length)return [];
   var s0=objStart(o),bi=0,bd=1e18,si=0;
@@ -661,6 +674,7 @@ function refreshProps(){
   if(el('p_underlay'))el('p_underlay').checked=o.underlay!==false;
   if(el('p_frame'))el('p_frame').checked=isFrame(o);
   if(el('p_noTrim'))el('p_noTrim').checked=!!o.noTrim;
+  if(el('p_fabric'))el('p_fabric').value=o.fabric||'cotton';
   if(el('imgOpts'))el('imgOpts').hidden=!(o.type==='img'&&IMG.data);
   if(o.type==='img')IMG.obj=o;
   el('dv').textContent=(o.density||0.45).toFixed(2);el('av').textContent=o.angle||45;
@@ -2261,6 +2275,8 @@ if(el('p_rotsl'))el('p_rotsl').addEventListener('input',function(){setRot(+this.
 if(el('rotR'))el('rotR').onclick=function(){if(sel>=0&&O[sel])setRot((O[sel].rot||0)+90);};
 if(el('rotL'))el('rotL').onclick=function(){if(sel>=0&&O[sel])setRot((O[sel].rot||0)-90);};
 if(el('rotZ'))el('rotZ').onclick=function(){if(sel>=0&&O[sel])setRot(0);};
+if(el('p_fabric'))el('p_fabric').onchange=function(){if(sel<0)return;pushUndo();applyFabric(O[sel],this.value);refresh();var f=FABRICS[this.value];if(f)el('warn').textContent='قماش '+f.n+': كثافة '+f.d+' مم · تثبيت '+f.u+' · تعويض شد '+f.pull+' مم';};
+if(el('p_fabAll'))el('p_fabAll').onclick=function(){if(sel<0)return;var k=el('p_fabric')?el('p_fabric').value:'cotton';pushUndo();O.forEach(function(o){if(o.type!=='text'&&o.type!=='img')applyFabric(o,k);});refresh();el('warn').textContent='اتطبّق بروفايل '+FABRICS[k].n+' على كل العناصر';};
 if(el('p_noTrim'))el('p_noTrim').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].noTrim=true;else delete O[sel].noTrim;refresh();};
 if(el('p_frame'))el('p_frame').onchange=function(){if(sel<0)return;pushUndo();if(this.checked)O[sel].role='frame';else delete O[sel].role;refresh();};
 if(el('expframe'))el('expframe').onchange=function(){EXPFRAME=this.checked;refresh();};
