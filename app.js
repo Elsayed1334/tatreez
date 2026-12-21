@@ -2897,6 +2897,69 @@ function _oldStripThin(i){
   o.raw=keep; commit(); elRender();
   el('warn').textContent='اتشالت الخطوط: الغرز '+before+' → '+after;
 }
+function lastFontGet(){try{return localStorage.getItem('tz_lastfont')||'default';}catch(e){return 'default';}}
+function lastFontSet(f){try{localStorage.setItem('tz_lastfont',f||'default');}catch(e){}}
+function replaceWordSheet(i){
+  var o=O[i];if(!o)return;
+  var cur=(o.type==='text'?(o.text||''):'');
+  var wrap=document.createElement('div');
+  wrap.innerHTML='<div class="hint" style="font-size:11.5px;line-height:1.6;opacity:.85;margin-bottom:8px">'
+   +'الكلمة المستوردة خطها مرسوم جوه ملف DST، فمفيش خط جاهز مطابق ليها — الاقتراحات دي أقرب شكل متاح.</div>'
+   +'<input id="rwWord" class="inp" placeholder="الكلمة الجديدة" value="'+cur.replace(/"/g,'&quot;')+'">'
+   +'<div style="display:flex;gap:8px;margin-top:8px">'
+   +'<select id="rwStitch" class="inp sm" style="flex:1"><option value="fill">غرة مالّية (fill)</option><option value="satin">ساتان</option><option value="running">خط واحد (running)</option></select>'
+   +'<button class="btn sm" id="rwAll" type="button" style="flex:1">كل الخطوط</button></div>'
+   +'<div id="rwGrid" class="fontgrid"></div>';
+  modal('استبدل بكلمة — نفس المكان والمقاس',wrap);
+  var grid=wrap.querySelector('#rwGrid');
+  var word=(wrap.querySelector('#rwWord').value||'').trim()||'كلمة';
+  var sug=suggestFonts(o);
+  function paint(list){
+    grid.innerHTML='';
+    list.forEach(function(fname){
+      var cell=document.createElement('div');cell.className='fcell'+(fname===lastFontGet()?' on':'');
+      var cv=document.createElement('canvas');cv.width=340;cv.height=150;cv.style.width='100%';cv.style.height='62px';
+      cell.appendChild(cv);
+      var lab=document.createElement('div');lab.className='flab';lab.textContent=fname;cell.appendChild(lab);
+      drawFontTile(cv,word,fname);
+      ensureFont(fname,function(){drawFontTile(cv,word,fname);});
+      cell.onclick=function(){
+        var w=(wrap.querySelector('#rwWord').value||'').trim();
+        if(!w){el('warn').textContent='اكتب الكلمة';return;}
+        applyWordReplace(i,w,fname,(wrap.querySelector('#rwStitch')||{}).value||'fill');
+        var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
+      };
+      grid.appendChild(cell);
+    });
+  }
+  paint(sug);
+  wrap.querySelector('#rwAll').onclick=function(e){e.preventDefault();paint(Object.keys(FONTVARS));};
+}
+function suggestFonts(o){
+  /* تقدير سُمك الحرف من نسبة الغرز للمساحة → يرشّح ٣ خطوط قريبة */
+  var n=(o.raw&&o.raw.length)||0, area=Math.max(1,(o.w||1)*(o.h||1));
+  var dens=n/area;
+  var heavy=['lalezar','rakkas','messiri2','changa','cairo','kufam'];
+  var mid=['amiri','messiri','almarai','naskh','notonaskh','markazi'];
+  var light=['amiri2','lateef','harmattan','mada','arefruqaa','notokufi'];
+  var pick=(dens>0.55?heavy:(dens>0.28?mid:light)).slice();
+  var out=[];
+  var lf=lastFontGet();
+  if(lf&&lf!=='default')out.push(lf);
+  pick.forEach(function(f){if(out.indexOf(f)<0)out.push(f);});
+  return out.slice(0,3);
+}
+function applyWordReplace(i,w,fname,style){
+  var o=O[i];if(!o)return;
+  pushUndo();
+  var h=Math.max(8,Math.min(o.h,o.w*0.6));
+  O[i]={type:'text',text:w,x:o.x,y:o.y,w:o.w,h:h,rot:o.rot||0,color:o.color||'#000000',
+        stitch:style||'fill',density:o.density||0.45,angle:0,font:fname,name:'كلمة: '+w};
+  sel=i;lastFontSet(fname);
+  ensureFont(fname,function(){commit();elRender();refresh&&refresh();});
+  commit();if(elRender)elRender();
+  el('warn').textContent='اتستبدل بكلمة «'+w+'» بخط '+fname+' — نفس المكان والمقاس';
+}
 function replaceWithWord(i){
   var o=O[i]; if(!o)return;
   var kw=prompt('الكلمة الجديدة مكان «'+elTypeName(o)+'»:','');
@@ -2928,7 +2991,15 @@ function addShapeQuick(){
 function mergeWithNext(i){
   var a=O[i],b=O[i+1];
   if(!a||!b){el('warn').textContent='مفيش عنصر بعد ده';return;}
-  if(!a.raw||!b.raw){el('warn').textContent='الدمج بيشتغل على الأجزاء المستوردة بس';return;}
+  if(a.type==='text'&&b.type==='text'){
+    pushUndo();
+    a.text=(a.text||'')+' '+(b.text||'');
+    a.name='كلمة: '+a.text;
+    O.splice(i+1,1);sel=i;commit();elRender();
+    el('warn').textContent='اتدمجت الكلمتين في عنصر واحد';
+    return;
+  }
+  if(!a.raw||!b.raw){el('warn').textContent='الدمج بين شكلين مستوردين أو كلمتين بس';return;}
   pushUndo();
   var raw=a.raw.concat(b.raw), bb=rawBBox(raw);
   var nw=Math.max(a.w,b.w), nh=Math.max(a.h,b.h);
@@ -2987,8 +3058,11 @@ function elRender(){
     var ed=document.createElement('button');ed.type='button';ed.className='eledit';ed.textContent='عدّل';
     ed.onclick=function(e){e.stopPropagation();elPick(i);};
     var rw=document.createElement('button');rw.type='button';rw.className='elword';rw.textContent='استبدل بكلمة';
-    rw.onclick=function(e){e.stopPropagation();replaceWithWord(i);};
+    rw.onclick=function(e){e.stopPropagation();replaceWordSheet(i);};
     var mg=document.createElement('button');mg.type='button';mg.className='elmerge';mg.textContent='دمج ⤵';
+    var isImp=!!(o.raw&&o.raw.length);
+    var nb=O[i+1];
+    var canMerge=!!nb&&((isImp&&nb.raw&&nb.raw.length)||(o.type==='text'&&nb.type==='text'));
     var stp=document.createElement('button');stp.type='button';stp.className='elstrip';stp.textContent='شيل الخطوط';
     stp.onclick=function(e){e.stopPropagation();stripThin(i);};
     var stp2=document.createElement('button');stp2.type='button';stp2.className='elstrip';stp2.textContent='شيل كل الرفيع';
@@ -3004,7 +3078,9 @@ function elRender(){
       el('warn').textContent='اتمسح العنصر '+(i+1);
       if(window.libDiag)libDiag('مسح عنصر: '+(i+1));
     };
-    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);acts.appendChild(spl);acts.appendChild(stp);acts.appendChild(stp2);
+    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);
+    if(canMerge)acts.appendChild(mg);
+    if(isImp){acts.appendChild(spl);acts.appendChild(stp);acts.appendChild(stp2);}
     card.appendChild(acts);
     card.onclick=function(){ sel=i; refresh(); elRender(); };
     box.appendChild(card);
