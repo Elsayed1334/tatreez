@@ -66,6 +66,33 @@
     }
     return {ok:ok,fail:fail,errs:Object.keys(errs),big:big};
   }
+  /* بديل: Firebase Storage — ملف JSON لكل تصميم */
+  var BUCKETS=['itqan-ifrs.appspot.com','itqan-ifrs.firebasestorage.app'];
+  async function storagePut(designs,onProgress){
+    var a=A();if(!a)throw new Error('NOAUTH');
+    var t=await tok(), ok=0, fail=0, errs={}, usedBucket=null, n=designs.length, i=0;
+    for(var b of BUCKETS){
+      try{
+        var probe=await fetch('https://firebasestorage.googleapis.com/v0/b/'+b+'/o?maxResults=1',{headers:{Authorization:'Bearer '+t}});
+        if(probe.status!==404){usedBucket=b;break;}
+      }catch(e){}
+    }
+    if(!usedBucket)return {ok:0,fail:n,errs:['Storage مش مفعّل في المشروع (404 على الـbucket)'],bucket:null};
+    for(var d of designs){
+      i++;
+      var data=JSON.stringify(d);
+      var name='designs/'+a.uid+'/'+hash(data)+'.json';
+      try{
+        var r=await fetch('https://firebasestorage.googleapis.com/v0/b/'+usedBucket+'/o?uploadType=media&name='+encodeURIComponent(name),
+          {method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:data});
+        if(r.ok)ok++;
+        else{fail++;errs['Storage HTTP '+r.status]=1;}
+      }catch(e){fail++;errs['شبكة: '+((e&&e.message)||e)]=1;}
+      if(onProgress)onProgress(i,n);
+      if(i%5===0)await new Promise(function(r){setTimeout(r,60);});
+    }
+    return {ok:ok,fail:fail,errs:Object.keys(errs),bucket:usedBucket};
+  }
   async function list(){
     var a=A();if(!a)return null;
     var t=await tok(),out=[],pageToken='';
@@ -158,6 +185,14 @@
       var msg='خلص: '+r.ok+' نجح، '+r.fail+' فشل (من '+n+')';
       if(r.fail)msg+=' — فشل '+r.fail+(r.errs.length?(' ('+r.errs.slice(0,2).join(' · ')+')'):'');
       if(r.big&&r.big.length)msg+=' · أكبر من الحد: '+r.big.slice(0,3).join('، ');
+      /* لو Firestore رفض (403) جرّب Storage تلقائيًا */
+      var denied=(r.errs||[]).some(function(x){return /403|صلاحيات/.test(x);});
+      if(denied&&r.ok===0){
+        prog(0,n,'Firestore مرفوض — بجرّب Firebase Storage…');
+        var sres=await storagePut(cur,function(i2,n2){prog(i2,n2,'Storage: بترفع '+i2+' من '+n2+'…');});
+        if(sres.ok>0){msg='اترفع '+sres.ok+' تصميم على Firebase Storage ('+sres.bucket+')';if(sres.fail)msg+=' — فشل '+sres.fail;}
+        else{msg='فشل الرفع: Firestore رفض (403) وStorage: '+(sres.errs[0]||'فشل');}
+      }
       say(msg);
       if(window.libToast)libToast(msg);
       if(window.libDiag)libDiag('رفع للسحابة: '+msg);
@@ -179,7 +214,7 @@
     setTimeout(function(){location.reload();},800);
   }
 
-  window.TZCLOUD={put:put,list:list,merge:merge,pushAll:pushAll,pullAll:pullAll,hash:hash,_prog:prog,
+  window.TZCLOUD={put:put,storagePut:storagePut,list:list,merge:merge,pushAll:pushAll,pullAll:pullAll,hash:hash,_prog:prog,
     signedIn:function(){return !!A();},
     autoPull:async function(){ if(!A())return; var c=await list(); if(c&&!c.error){var m=merge(c); if(m.added&&window.libRender)window.libRender();} }
   };
