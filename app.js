@@ -1671,9 +1671,25 @@ function imgModeSel(){return (el('imgMode')&&el('imgMode').value)||'auto';}
 function autoModeFor(o,polys){
   try{
     if(!polys||polys.length>80)return 'fill';
-    var A=(window.TZAI2&&window.TZAI2.analyze)?window.TZAI2.analyze(o):null;
-    if(A&&A.thinMm>0&&A.thinMm<1.2)return 'outline';
-    return 'fill';
+    /* نسبة الحبر جوه حدود الرسم نفسه: شعار بخطوط رفيعة ≈ ٠٫١–٠٫٢،
+       نص كبير أو صورة ≈ ٠٫٣ وأكثر */
+    var d=IMG.data;
+    if(!d||!d.length)return 'fill';
+    var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,w=IMG.w,h=IMG.h,x,y,i;
+    for(y=0;y<h;y++)for(x=0;x<w;x++){
+      i=(y*w+x)*4;
+      if(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]<128){
+        if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      }
+    }
+    if(x0>x1)return 'fill';
+    var ink=0,tot=0;
+    for(y=y0;y<=y1;y++)for(x=x0;x<=x1;x++){
+      i=(y*w+x)*4;tot++;
+      if(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]<128)ink++;
+    }
+    var r=ink/Math.max(1,tot);
+    return (r>0.04&&r<0.22)?'outline':'fill';
   }catch(e){return 'fill';}
 }
 function applyImgMode(o,polys){
