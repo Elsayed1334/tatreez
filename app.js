@@ -1480,7 +1480,18 @@ cv.addEventListener('pointerdown',function(e){
   }
   var p=pos(e),w=toWorld(p[0],p[1]),i=hitTol(w,18);   /* أولوية للأقرب + منطقة لمس أوسع للأجزاء الصغيرة */
   if(tool==='start'&&sel>=0){pushUndo();O[sel].start=[Math.round(w[0]*10)/10,Math.round(w[1]*10)/10];tool='select';document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});document.querySelector('.tool[data-tool=select]').classList.add('active');el('warn').textContent='';refresh();return;}
-  if(i>=0){sel=i;pushUndo();drag={dx:w[0]-O[i].x,dy:w[1]-O[i].y};refresh();}   /* الكانفس للمعاينة والتحريك بس */
+  if(i>=0){
+    sel=i;pushUndo();drag={dx:w[0]-O[i].x,dy:w[1]-O[i].y};
+    /* لو اللي بمسكه الإطار: نشيل معاه كل اللي جوه حدوده */
+    if(isFrame(O[i])){
+      drag.kids=[];
+      O.forEach(function(q,qi){
+        if(q===O[i])return;
+        if(Math.abs(q.x-O[i].x)<=O[i].w/2+2&&Math.abs(q.y-O[i].y)<=O[i].h/2+2)drag.kids.push(qi);
+      });
+    }
+    refresh();
+  }   /* الكانفس للمعاينة والتحريك بس */
   else{sel=-1;refresh();}
   try{cv.setPointerCapture(e.pointerId);}catch(err){}
 });
@@ -1511,7 +1522,15 @@ cv.addEventListener('pointermove',function(e){
     draw();refreshProps();
     return;
   }
+  var ox0=O[sel].x, oy0=O[sel].y;
   O[sel].x=clamp(w[0]-drag.dx,0,HOOP.w);O[sel].y=clamp(w[1]-drag.dy,0,HOOP.h);
+  if(drag.kids&&drag.kids.length){
+    var ddx=O[sel].x-ox0, ddy=O[sel].y-oy0;
+    if(ddx||ddy)drag.kids.forEach(function(k){
+      var q=O[k];if(!q)return;
+      q.x=clamp(q.x+ddx,0,HOOP.w);q.y=clamp(q.y+ddy,0,HOOP.h);
+    });
+  }
   draw();refreshProps();
 });
 cv.addEventListener('pointerup',function(){if(drag){drag=null;refreshLayers();}});
