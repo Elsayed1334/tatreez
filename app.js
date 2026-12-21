@@ -590,7 +590,47 @@ function partsFromImportObj(o,maxParts){
      لحد ما نوصل لعدد منطقي (٤–٦) بدل عشرات الأرقام */
   var minSt=Math.max(20,Math.round(raw.length*0.004));
   var groups=clusterChunks(chunks,2.5,minSt);
-  var TARGET=5, guard=0;
+  /* خطوط الوصل: أجزاء مساحتها الفعلية شبه فاضية (خط رفيع بيعدّي على التصميم)
+     مش عناصر — غرزها تتوزع على أقرب عنصر حقيقي */
+  function rawChunks(rr){
+    var out=[],cur=[];
+    for(var k=0;k<rr.length;k++){
+      var q=rr[k],pv=k?rr[k-1]:null;
+      var fr=pv?(Math.abs(q.x-pv.x)>1.6||Math.abs(q.y-pv.y)>1.6):false;
+      if(k>0&&(q.jump||fr)&&cur.length){out.push(cur);cur=[];}
+      cur.push(q);
+    }
+    if(cur.length)out.push(cur);
+    return out;
+  }
+  function cover(sub){
+    var cells={},bb=rawBBox(sub);
+    for(var k=0;k<sub.length;k++)cells[Math.round(sub[k].x)+','+Math.round(sub[k].y)]=1;
+    var ar=Math.max(0.01,(bb[2]-bb[0])*(bb[3]-bb[1]));
+    return Object.keys(cells).length/ar;
+  }
+  var real=[],travel=[];
+  groups.forEach(function(g){
+    if(g.length>=40&&cover(g)<0.03)travel.push(g);else real.push(g);
+  });
+  if(travel.length&&real.length>=2){
+    travel.forEach(function(tg){
+      rawChunks(tg).forEach(function(sc){
+        if(sc.length<3)return;
+        var sb=rawBBox(sc),bj=-1,bd=1e18;
+        for(var u=0;u<real.length;u++){
+          var A2=real[u]?rawBBox(real[u]):null;if(!A2)continue;
+          var dx=Math.max(0,Math.max(A2[0]-sb[2],sb[0]-A2[2]));
+          var dy=Math.max(0,Math.max(A2[1]-sb[3],sb[1]-A2[3]));
+          var dd=dx*dx+dy*dy;
+          if(dd<bd){bd=dd;bj=u;}
+        }
+        if(bj>=0)real[bj]=real[bj].concat(sc);
+      });
+    });
+    groups=real;
+  }
+  var TARGET=6, guard=0;
   /* ندمج دايمًا أصغر جزء في أقرب جزء ليه — كده مفيش أجزاء يتيمة بغرزة واحدة */
   function bdist(A,B){
     var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
@@ -2598,6 +2638,8 @@ function elRender(){
     var rw=document.createElement('button');rw.type='button';rw.className='elword';rw.textContent='استبدل بكلمة';
     rw.onclick=function(e){e.stopPropagation();replaceWithWord(i);};
     var mg=document.createElement('button');mg.type='button';mg.className='elmerge';mg.textContent='دمج ⤵';
+    var spl=document.createElement('button');spl.type='button';spl.className='elsplit';spl.textContent='فصل ✂';
+    spl.onclick=function(e){e.stopPropagation();splitPart(i);};
     mg.onclick=function(e){e.stopPropagation();mergeWithNext(i);};
     var rm=document.createElement('button');rm.type='button';rm.className='elrm';rm.textContent='امسح';
     rm.onclick=function(e){
@@ -2607,7 +2649,7 @@ function elRender(){
       el('warn').textContent='اتمسح العنصر '+(i+1);
       if(window.libDiag)libDiag('مسح عنصر: '+(i+1));
     };
-    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);
+    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);acts.appendChild(spl);
     card.appendChild(acts);
     card.onclick=function(){ sel=i; refresh(); elRender(); };
     box.appendChild(card);
@@ -2714,5 +2756,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 105 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 106 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
