@@ -316,7 +316,13 @@ function groupContours(polys){
   for(i=0;i<n;i++){
     if(hole[i])continue;
     var g=[polys[i]];
-    for(j=0;j<n;j++){if(hole[j]&&polys[j].length>2&&pointInPoly(polyCentroid(polys[j]),polys[i]))g.push(polys[j]);}
+    for(j=0;j<n;j++){
+      if(!hole[j]||polys[j].length<3)continue;
+      /* الفراغ بيتعلّق بالشكل الخارجي لو مركزه أو أول نقطة منه جوّاه —
+         بعض المسارات المتتبَّعة مركزها بيطلع بره فكانت الفراغات بتتملى */
+      var cj=polyCentroid(polys[j]), pj=polys[j][0];
+      if(pointInPoly(cj,polys[i])||pointInPoly(pj,polys[i]))g.push(polys[j]);
+    }
     groups.push(g);
   }
   if(!groups.length)groups=[polys];
