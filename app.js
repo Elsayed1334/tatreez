@@ -1320,8 +1320,6 @@ function retraceImg(){
       /* صورة بسيطة (شعار/اسم): مسارات قليلة — نعيد التحليل بمقاس أكبر عشان الحروف تبان نضيفة */
       function afterBig(r){
         window.__imgTraceMs=Math.round(nowMs()-t0);
-        var sm=parseFloat((el('imgSmooth')&&el('imgSmooth').value)||0);
-        if(sm>0){try{r={polys:smoothPolys(r.polys,sm),loops:r.loops,pts:r.pts};}catch(e){}}
 
         imgProg(78,'بحسب الغرز…');
         setTimeout(function(){imgSpin(false);finishTrace(r);},16);
@@ -1346,48 +1344,68 @@ function retraceImg(){
   },20);
 }
 
-/* ---------- تنعيم المسارات المستوردة: RDP + Chaikin (بيفضل الأركان الحادة) ---------- */
-function rdpOpen(pts,eps){
-  if(pts.length<3)return pts.slice();
-  var keep=new Array(pts.length);keep[0]=keep[pts.length-1]=true;
-  (function rec(i,j){
-    var ax=pts[i][0],ay=pts[i][1],bx=pts[j][0],by=pts[j][1];
-    var dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
-    var bd=-1,bi=-1;
-    for(var k=i+1;k<j;k++){
-      var d=Math.abs((pts[k][0]-ax)*dy-(pts[k][1]-ay)*dx)/len;
-      if(d>bd){bd=d;bi=k;}
-    }
-    if(bd>eps&&bi>0){keep[bi]=true;rec(i,bi);rec(bi,j);}
-  })(0,pts.length-1);
-  var out=[];for(var i2=0;i2<pts.length;i2++)if(keep[i2])out.push(pts[i2]);
-  return out;
-}
-function chaikin(p,closed){
-  if(p.length<3)return p.slice();
-  var out=[],n=p.length;
-  if(!closed)out.push(p[0]);
-  var last=closed?n:n-1;
-  for(var i=0;i<last;i++){
-    var a=p[i],b=p[(i+1)%n];
-    out.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25]);
-    out.push([a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]);
+/* ---------- تنعيم الزوايا بالأداة (مش شريط) ---------- */
+function roundCorner(prev,cur,next,r,segs){
+  var v1=[prev[0]-cur[0],prev[1]-cur[1]], v2=[next[0]-cur[0],next[1]-cur[1]];
+  var l1=Math.hypot(v1[0],v1[1])||1e-6, l2=Math.hypot(v2[0],v2[1])||1e-6;
+  var d=Math.min(r,l1*0.45,l2*0.45);
+  if(d<=0.01)return [cur];
+  var p1=[cur[0]+v1[0]/l1*d,cur[1]+v1[1]/l1*d], p2=[cur[0]+v2[0]/l2*d,cur[1]+v2[1]/l2*d];
+  var N=segs||6, out=[];
+  for(var i=0;i<=N;i++){
+    var t=i/N, mt=1-t;
+    out.push([mt*mt*p1[0]+2*mt*t*cur[0]+t*t*p2[0], mt*mt*p1[1]+2*mt*t*cur[1]+t*t*p2[1]]);
   }
-  if(!closed)out.push(p[n-1]); else out.push(out[0]);
   return out;
 }
-function smoothPolys(polys,amt){
-  amt=Math.max(0,Math.min(100,amt||0));
-  if(!amt)return polys;
-  var iters=amt<=33?1:(amt<=66?2:3);
-  var eps=0.35+ (100-amt)/100*0.9;   /* كل ما التنعيم يزيد، التسامح يقل عشان التفاصيل تتحفظ */
-  return polys.map(function(p){
-    var closed=(p.length>3&&Math.hypot(p[0][0]-p[p.length-1][0],p[0][1]-p[p.length-1][1])<0.6);
-    var q=rdpOpen(p,eps);
-    for(var i=0;i<iters;i++)q=chaikin(q,closed);
-    q=rdpOpen(q,0.18);
-    return q;
+function applyRounds(base,rounds){
+  if(!base)return [];
+  return base.map(function(p,pi){
+    var rr=(rounds&&rounds[pi])||null;
+    if(!rr||!p.length)return p.slice();
+    var out=[], n=p.length;
+    for(var i=0;i<n;i++){
+      var r=rr[i]||0;
+      if(r>0&&n>2){
+        var prev=p[(i-1+n)%n], next=p[(i+1)%n];
+        var arc=roundCorner(prev,p[i],next,r,6);
+        for(var k=0;k<arc.length;k++)out.push(arc[k]);
+      }else out.push(p[i]);
+    }
+    return out;
   });
+}
+function defaultRoundRadius(o,pi,vi){
+  var p=o.basePolys[pi], n=p.length;
+  var a=p[(vi-1+n)%n], b=p[(vi+1)%n], c=p[vi];
+  var l1=Math.hypot(a[0]-c[0],a[1]-c[1]), l2=Math.hypot(b[0]-c[0],b[1]-c[1]);
+  return Math.max(0.6,Math.min(l1,l2)*0.10);   /* ١٠٪ من الضلع */
+}
+function nearestVertexScreen(o,pp,maxPx){
+  if(!o||!o.polys)return null;
+  var best=null,bd=maxPx*maxPx;
+  o.polys.forEach(function(p,pi){
+    p.forEach(function(q,vi){
+      var s=toScreen(o.x+q[0],o.y+q[1]);
+      var d=(s[0]-pp[0])*(s[0]-pp[0])+(s[1]-pp[1])*(s[1]-pp[1]);
+      if(d<bd){bd=d;best={pi:pi,vi:vi};}
+    });
+  });
+  return best;
+}
+function vertexIndexMap(o,pi,vi){
+  /* مؤشر الزاوية في المسار المبني بعد التنعيم (عشان السحب الحي) */
+  var rr=(o.round&&o.round[pi])||{}, idx=0;
+  for(var i=0;i<vi;i++){
+    var r=rr[i]||0;
+    idx+=(r>0&&o.basePolys[pi].length>2)?7:1;
+  }
+  return idx;
+}
+function reRound(o){
+  o.polys=applyRounds(o.basePolys,o.round);
+  o._pv=(o._pv||0)+1;
+  o._p2=null;
 }
 function flipPolysY(polys){
   /* مضلعات الصورة بتيجي بإحداثيات الشاشة (Y لتحت)، والرسم بيستخدم Y لفوق — نقلبها عشان الصورة تطلع معدولة */
@@ -1398,7 +1416,7 @@ function finishTrace(res){
   if(el('imgFlipY'))el('imgFlipY').checked=false;
   imgProg(90,'برسم…');
   var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
-  if(o){pushUndo();o.polys=res.polys;o._pv=(o._pv||0)+1;}
+  if(o){pushUndo();o.polys=res.polys;o.basePolys=res.polys.map(function(p){return p.slice();});o.round={};o._pv=(o._pv||0)+1;}
   else{
     var SZ=110, sp=(O.length===0)?[HOOP.w/2,HOOP.h/2]:freeSpot(SZ,SZ);
     o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'fill',density:0.4,angle:0};
@@ -1453,6 +1471,16 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     if(tool==='select'){el('warn').textContent='وضع التحديد: اضغط على أي عنصر في اللوحة لتحريكه، وعلى المربعات الزرقا لتغيير المقاس، وعلى ↻ للف. مفيش عنصر؟ استخدم T للنص أو ★ للشكل أو استورد صورة.';}
     if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف نص جديد — اكتب الاسم في خانة «الاسم» فوق.';}
     if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف شكل نجمة — غيّر نوعه من «مكتبة الأشكال» أو من خصائصه.';}
+    if(tool==='round'){
+      if(sel<0||!O[sel]||O[sel].type!=='img'){
+        tool='select';
+        document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
+        document.querySelector('.tool[data-tool=select]').classList.add('active');
+        el('warn').textContent='اختار الصورة المستوردة الأول، بعدين دوس «تنعيم» واضغط على الزاوية اللي عايزها تنحني.';
+      } else {
+        el('warn').textContent='دوس على أي زاوية في الشكل تنحني على طول. ضغطة تانية ترجّعها حادة. اسحب من الزاوية تزوّد أو تقلّل الانحناء.';
+      }
+    }
     if(tool==='start'){
       if(sel<0){
         tool='select';
@@ -1526,6 +1554,24 @@ cv.addEventListener('pointerdown',function(e){
     pushUndo();O.splice(sel,1);sel=O.length?0:-1;delBtn=null;refresh();return;
   }
   var p=pos(e),w=toWorld(p[0],p[1]),i=hitTol(w,18);   /* أولوية للأقرب + منطقة لمس أوسع للأجزاء الصغيرة */
+  if(tool==='round'&&sel>=0&&O[sel]&&O[sel].type==='img'){
+    var hv=nearestVertexScreen(O[sel],pp,26);
+    if(hv){
+      var oR2=O[sel];
+      if(!oR2.basePolys)oR2.basePolys=oR2.polys.map(function(p){return p.slice();});
+      if(!oR2.round)oR2.round={};
+      if(!oR2.round[hv.pi])oR2.round[hv.pi]={};
+      pushUndo();
+      var cur=oR2.round[hv.pi][hv.vi]||0;
+      if(cur>0){oR2.round[hv.pi][hv.vi]=0;}
+      else {oR2.round[hv.pi][hv.vi]=defaultRoundRadius(oR2,hv.pi,hv.vi);}
+      reRound(oR2);refresh();
+      drag={mode:'round',pi:hv.pi,vi:hv.vi,r0:oR2.round[hv.pi][hv.vi],px:pp[0],py:pp[1]};
+      el('warn').textContent=(oR2.round[hv.pi][hv.vi]>0)?'اتنعّمت الزاوية — اسحب لتغيير نصف القطر':'الزاوية رجعت حادة';
+      try{cv.setPointerCapture(e.pointerId);}catch(err){}
+      return;
+    }
+  }
   if(tool==='start'&&sel>=0){pushUndo();O[sel].start=[Math.round(w[0]*10)/10,Math.round(w[1]*10)/10];tool='select';document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});document.querySelector('.tool[data-tool=select]').classList.add('active');el('warn').textContent='';refresh();return;}
   if(i>=0){
     sel=i;pushUndo();drag={dx:w[0]-O[i].x,dy:w[1]-O[i].y};
@@ -1555,6 +1601,17 @@ cv.addEventListener('pointermove',function(e){
     O[sel].rot=nr;
     draw();refreshProps();
     el('warn').textContent='الزاوية: '+nr+'°  —  الشكل ده هو اللي بيتصدّر في DST';
+    return;
+  }
+  if(drag.mode==='round'){
+    var oR3=O[sel];
+    if(!oR3||!oR3.round)return;
+    var dxs=(pp[0]-drag.px)/Math.max(0.2,view.z), dys=(pp[1]-drag.py)/Math.max(0.2,view.z);
+    var dd=Math.hypot(dxs,dys)*(dxs+dys>=0?1:-1);
+    var nr=Math.max(0,Math.min(60,(drag.r0||0)+dd*0.6));
+    oR3.round[drag.pi][drag.vi]=nr;
+    reRound(oR3);draw();
+    el('warn').textContent='نصف قطر الانحناء: '+Math.round(nr*10)/10+' مم';
     return;
   }
   if(drag.mode==='resize'){
@@ -2513,12 +2570,11 @@ if(el('railMore'))el('railMore').onclick=function(){
   x.hidden=!x.hidden;
   this.classList.toggle('active',!x.hidden);
 };
-if(el('imgSmooth'))el('imgSmooth').addEventListener('input',function(){if(el('imgSmoothv'))el('imgSmoothv').textContent=this.value;});
-if(el('imgSmooth'))el('imgSmooth').addEventListener('change',function(){retraceImg();});
 if(el('imgFlipY'))el('imgFlipY').onchange=function(){
   var o=IMG.obj;
   if(!o||o.type!=='img'||!o.polys||!o.polys.length)return;
   pushUndo();
+  if(o.basePolys)o.basePolys=flipPolysY(o.basePolys);
   o.polys=flipPolysY(o.polys);
   o._pv=(o._pv||0)+1;
   commit();
