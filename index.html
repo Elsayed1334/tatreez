@@ -304,6 +304,10 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 .inscell2{background:#0e1829;border:1px solid #22324c;border-radius:10px;padding:4px;cursor:pointer}
 .inslab{font-size:9.5px;color:#9fb3cc;text-align:center;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style>
+<style id="bidi">
+input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
+#pname,#insWord,#insSearch,#rwWord{direction:auto;text-align:start}
+</style>
 </head>
 <body>
 <button id="insFab" type="button" title="إدخال شكل أو كلمة في التصميم">＋ إدخال</button>
@@ -526,7 +530,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="135";
+  var V="136";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -544,7 +548,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=4"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=135"></script>
+<script src="app.js?v=136"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>

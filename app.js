@@ -3136,6 +3136,7 @@ document.addEventListener('keydown',function(e){
   else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();if(el('redo'))el('redo').click();}
 });
 setTimeout(function(){
+  ['pname','insWord','insSearch','rwWord','nd_name'].forEach(function(id){var n=el(id);if(n){n.setAttribute('dir','auto');}});
   updateUndoBtns();
   var vb=el('verBadge');if(vb)vb.textContent='v'+(window.V||'127');
   var ib=el('insFab');
