@@ -1695,14 +1695,29 @@ function autoModeFor(o,polys){
       if(0.299*d[i]+0.587*d[i+1]+0.114*d[i+2]<128)ink++;
     }
     var r=ink/Math.max(1,tot);
-    return (r>0.04&&r<0.22)?'outline':'fill';
+    if(r>0.04&&r<0.22){
+      /* خطوط لوجو ولا حروف؟ الحروف = مسارات كتير وصغيرة ومساحتها صغيرة */
+      var small=0,area=0;
+      (polys||[]).forEach(function(pl){
+        if(!pl||pl.length<3)return;
+        var ax=1e9,ay=1e9,bx=-1e9,by=-1e9;
+        pl.forEach(function(q){if(q[0]<ax)ax=q[0];if(q[0]>bx)bx=q[0];if(q[1]<ay)ay=q[1];if(q[1]>by)by=q[1];});
+        var w2=bx-ax,h2=by-ay,a2=Math.abs(w2*h2);
+        area+=a2;
+        if(Math.min(w2,h2)<=14&&Math.max(w2,h2)<=22)small++;
+      });
+      var box=Math.max(1,(x1-x0)*(y1-y0));
+      if((polys||[]).length>=4&&small>=Math.max(3,Math.floor((polys||[]).length*0.5))&&area/box<0.45)return 'satin';
+      return 'outline';
+    }
+    return 'fill';
   }catch(e){return 'fill';}
 }
 function applyImgMode(o,polys){
   var m=imgModeSel();
   if(m==='auto')m=autoModeFor(o,polys);
-  o.stitch=(m==='outline')?'running':'fill';
-  o.density=(m==='outline')?0.4:0.4;
+  o.stitch=(m==='outline')?'running':(m==='satin'?'satin':'fill');
+  o.density=(m==='outline')?0.4:(m==='satin'?0.38:0.4);
   o._pv=(o._pv||0)+1;o._p2=null;o._sbc=null;
   return m;
 }
