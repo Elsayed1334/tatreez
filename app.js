@@ -642,6 +642,13 @@ function densityGroups(raw){
   }
   return big.length>1?big:null;
 }
+function baseName(n){
+  if(!n)return '';
+  var b=String(n).replace(/\.(dst|dsb|pes|jef)$/i,'');
+  var m=b.match(/^(\d{4,})/);
+  if(m)b=m[1];
+  return b.length>14?b.slice(0,14):b;
+}
 function densityParts(o,raw,sx,sy,cx,cy,ca,sa){
   var dg2=densityGroups(raw);
   if(!dg2||dg2.length<2)return null;
@@ -676,7 +683,7 @@ function densityParts(o,raw,sx,sy,cx,cy,ca,sa){
       y:Math.round((o.y+X2*sa+Y2*ca)*10)/10,
       w:Math.max(0.5,(b2[2]-b2[0])*sx),h:Math.max(0.5,(b2[3]-b2[1])*sy),
       rot:o.rot||0,color:partColor(g2,o,gi),stitch:'import',
-      name:(o.name?o.name+' · ':'')+(gi+1)});
+      name:(baseName(o.name)||'شكل')+' · '+(gi+1)});
   });
   return dp;
 }
@@ -843,7 +850,7 @@ function partsFromImportObj(o,maxParts){
       y:Math.round((o.y+X*sa+Y*ca)*10)/10,
       w:Math.max(0.5,(bb[2]-bb[0])*sx), h:Math.max(0.5,(bb[3]-bb[1])*sy),
       rot:o.rot||0, color:partColor(sub,o,parts.length), stitch:'import',
-      name:'شكل '+(parts.length+1)
+      name:(baseName(o.name)||'شكل')+' · '+(parts.length+1)
     });
   });
   if(parts.length<2){
@@ -3048,5 +3055,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 116 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 117 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
