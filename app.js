@@ -3533,6 +3533,37 @@ function nsFrameFit(objs,pad){
   f.x=Math.round((b[0]+b[2])/2);
   f.y=Math.round((b[1]+b[3])/2);
 }
+/* بعد ما القالب يتحط: نصغّر النص لو طلع برة الهوب، وبعدها الإطار يتقاس على الاسم ويتمركز */
+function nsFitAll(objs,W,H,pad){
+  var t=null,f=null;
+  objs.forEach(function(o){if(!t&&o.type==='text')t=o;if(!f&&o.role==='frame')f=o;});
+  if(!t)return;
+  var m=(pad===undefined?14:pad);
+  var b=null;
+  try{var ps=objPolys(t);b=[1e9,1e9,-1e9,-1e9];ps.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});}catch(e){return;}
+  if(b[0]>b[2])return;
+  var iw=b[2]-b[0], ih=b[3]-b[1];
+  var limW=Math.max(10,W-2*m), limH=Math.max(6,H-2*m);
+  if(iw>limW||ih>limH){
+    var k=Math.min(limW/Math.max(0.01,iw),limH/Math.max(0.01,ih));
+    t.w=Math.max(6,Math.round(t.w*k*10)/10);
+    t.h=Math.max(6,Math.round(t.h*k*10)/10);
+    delete t._inkBox;delete t._inkSig;
+    try{var ps2=objPolys(t);b=[1e9,1e9,-1e9,-1e9];ps2.forEach(function(p){p.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});}catch(e){return;}
+    if(b[0]>b[2])return;
+  }
+  var tcx=(b[0]+b[2])/2, tcy=(b[1]+b[3])/2;
+  var dx=W/2-tcx, dy=H/2-tcy;
+  t.x=Math.round((t.x+dx)*10)/10; t.y=Math.round((t.y+dy)*10)/10;
+  delete t._inkBox;delete t._inkSig;
+  if(f){
+    f.w=Math.round((b[2]-b[0])+2*m);
+    f.h=Math.round((b[3]-b[1])+2*m);
+    f.x=W/2; f.y=H/2;
+  }
+  /* أي عنصر تاني في القالب يتحرك مع النص عشان مايفلتش */
+  objs.forEach(function(o){ if(o!==t&&o!==f){ o.x=Math.round((o.x+dx)*10)/10; o.y=Math.round((o.y+dy)*10)/10; } });
+}
 function nsDesign(name,tpl,W,H,font){
   var cx=W/2, cy=H/2, objs=[], s=Math.min(W,H);
   function txt(w,h,dy,col,stitch,dens,ang){var t={type:'text',text:name,x:cx,y:cy+(dy||0),w:Math.max(6,Math.round(w)),h:Math.max(6,Math.round(h)),rot:0,color:col||'#000000',stitch:stitch||'fill',density:dens||0.4,angle:(ang===0?0:(ang||0))};if(font&&font!=='default')t.font=font;return t;}
@@ -3636,6 +3667,7 @@ function nsApply(font){
   O=nsDesign(nsState.name,nsState.tpl,sz[2],sz[3],font);
   sel=O.length-1;
   applyHoop();
+  try{nsFitAll(O,sz[2],sz[3],14);}catch(e){}
   fitView();refresh();
   el('nsmodal').hidden=true;
   el('warn').textContent=''+nsState.tpl+' — '+font+' — '+sz[2]+'×'+sz[3]+' مم. اضغط «تصدير» ← DST.';
