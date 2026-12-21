@@ -533,12 +533,50 @@ function refreshLayers(){
 }
 /* ===== تعديل أي حاجة: فكّ التصميم المستورد لأجزاء + تحديد متعدد ===== */
 var multiSet=[], multiMode=false;
+function clusterChunks(chunks,linkMM,minStitches){
+  var n=chunks.length; if(n<=1)return chunks.slice();
+  var parent=[],i,j;
+  for(i=0;i<n;i++)parent[i]=i;
+  function find(x){while(parent[x]!==x){parent[x]=parent[parent[x]];x=parent[x];}return x;}
+  function uni(a,b){a=find(a);b=find(b);if(a!==b)parent[b]=a;}
+  var bb=chunks.map(rawBBox);
+  /* ١) ربط مكاني: أي جزئين قريبين (≤ linkMM) يبقوا جزء واحد */
+  for(i=0;i<n;i++)for(j=i+1;j<n;j++){
+    var A=bb[i],B=bb[j];
+    var dx=Math.max(0,Math.max(A[0]-B[2],B[0]-A[2]));
+    var dy=Math.max(0,Math.max(A[1]-B[3],B[1]-A[3]));
+    if(Math.sqrt(dx*dx+dy*dy)<=linkMM)uni(i,j);
+  }
+  /* ٢) الأجزاء الصغيرة تتدمج مع أقرب جزء كبير */
+  var sizes=chunks.map(function(c){return c.length;});
+  for(i=0;i<n;i++){
+    if(sizes[i]>=minStitches)continue;
+    var best=-1,bd=1e18;
+    for(j=0;j<n;j++){
+      if(j===i||sizes[j]<minStitches)continue;
+      var A2=bb[i],B2=bb[j];
+      var dx2=Math.max(0,Math.max(A2[0]-B2[2],B2[0]-A2[2]));
+      var dy2=Math.max(0,Math.max(A2[1]-B2[3],B2[1]-A2[3]));
+      var d2=Math.sqrt(dx2*dx2+dy2*dy2);
+      if(d2<bd){bd=d2;best=j;}
+    }
+    if(best>=0&&bd<60)uni(i,best);
+  }
+  var groups={},order=[];
+  for(i=0;i<n;i++){var r=find(i);if(!groups[r]){groups[r]=[];order.push(r);}groups[r].push(i);}
+  return order.map(function(r){
+    var sub=[];
+    groups[r].forEach(function(k){sub=sub.concat(chunks[k]);});
+    return sub;
+  });
+}
 function partsFromImportObj(o,maxParts){
   if(!o||!o.raw||!o.raw.length)return null;
   var raw=o.raw, b=rawBBox(raw);
   var bw=Math.max(0.01,b[2]-b[0]), bh=Math.max(0.01,b[3]-b[1]);
   var sx=o.w/bw, sy=o.h/bh, cx=(b[0]+b[2])/2, cy=(b[1]+b[3])/2;
   var rad=(o.rot||0)*Math.PI/180, ca=Math.cos(rad), sa=Math.sin(rad);
+  /* نقسم عند القفزات (تغيير لون/خيط) */
   var chunks=[], cur=[];
   for(var i=0;i<raw.length;i++){
     var pt=raw[i];
@@ -547,11 +585,16 @@ function partsFromImportObj(o,maxParts){
   }
   if(cur.length)chunks.push(cur);
   if(chunks.length<2)return null;
-  var MAXP=maxParts||30, group=Math.ceil(chunks.length/MAXP), parts=[];
-  for(var g=0;g<chunks.length;g+=group){
-    var sub=[];
-    for(var k=g;k<Math.min(g+group,chunks.length);k++)sub=sub.concat(chunks[k]);
-    if(!sub.length)continue;
+  /* تجميع ذكي: ربط مكاني + دمج الصغير في الأقرب */
+  var linkMM=Math.max(1.2,Math.min(3.0,Math.min(bw,bh)/40));
+  var minSt=Math.max(25,Math.round(raw.length*0.01));
+  var groups=clusterChunks(chunks,linkMM,minSt);
+  /* لو الأجزاء أكتر من ١٢، نربطهم أكتر شوية */
+  var tries=0;
+  while(groups.length>12&&tries<4){linkMM*=1.6;groups=clusterChunks(chunks,linkMM,minSt*1.5);tries++;}
+  var parts=[];
+  groups.forEach(function(sub){
+    if(!sub.length)return;
     var bb=rawBBox(sub);
     var mx=(bb[0]+bb[2])/2, my=(bb[1]+bb[3])/2;
     var X=(mx-cx)*sx, Y=(my-cy)*sy;
@@ -560,9 +603,10 @@ function partsFromImportObj(o,maxParts){
       x:Math.round((o.x+X*ca-Y*sa)*10)/10,
       y:Math.round((o.y+X*sa+Y*ca)*10)/10,
       w:Math.max(0.5,(bb[2]-bb[0])*sx), h:Math.max(0.5,(bb[3]-bb[1])*sy),
-      rot:o.rot||0, color:PAL[parts.length%PAL.length], stitch:'import', name:'جزء '+(parts.length+1)
+      rot:o.rot||0, color:PAL[parts.length%PAL.length], stitch:'import',
+      name:'شكل '+(parts.length+1)
     });
-  }
+  });
   return parts.length>1?parts:null;
 }
 function explodeImport(){
@@ -2570,5 +2614,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 97 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 98 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
