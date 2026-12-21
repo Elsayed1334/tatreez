@@ -779,7 +779,7 @@ if(el('p_font'))el('p_font').onchange=function(){
 (function(){
   var dial=el('dial'),k=el('dialK'),v=el('dialV'),num=el('p_rotnum');
   if(!dial||!k||!num)return;
-  function cur(){return (sel>=0&&O[sel])?O[sel]:null;}
+  function cur(){if(sel>=0&&O[sel])return O[sel];if(typeof activeTextObj==='function'){var t=activeTextObj();if(t)return t;}return O.length===1?O[0]:null;}
   function norm(a){a=Math.round(a);return ((a%360)+360)%360;}
   function paint(a){k.style.transform='rotate('+a+'deg)';if(v)v.textContent=a+'°';}
   function setA(a,silent){
@@ -1996,7 +1996,7 @@ function libFindItem(id){var a=libGet();for(var k=0;k<a.length;k++){if(a[k].id==
 function libOpenItem(id){
   var it=libFindItem(id);if(!it)throw new Error('التصميم مش موجود في المكتبة');
   pushUndo();
-  O=unpackObjects(it.objects||[]);sel=-1;libCurId=it.id;
+  O=unpackObjects(it.objects||[]);sel=O.length?0:-1;libCurId=it.id;   /* نحدد أول عنصر عشان لوحة الخصائص والقرص يشتغلوا فورًا */
   if(it.hoop&&it.hoop.w){HOOP.w=it.hoop.w;HOOP.h=it.hoop.h;}
   if(el('pname'))el('pname').value=it.name||'تصميم';
   fitView();refresh();
