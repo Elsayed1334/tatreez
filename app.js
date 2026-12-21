@@ -914,11 +914,17 @@ setTimeout(function(){
 function refresh(){refreshProps();refreshLayers();draw();}
 /* ---------- تراجع ---------- */
 function snap(){return JSON.stringify({o:O,s:sel});}
-function pushUndo(){undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];}
+function updateUndoBtns(){
+  var u=el('undo'),r=el('redo');
+  if(u){u.disabled=!undoStack.length;u.style.opacity=undoStack.length?'1':'.4';}
+  if(r){r.disabled=!redoStack.length;r.style.opacity=redoStack.length?'1':'.4';}
+}
+window.updateUndoBtns=updateUndoBtns;
+function pushUndo(){undoStack.push(snap());if(undoStack.length>60)undoStack.shift();redoStack=[];updateUndoBtns();}
 function commit(record){ if(record!==false){} draw();refreshProps();refreshLayers(); }
 function restore(s){var d=JSON.parse(s);O=d.o;sel=d.s;refresh();}
-el('undo').onclick=function(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());};
-el('redo').onclick=function(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());};
+el('undo').onclick=function(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());updateUndoBtns();};
+el('redo').onclick=function(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());updateUndoBtns();};
 /* ---------- إضافة عناصر ---------- */
 function addObj(o){pushUndo();O.push(o);sel=O.length-1;refresh();}
 function freeSpot(w,h){
@@ -3024,7 +3030,14 @@ function splitPart(i){
 window.TZINS={openIns:openIns,insWord:insWord,insShape:insShape};
 window.TZDIAG={densityParts:densityParts,partsFromImportObj:partsFromImportObj,densityGroups:densityGroups,clusterChunks:clusterChunks,rawChunksOf:rawChunksOf,rawBBox:rawBBox};
 window.TZELS={stripThin:stripThin,stripThin2:stripThin2,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
+document.addEventListener('keydown',function(e){
+  var k=(e.key||'').toLowerCase();
+  if(!(e.ctrlKey||e.metaKey))return;
+  if(k==='z'&&!e.shiftKey){e.preventDefault();if(el('undo'))el('undo').click();}
+  else if((k==='z'&&e.shiftKey)||k==='y'){e.preventDefault();if(el('redo'))el('redo').click();}
+});
 setTimeout(function(){
+  updateUndoBtns();
   var vb=el('verBadge');if(vb)vb.textContent='v120';
   var ib=el('insFab');
   if(ib)ib.onclick=function(e){e.preventDefault();openIns();};
