@@ -3581,10 +3581,13 @@ function nsFitAll(objs,W,H,pad){
   var dx=W/2-tcx, dy=H/2-tcy;
   t.x=Math.round((t.x+dx)*10)/10; t.y=Math.round((t.y+dy)*10)/10;
   delete t._inkBox;delete t._inkSig;
-  if(f){
-    f.w=Math.round((b[2]-b[0])+2*m);
-    f.h=Math.round((b[3]-b[1])+2*m);
-    f.x=W/2; f.y=H/2;
+  if(f&&(f.shape==='frame'||f.gen==='frameOval')&&f._nsFit!==false){
+    /* الإطار المستطيل والبيضاوي بس هما اللي بيتقاسوا على الاسم — الوسام والنجمة سايبين زي ما هما */
+    if(f.shape==='frame'){
+      f.w=Math.round((b[2]-b[0])+2*m);
+      f.h=Math.round((b[3]-b[1])+2*m);
+      f.x=W/2; f.y=H/2;
+    }
   }
   /* أي عنصر تاني في القالب يتحرك مع النص عشان مايفلتش */
   objs.forEach(function(o){ if(o!==t&&o!==f){ o.x=Math.round((o.x+dx)*10)/10; o.y=Math.round((o.y+dy)*10)/10; } });
