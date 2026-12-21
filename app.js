@@ -1232,10 +1232,8 @@ function workerPing(wk){
 function traceAsync(data,w,h,opts,cb,onStage){
   var wk=imgWorker();
   if(!wk){
-    /* مفيش Worker (متصفح قديم) — بنعمل التحليل على الـmain بس بنقسّمه على مراحل */
-    if(onStage)onStage(20,'بحلّل الصورة…');
-    var r0=Emb.imageToPolys(data,w,h,opts);var p0=0;(r0.polys||[]).forEach(function(p){p0+=p.length;});
-    cb(null,{polys:r0.polys,loops:r0.loops,pts:p0});return;
+    /* مفيش Worker خالص (متصفح قديم أو Safari رفض التحميل) — بنروح للمسار الاحتياطي المحدود */
+    cb({code:'noworker',message:'الـWorker مش متاح على المتصفح ده'},null);return;
   }
   var id=++IMGJOB;
   IMGPENDING=id;
