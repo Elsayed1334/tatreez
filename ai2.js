@@ -153,23 +153,27 @@
     }catch(e){}
     var ov=document.createElement('div');ov.className='aiov';
     var rows=[];
-    function row(key,label,val,bad,fix){
-      rows.push({key:key,label:label,val:val,bad:bad,fix:fix});
+    /* mode: 'fix' = الزرار بيصلّح فعلًا، 'info' = مفيش إصلاح آمن فبيشرح بس */
+    function row(key,label,val,bad,mode,hint){
+      rows.push({key:key,label:label,val:val,bad:bad,mode:mode,hint:hint||''});
     }
-    row('comps','أجزاء منفصلة',A.comps+' جزء',A.comps>1,'ربط');
-    row('holes','فتحات جوّه الشكل',A.holes+' فتحة ('+Math.round(A.holesArea*A.mmPerPx*A.mmPerPx)+' مم²)',A.holes>0,'ملء');
-    row('thin','خطوط أرفع من ٠٫٨ مم',A.thinPx>0?('أرفع خط ≈ '+A.thinMm.toFixed(1)+' مم'):'مفيش',A.thinPx>0,'تسمين');
-    row('corners','زوايا حادة',A.corners+' زاوية',A.corners>24,'تنعيم');
-    row('off','توسيط',A.offMm<0.5?'متوسّط':('مزحلق '+A.offMm.toFixed(1)+' مم'),A.offMm>=0.5,'توسيط');
-    row('short','غرز أقصر من ٠٫٣ مم',A.shortS+' غرزة',A.shortS>0,'شيل');
-    row('back','رحلة ذهاب-رجوع',A.back+' مرة',A.back>0,'شيل');
-    row('jumps','قفزات',A.jumps+' قفزة',A.jumps>0,'ربط');
+    row('comps','أجزاء منفصلة',A.comps+' جزء',A.comps>1,'info','الأجزاء المنفصلة معناها إن التطريز بيقف بينها. الحل اليدوي: قرّب الأجزاء من بعض أو وصّلهم بشكل، مش إصلاح أوتوماتيك عشان مايغيّرش ترتيب الغرز.');
+    row('holes','فتحات جوّه الشكل',A.holes+' فتحة ('+Math.round(A.holesArea*A.mmPerPx*A.mmPerPx)+' مم²)',A.holes>0,'info','الفتحات دي فراغ جوه الشكل — الماكينة هتسيبه فاضي. امسحها بأداة الحذف لو مش عايزها.');
+    row('thin','خطوط أرفع من ٠٫٨ مم',A.thinPx>0?('أرفع خط ≈ '+A.thinMm.toFixed(1)+' مم'):'مفيش',A.thinPx>0,'fix','هيسمّن الخطوط ٠٫٤ مم من كل ناحية — الغرز بتزيد والسماكة بتكبر، من غير أي تغيير في ترتيب الغرز أو الألوان.');
+    row('corners','زوايا حادة',A.corners+' زاوية',A.corners>24,'fix','هينعّم الزوايا (تقريب تدريجي) عشان الإبرة ماتقفش فجأة — نفس عدد المسارات ونفس ترتيبها.');
+    row('off','توسيط',A.offMm<0.5?'متوسّط':('مزحلق '+A.offMm.toFixed(1)+' مم'),A.offMm>=0.5,'fix','هيوسّط العنصر في الإطار — بيغيّر مكانه بس.');
+    row('short','غرز أقصر من ٠٫٣ مم',A.shortS+' غرزة',A.shortS>0,'info','الغرز القصيرة جدًا بتبوّظ الخيط. أقلّلها بتقليل كثافة التعبئة من الشريط اللي تحت.');
+    row('back','رحلة ذهاب-رجوع',A.back+' مرة',A.back>0,'info','ذهاب-رجوع على نفس الخط بيعمل تخانة زيادة. تقدر تقلله بتقليل الكثافة.');
+    row('jumps','قفزات',A.jumps+' قفزة',A.jumps>0,'info','القفزات بتتحول لقصّات خيط وقت التصدير للماكينة — مش محتاجة إصلاح هنا.');
 
     ov.innerHTML='<div class="aibox"><div class="aih">محلل الرسمة<span class="aix">✕</span></div><div class="aibody">'+
       '<div class="aihint" id="aiBase">قبل: <b>'+A.stitches.toLocaleString('en-US')+'</b> غرزة · '+A.jumps+' قفزة · '+A.polys+' مسار · '+Math.round(o.w)+'×'+Math.round(o.h)+' مم · أرفع خط ≈ '+A.thinMm.toFixed(1)+' مم</div>'+
       '<div class="airows">'+rows.map(function(r){
         return '<div class="airow'+(r.bad?' bad':'')+'"><span>'+r.label+'</span><b>'+r.val+'</b>'+
-          (r.bad?'<button class="btn sm" data-fix="'+r.key+'" type="button">صلّح</button>':'<span class="aitag">تمام</span>')+'</div>';
+          (r.bad?(r.mode==='fix'
+              ?'<button class="btn sm" data-fix="'+r.key+'" type="button">صلّح</button>'
+              :'<button class="btn sm" data-info="'+r.key+'" type="button">تفاصيل</button>')
+            :'<span class="aitag">تمام</span>')+'</div>';
       }).join('')+'</div>'+
       '<label class="lbl" style="display:block;margin-top:8px">كثافة التعبئة: <span id="aiDv">'+(o.density||0.45).toFixed(2)+'</span> مم بين الصفوف</label>'+
       '<input id="aiDsl" type="range" min="30" max="90" step="5" value="'+Math.round((o.density||0.45)*100)+'" class="rng" style="width:100%">'+
@@ -200,26 +204,84 @@
     el('aiMore').onclick=function(){dens=0.3;thick=0.4;under=true;el('aiDsl').value=30;live();};
     el('aiLess').onclick=function(){dens=0.9;thick=0;under=true;el('aiDsl').value=90;live();};
 
-    function apply(r){
+    function apply(r,note){
       var ok=r.stitches>0;
       var pct=A.stitches?Math.round((r.stitches/A.stitches-1)*100):0;
-      el('aiRep').innerHTML='<div class="aicard'+(ok?'':' bad')+'"><b>'+(ok?'النتيجة':'مرفوض')+'</b>'+
+      el('aiRep').innerHTML='<div class="aicard'+(ok?'':' bad')+'"><b>'+(ok?(note||'النتيجة'):'مرفوض')+'</b>'+
         '<span>غرز '+A.stitches.toLocaleString('en-US')+' ← '+r.stitches.toLocaleString('en-US')+' ('+(pct>=0?'+':'')+pct+'٪) · وقت ≈ '+Math.round(A.stitches/700)+' ← '+r.mins+' د · أقصى سماكة '+r.maxThick+' مم</span>'+
         (ok?'<button class="btn sm" id="aiApply" type="button">طبّق النتيجة</button>':'')+'</div>';
       if(ok)el('aiApply').onclick=function(){
         T().pushUndo();
         o.polys=r.polys;o.density=r.dens;o.underlay=true;
+        if(r.center){o.x=r.center[0];o.y=r.center[1];}
         T().refresh();
         say('اتحدّث: '+A.stitches.toLocaleString('en-US')+' ← '+r.stitches.toLocaleString('en-US')+' غرزة · كثافة '+r.dens.toFixed(2)+' مم · سماكة '+r.maxThick+' مم');
         ov.remove();
       };
     }
-    ov.querySelectorAll('[data-fix]').forEach(function(b){b.onclick=function(){apply(live());};});
+    /* تنعيم خفيف: تقريب تدريجي (Chaikin) — بيقلل الزوايا الحادة وبيحافظ على ترتيب المسارات */
+    function chaikin(p,it){
+      var q=p;
+      for(var k=0;k<it;k++){
+        var r=[];
+        for(var i=0;i<q.length;i++){
+          var a=q[i],b=q[(i+1)%q.length];
+          r.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25]);
+          r.push([a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]);
+        }
+        q=r;
+      }
+      return q;
+    }
+    function candPolys(polys,densMm){
+      var c=JSON.parse(JSON.stringify({type:'img',polys:polys,x:o.x,y:o.y,w:o.w,h:o.h,rot:o.rot,color:o.color,stitch:o.stitch,density:densMm,angle:o.angle,underlay:under}));
+      var st=[];try{st=T().objStitches(c)||[];}catch(e){}
+      var b=[1e9,1e9,-1e9,-1e9];
+      polys.forEach(function(pp){pp.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
+      var mmPer=1;
+      return {polys:polys,stitches:st.length,dens:densMm,mins:Math.max(1,Math.round(st.length/700)),maxThick:+(A.thinMm+thick).toFixed(1),polysN:polys.length};
+    }
+    function rowFix(key){
+      if(key==='thin'){thick=0.4;return {c:candPolys(thicken(o.polys,0.4),dens),note:'تسمين ٠٫٤ مم'};}
+      if(key==='corners'){var sm=o.polys.map(function(pp){return pp.length>3?chaikin(pp,1):pp.slice();});return {c:candPolys(sm,dens),note:'تنعيم الزوايا'};}
+      if(key==='off'){
+        var cx=T().hoop().w/2, cy=T().hoop().h/2;
+        return {center:[Math.round(cx*10)/10,Math.round(cy*10)/10],note:'توسيط في الإطار'};
+      }
+      return null;
+    }
+    ov.querySelectorAll('[data-info]').forEach(function(b){
+      b.onclick=function(){
+        var r=rows.filter(function(x){return x.key===b.getAttribute('data-info');})[0]||{};
+        el('aiRep').innerHTML='<div class="aicard"><b>تفاصيل — '+r.label+'</b><span>'+(r.hint||'')+'</span></div>';
+      };
+    });
+    ov.querySelectorAll('[data-fix]').forEach(function(b){
+      b.onclick=function(){
+        var key=b.getAttribute('data-fix'), fx=rowFix(key);
+        if(!fx){apply(live());return;}
+        if(fx.center){
+          var okc=confirm('توسّط العنصر في الإطار؟');
+          if(!okc)return;
+          T().pushUndo();
+          o.x=fx.center[0];o.y=fx.center[1];
+          T().refresh();
+          el('aiRep').innerHTML='<div class="aicard"><b>اتوسّط</b><span>مكان العنصر بقى ('+o.x+' , '+o.y+') مم — مركز الإطار. الغرز والألوان زي ما هي.</span></div>';
+          say('اتوسّط العنصر في الإطار');
+          return;
+        }
+        apply(fx.c,fx.note);
+      };
+    });
     el('aiFixAll').onclick=function(){
-      /* الافتراضي: زيادة لو فيه خطوط أرفع من ٠٫٨ مم، وإلا تقليل معتدل */
-      if(A.thinMm>0&&A.thinMm<0.8){dens=0.3;thick=0.4;}else{dens=0.45;thick=0.6;}
-      el('aiDsl').value=Math.round(dens*100);
-      apply(live());
+      var polys=o.polys, notes=[];
+      if(A.thinPx>0&&A.thinMm<0.8){thick=0.4;polys=thicken(polys,0.4);notes.push('تسمين ٠٫٤ مم');}
+      if(A.corners>24){polys=polys.map(function(pp){return pp.length>3?chaikin(pp,1):pp.slice();});notes.push('تنعيم الزوايا');}
+      if(A.offMm>=0.5){notes.push('توسيط');}
+      if(!notes.length){el('aiRep').innerHTML='<div class="aicard"><b>مفيش حاجة تتصلّح أوتوماتيك</b><span>الباقي محتاج تعديل يدوي — دوس «تفاصيل» على كل بند.</span></div>';return;}
+      var c=candPolys(polys,dens);
+      if(A.offMm>=0.5)c.center=[T().hoop().w/2,T().hoop().h/2];
+      apply(c,notes.join(' + '));
     };
     live();
   }
