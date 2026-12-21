@@ -2494,6 +2494,65 @@ function elThumb(o){
     return c.toDataURL('image/jpeg',0.6);
   }catch(e){return '';}
 }
+function replaceWithWord(i){
+  var o=O[i]; if(!o)return;
+  var kw=prompt('الكلمة الجديدة مكان «'+elTypeName(o)+'»:','');
+  if(kw===null)return; kw=(kw||'').trim(); if(!kw)return;
+  pushUndo();
+  var h=Math.max(8,Math.min(o.h,o.w*0.6));
+  O[i]={type:'text',text:kw,x:o.x,y:o.y,w:o.w,h:h,rot:o.rot||0,color:o.color||'#000000',
+        stitch:'fill',density:o.density||0.4,angle:0,font:o.font||'default'};
+  sel=i;commit();elRender();
+  el('warn').textContent='اتستبدل بكلمة «'+kw+'» في نفس الموضع';
+  if(window.libDiag)libDiag('استبدال بكلمة: '+kw);
+}
+function addWordQuick(){
+  var kw=prompt('اكتب الكلمة اللي تضيفها:','');
+  if(kw===null)return; kw=(kw||'').trim(); if(!kw)return;
+  pushUndo();
+  addObj({type:'text',text:kw,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.7,120),h:36,rot:0,
+          color:PAL[8],stitch:'fill',density:0.45,angle:0,font:'default',name:'كلمة: '+kw});
+  if(elRender)elRender();
+  el('warn').textContent='اتضافت كلمة «'+kw+'» في وسط التصميم';
+}
+function addShapeQuick(){
+  pushUndo();
+  addObj({type:'shape',shape:'frame',x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.6,120),h:Math.min(HOOP.h*0.4,80),
+          rot:0,color:PAL[0],stitch:'fill',density:0.4,angle:0,name:'شكل جديد'});
+  if(elRender)elRender();
+  el('warn').textContent='اتضاف شكل جديد في وسط التصميم';
+}
+function mergeWithNext(i){
+  var a=O[i],b=O[i+1];
+  if(!a||!b){el('warn').textContent='مفيش عنصر بعد ده';return;}
+  if(!a.raw||!b.raw){el('warn').textContent='الدمج بيشتغل على الأجزاء المستوردة بس';return;}
+  pushUndo();
+  var raw=a.raw.concat(b.raw), bb=rawBBox(raw);
+  var nw=Math.max(a.w,b.w), nh=Math.max(a.h,b.h);
+  O[i]={type:'import',raw:raw,x:a.x,y:a.y,w:nw,h:nh,rot:a.rot||0,color:a.color,stitch:'import',name:a.name||('شكل '+(i+1))};
+  O.splice(i+1,1); sel=i; commit(); elRender();
+  el('warn').textContent='اتدمج العنصرين';
+}
+function splitPart(i){
+  var o=O[i];
+  if(!o||!o.raw||o.raw.length<8){el('warn').textContent='مش ممكن يتفصل';return;}
+  pushUndo();
+  var half=Math.floor(o.raw.length/2);
+  var a1=o.raw.slice(0,half), a2=o.raw.slice(half);
+  var b1=rawBBox(a1),b2=rawBBox(a2);
+  var sx=o.w/Math.max(0.01,(rawBBox(o.raw)[2]-rawBBox(o.raw)[0])), sy=o.h/Math.max(0.01,(rawBBox(o.raw)[3]-rawBBox(o.raw)[1]));
+  O[i]=Object.assign({},o,{raw:a1,w:Math.max(1,(b1[2]-b1[0])*sx),h:Math.max(1,(b1[3]-b1[1])*sy)});
+  O.splice(i+1,0,Object.assign({},o,{raw:a2,w:Math.max(1,(b2[2]-b2[0])*sx),h:Math.max(1,(b2[3]-b2[1])*sy),
+    x:o.x+((b2[0]+b2[2])/2-(b1[0]+b1[2])/2)*sx, y:o.y+((b2[1]+b2[3])/2-(b1[1]+b1[3])/2)*sy, name:'شكل '+(i+2)}));
+  sel=i;commit();elRender();
+  el('warn').textContent='اتفصل لعنصرين';
+}
+window.TZELS={replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
+setTimeout(function(){
+  var a=el('addWordBtn'),b=el('addShapeBtn');
+  if(a)a.onclick=function(e){e.preventDefault();addWordQuick();};
+  if(b)b.onclick=function(e){e.preventDefault();addShapeQuick();};
+},1500);
 function elRender(){
   var box=el('elList'); if(!box)return;
   var cnt=el('elCount'); if(cnt)cnt.textContent=O.length+' عنصر';
@@ -2517,6 +2576,10 @@ function elRender(){
     var acts=document.createElement('div');acts.className='elacts';
     var ed=document.createElement('button');ed.type='button';ed.className='eledit';ed.textContent='عدّل';
     ed.onclick=function(e){e.stopPropagation();elPick(i);};
+    var rw=document.createElement('button');rw.type='button';rw.className='elword';rw.textContent='استبدل بكلمة';
+    rw.onclick=function(e){e.stopPropagation();replaceWithWord(i);};
+    var mg=document.createElement('button');mg.type='button';mg.className='elmerge';mg.textContent='دمج ⤵';
+    mg.onclick=function(e){e.stopPropagation();mergeWithNext(i);};
     var rm=document.createElement('button');rm.type='button';rm.className='elrm';rm.textContent='امسح';
     rm.onclick=function(e){
       e.stopPropagation();
@@ -2525,7 +2588,7 @@ function elRender(){
       el('warn').textContent='اتمسح العنصر '+(i+1);
       if(window.libDiag)libDiag('مسح عنصر: '+(i+1));
     };
-    acts.appendChild(ed);acts.appendChild(rm);
+    acts.appendChild(ed);acts.appendChild(rm);acts.appendChild(rw);acts.appendChild(mg);
     card.appendChild(acts);
     card.onclick=function(){ sel=i; refresh(); elRender(); };
     box.appendChild(card);
@@ -2632,5 +2695,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 102 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 103 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
