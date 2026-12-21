@@ -1568,7 +1568,7 @@ function insFontGrid(){
 }
 function loadShapes2(cb){
   if(window.SHAPELIB2){cb();return;}
-  var sc=document.createElement('script');sc.src='shapes2.js?v=3';
+  var sc=document.createElement('script');sc.src='shapes2.js?v=4';
   sc.onload=function(){
     try{
       Object.keys(window.SHAPELIB2.G).forEach(function(k){window.SHAPELIB.G[k]=window.SHAPELIB2.G[k];});
@@ -1588,12 +1588,13 @@ function shapeThumb(cv,id){
     polys.forEach(function(pl){pl.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[0]>b[2])b[2]=q[0];if(q[1]>b[3])b[3]=q[1];});});
     var w=Math.max(0.01,b[2]-b[0]),h=Math.max(0.01,b[3]-b[1]);
     var k=Math.min((W-8)/w,(H-8)/h),ox=(W-w*k)/2-b[0]*k,oy=(H-h*k)/2-b[1]*k;
-    c.strokeStyle='#e8f0fb';c.lineWidth=1.6;c.lineJoin='round';
+    c.beginPath();
     polys.forEach(function(pl){
-      c.beginPath();
       pl.forEach(function(q,i){var x=ox+q[0]*k,y=oy+q[1]*k;if(i)c.lineTo(x,y);else c.moveTo(x,y);});
-      c.stroke();
+      c.closePath();
     });
+    c.fillStyle='#e8f0fb';c.fill('evenodd');
+    c.strokeStyle='#7fa6cf';c.lineWidth=1;c.lineJoin='round';c.stroke();
   }catch(e){c.fillStyle='#ff9aa2';c.fillText('خطأ',6,14);}
 }
 function openIns(){
