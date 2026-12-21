@@ -1320,6 +1320,9 @@ function retraceImg(){
       /* صورة بسيطة (شعار/اسم): مسارات قليلة — نعيد التحليل بمقاس أكبر عشان الحروف تبان نضيفة */
       function afterBig(r){
         window.__imgTraceMs=Math.round(nowMs()-t0);
+        var sm=parseFloat((el('imgSmooth')&&el('imgSmooth').value)||0);
+        if(sm>0){try{r={polys:smoothPolys(r.polys,sm),loops:r.loops,pts:r.pts};}catch(e){}}
+
         imgProg(78,'بحسب الغرز…');
         setTimeout(function(){imgSpin(false);finishTrace(r);},16);
       }
@@ -1341,6 +1344,50 @@ function retraceImg(){
       } else afterBig(res);
     },function(pct,txt){imgProg(pct,txt);});
   },20);
+}
+
+/* ---------- تنعيم المسارات المستوردة: RDP + Chaikin (بيفضل الأركان الحادة) ---------- */
+function rdpOpen(pts,eps){
+  if(pts.length<3)return pts.slice();
+  var keep=new Array(pts.length);keep[0]=keep[pts.length-1]=true;
+  (function rec(i,j){
+    var ax=pts[i][0],ay=pts[i][1],bx=pts[j][0],by=pts[j][1];
+    var dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
+    var bd=-1,bi=-1;
+    for(var k=i+1;k<j;k++){
+      var d=Math.abs((pts[k][0]-ax)*dy-(pts[k][1]-ay)*dx)/len;
+      if(d>bd){bd=d;bi=k;}
+    }
+    if(bd>eps&&bi>0){keep[bi]=true;rec(i,bi);rec(bi,j);}
+  })(0,pts.length-1);
+  var out=[];for(var i2=0;i2<pts.length;i2++)if(keep[i2])out.push(pts[i2]);
+  return out;
+}
+function chaikin(p,closed){
+  if(p.length<3)return p.slice();
+  var out=[],n=p.length;
+  if(!closed)out.push(p[0]);
+  var last=closed?n:n-1;
+  for(var i=0;i<last;i++){
+    var a=p[i],b=p[(i+1)%n];
+    out.push([a[0]*0.75+b[0]*0.25,a[1]*0.75+b[1]*0.25]);
+    out.push([a[0]*0.25+b[0]*0.75,a[1]*0.25+b[1]*0.75]);
+  }
+  if(!closed)out.push(p[n-1]); else out.push(out[0]);
+  return out;
+}
+function smoothPolys(polys,amt){
+  amt=Math.max(0,Math.min(100,amt||0));
+  if(!amt)return polys;
+  var iters=amt<=33?1:(amt<=66?2:3);
+  var eps=0.35+ (100-amt)/100*0.9;   /* كل ما التنعيم يزيد، التسامح يقل عشان التفاصيل تتحفظ */
+  return polys.map(function(p){
+    var closed=(p.length>3&&Math.hypot(p[0][0]-p[p.length-1][0],p[0][1]-p[p.length-1][1])<0.6);
+    var q=rdpOpen(p,eps);
+    for(var i=0;i<iters;i++)q=chaikin(q,closed);
+    q=rdpOpen(q,0.18);
+    return q;
+  });
 }
 function flipPolysY(polys){
   /* مضلعات الصورة بتيجي بإحداثيات الشاشة (Y لتحت)، والرسم بيستخدم Y لفوق — نقلبها عشان الصورة تطلع معدولة */
@@ -2466,6 +2513,8 @@ if(el('railMore'))el('railMore').onclick=function(){
   x.hidden=!x.hidden;
   this.classList.toggle('active',!x.hidden);
 };
+if(el('imgSmooth'))el('imgSmooth').addEventListener('input',function(){if(el('imgSmoothv'))el('imgSmoothv').textContent=this.value;});
+if(el('imgSmooth'))el('imgSmooth').addEventListener('change',function(){retraceImg();});
 if(el('imgFlipY'))el('imgFlipY').onchange=function(){
   var o=IMG.obj;
   if(!o||o.type!=='img'||!o.polys||!o.polys.length)return;
