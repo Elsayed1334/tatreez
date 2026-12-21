@@ -1704,17 +1704,17 @@ cv.addEventListener('pointermove',function(e){
     return;
   }
   if(drag.mode==='eraseStart'){
-    var ddx2=pp[0]-drag.x0, ddy2=pp[1]-drag.y0;
-    if(Math.hypot(ddx2,ddy2)>10){drag.mode='eraseRect';drag.x1=pp[0];drag.y1=pp[1];draw();}
+    var ddx2=p[0]-drag.x0, ddy2=p[1]-drag.y0;
+    if(Math.hypot(ddx2,ddy2)>10){drag.mode='eraseRect';drag.x1=p[0];drag.y1=p[1];draw();}
     return;
   }
   if(drag.mode==='eraseRect'){
-    drag.x1=pp[0];drag.y1=pp[1];draw();return;
+    drag.x1=p[0];drag.y1=p[1];draw();return;
   }
   if(drag.mode==='round'){
     var oR3=O[sel];
     if(!oR3||!oR3.round)return;
-    var dxs=(pp[0]-drag.px)/Math.max(0.2,view.z), dys=(pp[1]-drag.py)/Math.max(0.2,view.z);
+    var dxs=(p[0]-drag.px)/Math.max(0.2,view.z), dys=(p[1]-drag.py)/Math.max(0.2,view.z);
     var dd=Math.hypot(dxs,dys)*(dxs+dys>=0?1:-1);
     var nr=Math.max(0,Math.min(60,(drag.r0||0)+dd*0.6));
     oR3.round[drag.pi][drag.vi]=nr;
