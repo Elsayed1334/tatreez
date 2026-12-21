@@ -474,14 +474,23 @@ function draw(){
       if(!P&&window.Path2D){
         try{
           P=new Path2D();var up2=true;
+          var _bx=(bl.o?bl.o.x:0),_by=(bl.o?bl.o.y:0);
           bl.stitches.forEach(function(s){
-            if(s.jump||up2){P.moveTo(s.x,s.y);up2=false;}else{P.lineTo(s.x,s.y);}
+            var sx=s.x-_bx, sy=s.y-_by;
+            if(s.jump||up2){P.moveTo(sx,sy);up2=false;}else{P.lineTo(sx,sy);}
           });
-          if(bl.o){bl.o._p2=bl.o._p2||[];bl.o._p2[bl.i]=P;}
+          if(bl.o){bl.o._p2=bl.o._p2||[];bl.o._p2[bl.i]=P;bl.o._p2base=bl.o._p2base||[];bl.o._p2base[bl.i]={x:_bx,y:_by,r:(bl.o.rot||0)};}
         }catch(e){P=null;}
       }
       if(P){
+        /* المسار متخزّن حوالين مركز العنصر وقت بناءه — بنحرّكه مع العنصر بدل ما نعيد بناءه */
+        var _bo=bl.o,_bs=(_bo&&_bo._p2base&&_bo._p2base[bl.i])||null;
         ctx.save();ctx.setTransform(view.z,0,0,view.z,view.ox,view.oy);
+        if(_bs){
+          ctx.translate(_bo.x,_bo.y);
+          var _dr=((_bo.rot||0)-(_bs.r||0))*rotSign(_bo)*Math.PI/180;
+          if(_dr)ctx.rotate(_dr);
+        }
         ctx.lineWidth=lw/view.z;ctx.stroke(P);ctx.restore();
         return;
       }
