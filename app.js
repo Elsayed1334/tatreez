@@ -2618,6 +2618,21 @@ function designThumb(id,px){
     return c;
   }catch(e){return null;}
 }
+/* أطقم أسماء جاهزة: الاسم + إطار — بتتولد في المكتبة كتصاميم جاهزة */
+var NSET_NAMES=['محمد','أحمد','محمود','مصطفى','عبدالله','خالد','يوسف','عمر','علي','حسن','حسين','إبراهيم','سارة','فاطمة','مريم','نور','غالية','ريم','هيا','لمى'];
+var NSET_FRAMES=[['laurel','غار'],['wreath','إكليل'],['star8','نجمة'],['heart','قلب'],['frameO1','بيضاوي'],['frameRect','مستطيل'],['frameArch','قوس'],['none','بدون إطار']];
+function insertNameSet(name,fid){
+  pushUndo();
+  var cx=HOOP.w/2, cy=HOOP.h/2, objs=[];
+  if(fid&&fid!=='none'){
+    objs.push({type:'shape',gen:fid,x:cx,y:cy,w:Math.round(HOOP.w*0.74),h:Math.round(HOOP.h*0.34),rot:0,color:PAL[3],stitch:'running',density:0.5,angle:0,role:'frame'});
+  }
+  objs.push({type:'text',text:name,x:cx,y:cy,w:Math.round(HOOP.w*0.5),h:Math.max(10,Math.round(HOOP.h*0.13)),rot:0,color:'#111111',stitch:'fill',density:0.4,angle:0});
+  objs.forEach(function(o){O.push(o);});
+  sel=O.length-1;
+  refresh();fitView();
+  el('warn').textContent='اتحط: '+name+(fid&&fid!=='none'?' + إطار':'');
+}
 function openLib(){
   if(!window.SHAPELIB2&&typeof loadShapes2==='function'){
     el('warn').textContent='بحمّل مكتبة التصميمات…';
@@ -2674,6 +2689,7 @@ function openLib(){
     });
   }
   cats=['شكلي'].concat(cats);
+  var tabsCount=cats.length;
   cats.forEach(function(c,i){
     var t=document.createElement('button');t.className='libtab'+(i===0?' active':'');t.textContent=c;
     t.onclick=function(){[].slice.call(tabs.children).forEach(function(x){x.classList.remove('active');});t.classList.add('active');show(c);};
@@ -2691,9 +2707,36 @@ function openLib(){
   im.onclick=function(){var f=el('shapesJson');if(f)f.click();};
   io.appendChild(ex);io.appendChild(im);
   wrap.appendChild(io);
+  var nset=document.createElement('button');nset.className='libtab';nset.textContent='أطقم أسماء';
+  nset.onclick=function(){
+    [].slice.call(tabs.children).forEach(function(x){x.classList.remove('active');});
+    nset.classList.add('active');
+    grid.innerHTML='';
+    var q=(el('libSearch')&&el('libSearch').value||'').trim();
+    var n=0;
+    NSET_NAMES.forEach(function(nm){
+      NSET_FRAMES.forEach(function(fr){
+        var label=nm+' — '+fr[1];
+        if(q&&label.indexOf(q)<0)return;
+        n++;
+        var card=document.createElement('button');card.className='libcard';
+        var c=document.createElement('canvas');c.width=c.height=64;
+        var g2=c.getContext('2d');g2.fillStyle='#fff';g2.fillRect(0,0,64,64);
+        g2.strokeStyle='#c9a227';g2.lineWidth=2;g2.strokeRect(6,20,52,24);
+        g2.fillStyle='#12233b';g2.font='bold 13px sans-serif';g2.textAlign='center';g2.textBaseline='middle';
+        g2.fillText(nm.slice(0,7),32,32);
+        card.appendChild(c);
+        var sp=document.createElement('span');sp.textContent=label;card.appendChild(sp);
+        card.onclick=function(){insertNameSet(nm,fr[0]);var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);};
+        grid.appendChild(card);
+      });
+    });
+    if(!n){var e3=document.createElement('div');e3.className='hint';e3.textContent='مفيش طقم بالاسم ده';grid.appendChild(e3);}
+  };
   var top=document.createElement('div');top.className='libtop';
   top.innerHTML='<input id="libSearch" class="inp" placeholder="دوّر على تصميم بالاسم…" autocomplete="off">'
    +'<div class="hint" style="margin:6px 0 2px">دوس على أي تصميم يتحط في نص التصميم على طول. تقدر بعدها تكبّره/تصغّره/تلوّنه من الأدوات، وتصدّره DST من زرار DST.</div>';
+  tabs.appendChild(nset);
   wrap.appendChild(top);wrap.appendChild(tabs);wrap.appendChild(grid);
   var si=el('libSearch');
   if(si)si.oninput=function(){var a=tabs.querySelector('.libtab.active');show(a?a.textContent:cats[0]);};
