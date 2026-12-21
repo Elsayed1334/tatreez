@@ -1648,6 +1648,33 @@ function flipPolysY(polys){
   /* مضلعات الصورة بتيجي بإحداثيات الشاشة (Y لتحت)، والرسم بيستخدم Y لفوق — نقلبها عشان الصورة تطلع معدولة */
   return (polys||[]).map(function(p){return p.map(function(q){return [q[0],-q[1]];});});
 }
+/* الشعارات والخطوط الرفيعة: الحبر فيها نسبة صغيرة من المساحة — دي بتتطرّز حواف مش تعبئة */
+function isLineArt(polys){
+  try{
+    if(!polys||!polys.length)return false;
+    if(polys.length>80)return false;
+    var b=[1e9,1e9,-1e9,-1e9],area=0;
+    polys.forEach(function(p){
+      if(p.length<3)return;
+      var a=0;
+      for(var i=0;i<p.length;i++){var q=p[(i+1)%p.length];a+=p[i][0]*q[1]-q[0]*p[i][1];}
+      area+=Math.abs(a)/2;
+      p.forEach(function(t){if(t[0]<b[0])b[0]=t[0];if(t[1]<b[1])b[1]=t[1];if(t[0]>b[2])b[2]=t[0];if(t[1]>b[3])b[3]=t[1];});
+    });
+    if(b[0]>b[2])return false;
+    var box=Math.max(0.01,(b[2]-b[0])*(b[3]-b[1]));
+    return (area/box)<0.38;
+  }catch(e){return false;}
+}
+function imgModeSel(){return (el('imgMode')&&el('imgMode').value)||'auto';}
+function applyImgMode(o,polys){
+  var m=imgModeSel();
+  if(m==='auto')m=isLineArt(polys)?'outline':'fill';
+  o.stitch=(m==='outline')?'running':'fill';
+  o.density=(m==='outline')?0.4:0.4;
+  o._pv=(o._pv||0)+1;o._p2=null;o._sbc=null;
+  return m;
+}
 function finishTrace(res){
   res={polys:flipPolysY(res.polys),loops:res.loops,pts:res.pts};
   if(el('imgFlipY'))el('imgFlipY').checked=false;
@@ -1659,6 +1686,7 @@ function finishTrace(res){
     o={type:'img',polys:res.polys,x:sp[0],y:sp[1],w:SZ,h:SZ,rot:0,color:PAL[8],stitch:'fill',density:0.4,angle:0};
     IMG.obj=o; addObj(o);
   }
+  var _mode=applyImgMode(o,res.polys);
   fitView(); refresh();
   var n=objStitches(o).length;
   /* سقف الغرز: لو فوق ٣٠ ألف نزوّد المسافة بين الصفوف (كثافة أقل) بدل ما نسيب الصفحة تتقل */
@@ -1669,7 +1697,7 @@ function finishTrace(res){
     n=objStitches(o).length;
   }
   if(bumped){refresh();n=objStitches(o).length;}
-  el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة'+(bumped?' (قلّلت الكثافة لـ'+o.density+' عشان الغرز تحت السقف)':'')+'. غيّر نوع الغرزة من «غرزة عادية» لو عايزها إطار بس.';
+  el('warn').textContent='الصورة: '+res.polys.length+' مسار — حوالي '+n+' غرزة — نمط: '+(_mode==='outline'?'حواف (أوت لاين)':'تعبئة')+(bumped?' (قلّلت الكثافة لـ'+o.density+' عشان الغرز تحت السقف)':'');
   imgProg(100,'تم');
   setTimeout(function(){imgProg(false);},450);
 }
@@ -2893,6 +2921,14 @@ el('imgin').onchange=function(e){
   importImageFile(files[0]);
 };
 if(el('imgRe'))el('imgRe').onclick=function(){retraceImg();};
+if(el('imgMode'))el('imgMode').onchange=function(){
+  var o=(sel>=0&&O[sel]&&O[sel].type==='img')?O[sel]:(IMG.obj||null);
+  if(!o||!o.polys||!o.polys.length){el('warn').textContent='اختار صورة مستوردة الأول';return;}
+  pushUndo();
+  var m=applyImgMode(o,o.polys);
+  refresh();
+  el('warn').textContent='نمط الغرزة: '+(m==='outline'?'حواف (أوت لاين)':'تعبئة')+' — '+objStitches(o).length+' غرزة';
+};
 if(el('imgThr'))el('imgThr').addEventListener('input',function(){if(el('imgThrv'))el('imgThrv').textContent=this.value;});
 if(el('imgThr'))el('imgThr').addEventListener('change',function(){retraceImg();});
 if(el('imgInv'))el('imgInv').onchange=function(){retraceImg();};
