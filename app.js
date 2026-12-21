@@ -2810,6 +2810,7 @@ function splitPart(i){
   sel=i;commit();elRender();
   el('warn').textContent='اتفصل لعنصرين';
 }
+window.TZDIAG={partsFromImportObj:partsFromImportObj,densityGroups:densityGroups,clusterChunks:clusterChunks,rawChunksOf:rawChunksOf,rawBBox:rawBBox};
 window.TZELS={stripThin:stripThin,stripThin2:stripThin2,replaceWord:replaceWithWord,addWord:addWordQuick,addShape:addShapeQuick,merge:mergeWithNext,split:splitPart};
 setTimeout(function(){
   var sp=el('splitBtn');
@@ -2966,5 +2967,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 113 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 114 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
