@@ -1226,7 +1226,12 @@ function retraceImg(){
     })(err,res);
   },40);
 }
+function flipPolysY(polys){
+  /* مضلعات الصورة بتيجي بإحداثيات الشاشة (Y لتحت)، والرسم بيستخدم Y لفوق — نقلبها عشان الصورة تطلع معدولة */
+  return (polys||[]).map(function(p){return p.map(function(q){return [q[0],-q[1]];});});
+}
 function finishTrace(res){
+  res={polys:flipPolysY(res.polys),loops:res.loops,pts:res.pts};
   var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
   if(o){pushUndo();o.polys=res.polys;}
   else{
@@ -3548,5 +3553,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 156 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 157 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
