@@ -1101,9 +1101,36 @@ setTimeout(function(){
   var pc=el('p_color');
   if(pc)pc.addEventListener('change',function(){ if(multiSet.length)multiColor(pc.value); },true);
 },1500);
-function refresh(){refreshProps();refreshLayers();draw();}
+function refresh(){refreshProps();refreshLayers();draw();try{autoSave();}catch(e){}}
 /* ---------- تراجع ---------- */
 function snap(){return JSON.stringify({o:O,s:sel});}
+/* ---------- حفظ تلقائي: يرجّع آخر تصميم لو الصفحة اتقفلت/اتعملها ريفريش (iOS) ---------- */
+var _autoT=null;
+function autoSave(){
+  if(window.__noAuto)return;
+  if(_autoT)clearTimeout(_autoT);
+  _autoT=setTimeout(function(){
+    try{
+      var hasReal=O.some(function(o){return o.type!=='text'||(o.text&&o.text!=='محمد');});
+      if(!hasReal)return;
+      localStorage.setItem('tz_auto',JSON.stringify({o:O,hoop:{w:HOOP.w,h:HOOP.h},ts:Date.now()}));
+    }catch(e){}
+  },900);
+}
+function autoRestore(){
+  try{
+    var raw=localStorage.getItem('tz_auto');if(!raw)return false;
+    var d=JSON.parse(raw);if(!d||!d.o||!d.o.length)return false;
+    if(d.ts&&Date.now()-d.ts>7*24*3600*1000)return false;
+    window.__noAuto=true;
+    O=d.o; sel=O.length-1;
+    if(d.hoop&&d.hoop.w){HOOP={w:d.hoop.w,h:d.hoop.h};}
+    refresh();
+    window.__noAuto=false;
+    el('warn').textContent='اترجّع آخر تصميم تلقائي — لو مش عايزه اضغط «تصميم جديد».';
+    return true;
+  }catch(e){return false;}
+}
 function updateUndoBtns(){
   var u=el('undo'),r=el('redo');
   if(u){u.disabled=!undoStack.length;u.style.opacity=undoStack.length?'1':'.4';}
@@ -4064,6 +4091,7 @@ if(libSearchEl)libSearchEl.oninput=function(){libCardRender(this.value);};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')libSheetClose();});
 window.TZLIB={open:libSheetOpen,close:libSheetClose,render:libCardRender,diag:libDiag};
 setTimeout(function(){
+  try{autoRestore();}catch(e){}
   var v=el('verNum'); if(v)v.textContent=(window.APPVER||'93');
   var rb=el('reloadBtn');
   if(rb)rb.onclick=function(){try{sessionStorage.clear();}catch(e){}location.replace(location.pathname+'?v='+Date.now());};
