@@ -199,6 +199,18 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 #lsActions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 #lsActions .btn{min-height:46px;width:100%;justify-content:center;font-weight:800}
 </style>
+<style id="rotcss">
+.rotbox{margin:8px 0 10px;background:#111c30;border:1px solid #2a3a58;border-radius:12px;padding:9px}
+.rotwrap{display:flex;gap:12px;align-items:center}
+.dial{position:relative;width:86px;height:86px;flex:0 0 86px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#1b2a44,#0e1930);border:2px solid #d4a72c;touch-action:none;cursor:grab}
+.dial-ring{position:absolute;inset:7px;border:1px dashed #3a4d70;border-radius:50%}
+.dial-k{position:absolute;left:50%;top:50%;width:6px;height:36px;margin-left:-3px;margin-top:-36px;background:#d4a72c;border-radius:3px;transform-origin:50% 100%;transform:rotate(0deg);pointer-events:none}
+.dial-v{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#f0e2b6;pointer-events:none}
+.rotcol{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.rotrow{display:flex;gap:5px}
+.rotrow .btn{flex:1;min-height:40px;font-size:12px}
+#p_rotnum{font-size:14px;text-align:center;min-height:40px}
+</style>
 </head>
 <body>
 <button id="newFab" type="button" style="position:fixed;left:10px;bottom:86px;z-index:80;background:#d4a72c;color:#141821;border:0;border-radius:22px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.4)">＋ تصميم جديد</button>
@@ -308,6 +320,23 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
         </div>
         <div class="g2"><div><label class="lbl">الموضع X</label><input id="p_x" class="inp" type="number" value="100"></div>
         <div><label class="lbl">الموضع Y</label><input id="p_y" class="inp" type="number" value="100"></div></div>
+        <div class="rotbox">
+          <div class="rotwrap">
+            <div id="dial" class="dial" title="اسحب الاسم ولفّه — ٠ لـ ٣٦٠ درجة">
+              <div class="dial-ring"></div>
+              <div id="dialK" class="dial-k"></div>
+              <div id="dialV" class="dial-v">0°</div>
+            </div>
+            <div class="rotcol">
+              <label class="lbl">زاوية الاسم</label>
+              <input id="p_rotnum" class="inp sm" type="number" min="0" max="360" step="1" value="0" inputmode="numeric" enterkeyhint="done" title="اكتب الزاوية بالدرجات ٠–٣٦٠">
+              <div class="rotrow">
+                <button class="btn sm gold" id="rotFix" type="button">ثبّت</button>
+                <button class="btn sm" id="rotZero" type="button">رجّع ٠°</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="g2"><div><label class="lbl">دوران</label><input id="p_rot" class="inp" type="number" value="0" min="-360" max="360"></div>
         <div><label class="lbl">اللون</label><select id="p_color" class="inp"></select></div></div>
         <input id="p_rotsl" type="range" min="0" max="360" step="1" value="0" class="rng" title="لف حر من ٠ لـ ٣٦٠ درجة">

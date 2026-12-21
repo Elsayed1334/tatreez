@@ -425,6 +425,7 @@ function refreshProps(){
   /* منكتبش فوق الخانة اللي المستخدم بيكتب فيها (كان بيمنع المسح والكتابة على الآيفون) */
   if(document.activeElement!==el('p_w'))el('p_w').value=fmt(o.w);
   if(document.activeElement!==el('p_h'))el('p_h').value=fmt(o.h);
+  if(window.__rotSync)window.__rotSync(o);
   el('p_x').value=fmt(o.x);el('p_y').value=fmt(o.y);
   el('p_rot').value=Math.round(o.rot||0);
   if(el('p_rotsl'))el('p_rotsl').value=((Math.round(o.rot||0)%360)+360)%360;
@@ -774,6 +775,70 @@ if(el('p_font'))el('p_font').onchange=function(){
   var v=this.value;if(sel<0||!O[sel]||O[sel].type!=='text')return;
   pushUndo();O[sel].font=v;ensureFont(v,function(){refresh();});
 };
+/* ===== قرص تدوير ٠–٣٦٠ + ثبّت + رجّع ٠° ===== */
+(function(){
+  var dial=el('dial'),k=el('dialK'),v=el('dialV'),num=el('p_rotnum');
+  if(!dial||!k||!num)return;
+  function cur(){return (sel>=0&&O[sel])?O[sel]:null;}
+  function norm(a){a=Math.round(a);return ((a%360)+360)%360;}
+  function paint(a){k.style.transform='rotate('+a+'deg)';if(v)v.textContent=a+'°';}
+  function setA(a,silent){
+    var o=cur();if(!o)return;
+    a=norm(a);o.rot=a;paint(a);
+    if(!silent&&document.activeElement!==num)num.value=a;
+    draw();
+  }
+  function angFrom(ev){
+    var r=dial.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    var a=Math.atan2(ev.clientX-cx,-(ev.clientY-cy))*180/Math.PI;
+    return norm(a);
+  }
+  var dragging=false;
+  dial.addEventListener('pointerdown',function(e){
+    if(!cur()){el('warn').textContent='اختار الاسم أو العنصر الأول من الكانفس';return;}
+    pushUndo();dragging=true;try{dial.setPointerCapture(e.pointerId);}catch(_){}
+    setA(angFrom(e));e.preventDefault();
+  });
+  dial.addEventListener('pointermove',function(e){if(!dragging)return;setA(angFrom(e));e.preventDefault();});
+  dial.addEventListener('pointerup',function(){if(dragging){dragging=false;refreshProps();}});
+  dial.addEventListener('pointercancel',function(){dragging=false;});
+  num.addEventListener('input',function(){
+    var a=parseFloat(this.value);if(!isFinite(a))return;
+    if(a<0)a=0;if(a>360)a=360;
+    setA(a,true);
+  });
+  el('rotZero').onclick=function(){
+    var o=cur();if(!o){el('warn').textContent='اختار عنصر الأول';return;}
+    pushUndo();o.rot=0;paint(0);num.value=0;refresh();
+    el('warn').textContent='الزاوية رجعت ٠° — باقي التعديلات زي ما هي';
+  };
+  el('rotFix').onclick=function(){
+    var o=cur();if(!o){el('warn').textContent='اختار عنصر الأول';return;}
+    pushUndo();
+    var a=norm(o.rot||0);o.rot=a;
+    o.x=Math.round(HOOP.w/2*10)/10;o.y=Math.round(HOOP.h/2*10)/10;   /* توسيط في الإطار */
+    if(o.type==='text'){                                             /* مسافات منطقية */
+      if(o.ls==null||o.ls<0||o.ls>3)o.ls=0.25;
+      if(o.ws==null||o.ws<0.05||o.ws>1.2)o.ws=0.28;
+    }
+    var rad=a*Math.PI/180,ca=Math.abs(Math.cos(rad)),sa=Math.abs(Math.sin(rad));
+    var bw=o.w*ca+o.h*sa,bh=o.w*sa+o.h*ca,scaled=false;
+    if(bw>HOOP.w||bh>HOOP.h){
+      var f=Math.min(HOOP.w/bw,HOOP.h/bh)*0.98;
+      o.w=Math.round(o.w*f*10)/10;o.h=Math.round(o.h*f*10)/10;scaled=true;
+    }
+    paint(a);if(document.activeElement!==num)num.value=a;
+    refresh();
+    el('warn').textContent='اتثبّت على '+a+'° — اتوسّط في الإطار'+(scaled?' واتصغّر تلقائي عشان يدخل جوّه':'');
+    if(window.libDiag)libDiag('تدوير: تثبيت على '+a+'°'+(scaled?' مع تصغير تلقائي':''));
+  };
+  window.__rotSync=function(o){
+    if(!o)return;
+    var a=norm(o.rot||0);paint(a);
+    if(document.activeElement!==num)num.value=a;
+  };
+  paint(0);
+})();
 /* المقاس مفتوح لحد ١٠٠٠ مم — لو أكبر من الإطار ننبّه بس ومش نرفض */
 function sizeWarn(o){
   var over=(o.w>HOOP.w+0.5||o.h>HOOP.h+0.5);
