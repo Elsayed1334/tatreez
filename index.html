@@ -493,6 +493,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
         <div class="g2"><div><label class="lbl">تبسيط الخط</label><input id="imgEps" class="inp" type="number" min="0.4" max="3" step="0.1" value="1.1"></div>
         <div><label class="lbl">أقصى عدد مسارات</label><input id="imgLoops" class="inp" type="number" min="5" max="120" step="5" value="40"></div></div>
         <button class="btn" id="imgRe">أعد تتبع الصورة</button>
+        <label class="exfr"><input type="checkbox" id="imgFlipY"> اقلب الصورة رأسياً (لو الأصل مقلوب)</label>
         <button class="btn" id="imgFlip" type="button">اعكس الشكل (خلفية غامقة/فاتحة)</button>
         <button class="btn gold" id="imgSaveShape" type="button">احفظ الشكل في مكتبة الأشكال</button>
       </div>
@@ -530,7 +531,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="157";
+  var V="158";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -548,7 +549,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 <script src="core.js?v=7"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=157"></script>
+<script src="app.js?v=158"></script>
 <script src="extras.js?v=6"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>

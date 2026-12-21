@@ -1232,6 +1232,7 @@ function flipPolysY(polys){
 }
 function finishTrace(res){
   res={polys:flipPolysY(res.polys),loops:res.loops,pts:res.pts};
+  if(el('imgFlipY'))el('imgFlipY').checked=false;
   var o=IMG.obj&&O.indexOf(IMG.obj)>=0?IMG.obj:null;
   if(o){pushUndo();o.polys=res.polys;}
   else{
@@ -2292,6 +2293,13 @@ if(el('imgThr'))el('imgThr').addEventListener('change',function(){retraceImg();}
 if(el('imgInv'))el('imgInv').onchange=function(){retraceImg();};
 if(el('imgEps'))el('imgEps').onchange=function(){retraceImg();};
 if(el('imgLoops'))el('imgLoops').onchange=function(){retraceImg();};
+if(el('imgFlipY'))el('imgFlipY').onchange=function(){
+  var o=IMG.obj;
+  if(!o||o.type!=='img'||!o.polys||!o.polys.length)return;
+  pushUndo();
+  o.polys=flipPolysY(o.polys);
+  commit();
+};
 
 /* ---------- مكتبة التصاميم ---------- */
 
@@ -3553,5 +3561,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 157 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 158 — المكتبة '+libGet().length+' تصميم');},1500);
 })();
