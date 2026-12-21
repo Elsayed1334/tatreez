@@ -169,7 +169,7 @@
     setTimeout(function(){location.reload();},800);
   }
 
-  window.TZCLOUD={put:put,list:list,merge:merge,pushAll:pushAll,pullAll:pullAll,hash:hash,
+  window.TZCLOUD={put:put,list:list,merge:merge,pushAll:pushAll,pullAll:pullAll,hash:hash,_prog:prog,
     signedIn:function(){return !!A();},
     autoPull:async function(){ if(!A())return; var c=await list(); if(c&&!c.error){var m=merge(c); if(m.added&&window.libRender)window.libRender();} }
   };
