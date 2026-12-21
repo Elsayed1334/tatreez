@@ -77,7 +77,7 @@ G["sparkle"]=["لمعة",function(){return [starP(0.5,0.5,0.46,0.1,4,-1.57)];}];
 G["spiral"]=["لولب",function(){var a=[];for(var i=0;i<120;i++){var t=i/120*6*Math.PI,r=0.05+i/120*0.42;a.push([0.5+r*Math.cos(t),0.5+r*Math.sin(t)]);}return [a];}];
 G["grid"]=["شبكة",function(){var a=[];for(var i=0;i<3;i++)for(var j=0;j<3;j++)a.push(rect(0.12+i*0.26,0.12+j*0.26,0.18,0.18));return a;}];
 G["chevron"]=["شيفرون",function(){return [[[0.1,0.7],[0.5,0.3],[0.9,0.7]],[[0.1,0.9],[0.5,0.5],[0.9,0.9]]];}];
-G["diamond"]=["معيّن",function(){return [poly(4,function(t){return [0.5+0.48*Math.cos(t+0.785),0.5+0.48*Math.sin(t+0.785)];})];}];
+G["diamond"]=["معيّن",function(){return [[[0.5,0.04],[0.96,0.5],[0.5,0.96],[0.04,0.5]]];}];
 G["hexagon"]=["سداسي",function(){return [poly(6,function(t){return [0.5+0.45*Math.cos(t),0.5+0.45*Math.sin(t)];})];}];
 G["arrowR"]=["سهم يمين",function(){return [[[0.1,0.42],[0.6,0.42],[0.6,0.24],[0.92,0.5],[0.6,0.76],[0.6,0.58],[0.1,0.58]]];}];
 G["arrowL"]=["سهم شمال",function(){return [[[0.9,0.42],[0.4,0.42],[0.4,0.24],[0.08,0.5],[0.4,0.76],[0.4,0.58],[0.9,0.58]]];}];
