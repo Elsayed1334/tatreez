@@ -300,6 +300,47 @@ function scanFill(polys,spacing,angle,stitchLen,satinMax,stagger){
   }
   return out;
 }
+function satinRailsFill(polys,spacing,angle,maxW){
+  /* ساتان بعمودين: كل صف بيمشي من حافة لحافة (rail → rail) والاتجاه بيتعكس كل صف
+     = زجزاج حقيقي على العمود بدل ما الصف يتقسّم لغرز صغيرة على طول العرض */
+  var rad=angle*Math.PI/180,ca=Math.cos(-rad),sa=Math.sin(-rad);
+  var rot=polys.map(function(p){return p.map(function(pt){return [pt[0]*ca-pt[1]*sa, pt[0]*sa+pt[1]*ca];});});
+  var b=polyBounds(rot),out=[],rowIdx=0;
+  maxW=Math.max(2,maxW||8);
+  var y=b[1]+spacing/2;
+  while(y<b[3]){
+    var xs=[];
+    rot.forEach(function(p){
+      if(!p||p.length<3)return;
+      for(var i=1;i<p.length;i++){
+        var y1=p[i-1][1],y2=p[i][1],x1=p[i-1][0],x2=p[i][0];
+        if((y1<=y&&y2>y)||(y2<=y&&y1>y)){var t=(y-y1)/(y2-y1);xs.push(x1+t*(x2-x1));}
+      }
+    });
+    xs.sort(function(a,c){return a-c;});
+    var spans=[];
+    for(var i2=0;i2+1<xs.length;i2+=2){if(xs[i2+1]-xs[i2]>0.02)spans.push([xs[i2],xs[i2+1]]);}
+    var rev=(rowIdx%2===1);
+    var order=rev?spans.slice().reverse():spans;
+    for(var k=0;k<order.length;k++){
+      var x0=order[k][0],x1v=order[k][1],w=x1v-x0;
+      if(w<=0.01)continue;
+      /* العمود العريض بيتقسّم لغرزات متوازية كل واحدة بعرض maxW كحد أقصى */
+      var n=Math.max(1,Math.ceil(w/maxW));
+      for(var c=0;c<n;c++){
+        var a0=x0+w*c/n,a1=x0+w*(c+1)/n;
+        var P=rev?[[a1,y],[a0,y]]:[[a0,y],[a1,y]];
+        P.forEach(function(pt){
+          var X=pt[0]*ca+pt[1]*sa, Y=-pt[0]*sa+pt[1]*ca;
+          out.push({x:X,y:Y,jump:false});
+        });
+      }
+    }
+    rowIdx++;
+    y+=spacing;
+  }
+  return out;
+}
 function groupContours(polys){
   var n=polys.length,hole=new Array(n),i,j;
   for(i=0;i<n;i++){
@@ -459,7 +500,8 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
         push(scanFill(g,density,angle,Math.min(len,2.6),0,true),g);
       }else if(mode==='satin'){
         push(running([g[0]],2.5),g);
-        push(scanFill(g,density,angle,len,6,false),g);
+        if(opts.satinRails!==false)push(satinRailsFill(g,density,angle,opts.satinMaxW||8),g);
+        else push(scanFill(g,density,angle,len,6,false),g);
       }else{
         push(running([g[0]],2.5),g);
         push(scanFill(g,density,angle,len,0,false),g);
