@@ -1585,6 +1585,18 @@ document.querySelectorAll('.tool[data-tool]').forEach(function(b){
     if(tool==='select'){el('warn').textContent='وضع التحديد: اضغط على أي عنصر في اللوحة لتحريكه، وعلى المربعات الزرقا لتغيير المقاس، وعلى ↻ للف. مفيش عنصر؟ استخدم T للنص أو ★ للشكل أو استورد صورة.';}
     if(tool==='text'){newText();tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف نص جديد — اكتب الاسم في خانة «الاسم» فوق.';}
     if(tool==='shape'){newShape('star');tool='select';document.querySelector('.tool[data-tool=select]').classList.add('active');b.classList.remove('active');el('warn').textContent='اتضاف شكل نجمة — غيّر نوعه من «مكتبة الأشكال» أو من خصائصه.';}
+    if(tool==='eraseRect'){
+      var ai2=(sel<0||!O[sel]||O[sel].type!=='img')?pickImgAt(1e9,1e9):sel;
+      if(ai2>=0&&O[ai2]&&O[ai2].type==='img'){
+        sel=ai2;refresh();
+        el('warn').textContent='اسحب مستطيل حوالين الزيادات وارفع صباعك — اللي جوه بيتشال، و↶ بيرجّع.';
+      }else{
+        tool='select';
+        document.querySelectorAll('.tool[data-tool]').forEach(function(x){x.classList.remove('active')});
+        document.querySelector('.tool[data-tool=select]').classList.add('active');
+        el('warn').textContent='مفيش صورة مستوردة — استورد صورة الأول.';
+      }
+    }
     if(tool==='erase'){
       var ai0=(sel<0||!O[sel]||O[sel].type!=='img')?pickImgAt(1e9,1e9):sel;
       if(ai0>=0&&O[ai0]&&O[ai0].type==='img'){
@@ -1657,6 +1669,13 @@ function openDockFor(){
 cv.addEventListener('pointerdown',function(e){
   var pp=pos(e);
   /* أدوات التنعيم والحذف بتشتغل فوق أي حاجة — المقابض ماتخطفش اللمسة */
+  if(tool==='eraseRect'&&ensureImgSel(pp)>=0&&O[sel]&&O[sel].type==='img'){
+    var oEr=O[sel];
+    if(!oEr.basePolys)oEr.basePolys=oEr.polys.map(function(pp5){return pp5.slice();});
+    drag={mode:'eraseRect',x0:pp[0],y0:pp[1],x1:pp[0],y1:pp[1]};
+    try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    return;
+  }
   if(tool==='erase'&&ensureImgSel(pp)>=0&&O[sel]&&O[sel].type==='img'){
     var oEt=O[sel];
     if(!oEt.basePolys)oEt.basePolys=oEt.polys.map(function(pp9){return pp9.slice();});
@@ -1771,6 +1790,9 @@ cv.addEventListener('pointermove',function(e){
     draw();refreshProps();
     el('warn').textContent='الزاوية: '+nr+'°  —  الشكل ده هو اللي بيتصدّر في DST';
     return;
+  }
+  if(drag.mode==='eraseRect'){
+    drag.x1=p[0];drag.y1=p[1];draw();return;
   }
   if(drag.mode==='eraseBrush'){
     var oB=O[sel];
