@@ -239,5 +239,5 @@ html body img,html body video,html body iframe,html body canvas,html body svg{ma
 
 /* أزرار الهيدر على الموبايل: ٤٤px كحد أدنى للمس (v168) */
 @media (max-width:640px){
-  header button, .hdr button, #undo, #redo, #libBtn, #dockBtn, #moreBtn, #expToggle{min-width:44px;min-height:44px}
+  header button, .hdr button, #undo, #redo, #libBtn, #dockBtn, #moreBtn, #expToggle{min-width:44px!important;min-height:44px!important}
 }
