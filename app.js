@@ -456,6 +456,7 @@ function draw(){
     /* المسار بيتحسب مرة واحدة في إحداثيات التصميم وبعدين بيترسم بالتحويل — أسرع بكتير في السحب والتكبير */
     function strokePath(lw){
       var P=(bl.o&&bl.o._p2&&bl.o._p2[bl.i])||null;
+      if(P&&!(window.Path2D&&P instanceof Path2D))P=null;
       if(!P&&window.Path2D){
         try{
           P=new Path2D();var up2=true;
