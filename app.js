@@ -1802,8 +1802,12 @@ window.saveToLibrary=saveToLibrary;window.libStats=libStats;
 /* استيراد مكتبة كاملة من ملف واحد */
 /* #libImport بقى عليه data-action="lib-import" — التفويض العام بيتولاه */
 if(el('libFile'))el('libFile').onchange=function(e){
-  var files=[].slice.call(this.files||[]);this.value='';
-  if(!files.length)return;
+  var all=[].slice.call(this.files||[]);this.value='';
+  if(!all.length)return;
+  var okExt=/.(dst|dsb|json)$/i;
+  var files=all.filter(function(f){return okExt.test(f.name||'');});
+  var skipped=all.length-files.length;
+  if(!files.length){el('warn').textContent='اتجاهل '+skipped+' ملف مش DST — اختار ملفات .dst أو .json';return;}
   var cur=libGet();
   var seenHash={},seenName={};
   cur.forEach(function(x){
@@ -1816,6 +1820,7 @@ if(el('libFile'))el('libFile').onchange=function(e){
     var saved=libPut(cur);            /* الاستيراد كان بيضيع: الأراي مكانت بتتحفظش */
     libRender();
     var msg='اتضاف '+added+' تصميم للمكتبة (الإجمالي '+cur.length+')';
+    if(skipped)msg+=' · تجاهل '+skipped+' ملف مش DST';
     if(dups)msg+=' · اتخطى '+dups+' مكرر';
     if(bad.length)msg+=' · ملفات مش سليمة: '+bad.join('، ');
     if(!saved)msg+=' — التخزين اتملّى، الملفات مش اتحفظت';
@@ -2472,6 +2477,11 @@ var libSearchEl=el('lsSearch');
 if(libSearchEl)libSearchEl.oninput=function(){libCardRender(this.value);};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')libSheetClose();});
 window.TZLIB={open:libSheetOpen,close:libSheetClose,render:libCardRender,diag:libDiag};
+setTimeout(function(){
+  var v=el('verNum'); if(v)v.textContent=(window.APPVER||'93');
+  var rb=el('reloadBtn');
+  if(rb)rb.onclick=function(){try{sessionStorage.clear();}catch(e){}location.replace(location.pathname+'?v='+Date.now());};
+},800);
 window.libBoot=libBoot;window.libSpace=libSpace;
 window.libSetCap=function(mb){LIB_CAP=mb*1048576;libSpace();};window.libUsedMB=function(){return libUsed()/1048576;};
 setTimeout(function(){libBoot();},400);
@@ -2484,5 +2494,5 @@ document.addEventListener('click',function(e){
   var t=e.target&&e.target.closest?e.target.closest('#newFab,#ordBtn'):null;
   if(t)libNewDesignReset();
 },true);
-setTimeout(function(){libDiag('نسخة 92 — المكتبة '+libGet().length+' تصميم');},1500);
+setTimeout(function(){libDiag('نسخة 93 — المكتبة '+libGet().length+' تصميم');},1500);
 })();

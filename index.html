@@ -256,6 +256,11 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 .elacts button{flex:1;min-height:36px;border-radius:8px;font-weight:800;font-size:12px;border:1px solid #2a3a58;background:#16233a;color:#dbe4ee}
 .elacts .elrm{background:#3a1620;color:#ffb4b4;border-color:#5a2230}
 </style>
+<style id="vercss">
+.verline{display:flex;align-items:center;gap:8px;font-size:11px;color:#9fb0c6;margin:6px 0 4px}
+.verline b{color:#f0e2b6;font-weight:800}
+.verline button{background:#1d2c46;color:#f0e2b6;border:1px solid #d4a72c;border-radius:8px;padding:6px 10px;font-weight:800;font-size:11px;min-height:34px}
+</style>
 </head>
 <body>
 <button id="editFab" type="button" data-action="open-elements" title="تعديل التصميم — كل شكل بصورته">✎ تعديل</button>
@@ -271,6 +276,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
     <div id="lsGrid" class="lsgrid"></div>
     <div id="lsSpace" class="libstat">المساحة المستخدمة: —</div>
     <div id="lsTop5" class="libtop5" style="display:none"></div>
+    <div id="verLine" class="verline">نسخة <b id="verNum">—</b> <button id="reloadBtn" type="button">حدّث الصفحة</button></div>
     <div id="lsDiag" class="libstat">آخر عملية: — / آخر خطأ: —</div>
     <div id="lsActions"></div>
   </div>
@@ -471,7 +477,7 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 </div>
 <script id="verload">/* لو النسخة اتغيّرت: نعيد تحميل الصفحة بكويري جديد عشان الكاش مايفضلش قديم */
 (function(){
-  var V="92";
+  var V="93";
   try{
     var seen=localStorage.getItem('tz_appver');
     if(seen!==V){
@@ -489,12 +495,12 @@ html.libopen,html.libopen body{overflow:hidden!important;height:100%!important;p
 <script src="core.js?v=26"></script>
     <script src="shapes.js?v=4"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=92"></script>
+<script src="app.js?v=93"></script>
 <script src="extras.js?v=5"></script>
 <script src="orders.js?v=3"></script>
 <script src="paste.js?v=2"></script>
 <script src="ai.js?v=1"></script>
-<script src="cloudlib.js?v=4"></script>
+<script src="cloudlib.js?v=5"></script>
 <script src="ai2.js?v=5"></script>
 <script id="mobjs">
 /* ===== موبايل: قائمة «⋯» + إغلاق اللوحة + شريط سفلي ثابت ===== */

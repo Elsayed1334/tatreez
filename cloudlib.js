@@ -141,18 +141,28 @@
     if(!cur.length){say('المكتبة فاضية');return;}
     if(!A()){say('محتاج تسجيل دخول الأول');return;}
     var n=cur.length;
-    prog(0,n,'بترفع 0 من '+n+'…');
-    say('بترفع '+n+' تصميم…');
+    prog(0,n,'بدأ الرفع… 0 من '+n);
+    say('بدأ الرفع…');
+    var last=Date.now(),done=false;
+    var tick=setInterval(function(){
+      if(done)return;
+      if(Date.now()-last>10000){
+        var cur2=el('cloudProg');
+        if(cur2&&/بيحاول/.test(cur2.textContent)===false)cur2.textContent='بيحاول… ('+cur2.textContent.replace(/^.*?(\d+ من)/,'$1')+')';
+      }
+    },3000);
     try{
-      var r=await put(cur,function(i,nn){prog(i,nn,'بترفع '+i+' من '+nn+'…');});
+      var r=await put(cur,function(i,nn){last=Date.now();prog(i,nn,'بترفع '+i+' من '+nn+'…');});
+      done=true;clearInterval(tick);
       prog(n,n,'خلص الرفع');
-      var msg='اترفع '+r.ok+' تصميم من '+n;
+      var msg='خلص: '+r.ok+' نجح، '+r.fail+' فشل (من '+n+')';
       if(r.fail)msg+=' — فشل '+r.fail+(r.errs.length?(' ('+r.errs.slice(0,2).join(' · ')+')'):'');
       if(r.big&&r.big.length)msg+=' · أكبر من الحد: '+r.big.slice(0,3).join('، ');
       say(msg);
       if(window.libToast)libToast(msg);
       if(window.libDiag)libDiag('رفع للسحابة: '+msg);
     }catch(e){
+      done=true;clearInterval(tick);
       var m=(e&&e.message==='NOAUTH')?'محتاج تسجيل دخول':'';
       say('الرفع فشل: '+(m||((e&&e.message)||e)));
       prog(0,n,'الرفع وقف');
