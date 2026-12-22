@@ -79,6 +79,13 @@
     t.exportObjs().forEach(function(o){var p=parseFloat(o.pull);if(isFinite(p)&&p>m)m=p;});
     return m;
   }
+  function sizeText(){
+    var pl=curPull(), b=bounds(pl), a=bounds(0);
+    if(!b||!a)return '';
+    var dw=b.w-a.w, dh=b.h-a.h;
+    var d=(Math.abs(dw)<0.05&&Math.abs(dh)<0.05)?'زيادة أقل من 0.1 مم':('زيادة '+num(dw)+'×'+num(dh)+' مم');
+    return 'المقاس: '+num(b.w)+'×'+num(b.h)+' مم · تعويض الشد '+pl+' مم ('+d+')';
+  }
   /* ---------- النصوص ---------- */
   function toText(data,title){
     var L=[],d=new Date();
@@ -86,7 +93,7 @@
     L.push('التاريخ: '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));
     L.push('إجمالي الغرز: '+int(data.total)+' · ألوان: '+data.rows.length);
     var b=bounds(curPull()),a=bounds(0);
-    if(b&&a)L.push('المقاس النهائي: '+num(b.w)+'×'+num(b.h)+' مم (قبل تعويض الشد '+num(a.w)+'×'+num(a.h)+' مم)');
+    var st2=sizeText(); if(st2)L.push(st2);
     L.push('');
     L.push('إبرة\tاللون\tHEX\tالبكرة\tالغرز\tخيط (م)');
     data.rows.forEach(function(r){
@@ -175,7 +182,7 @@
       '<div class="hint">ترتيب الألوان زي ترتيب الغرز في الملف. رقم البكرة تكتبه مرة واحدة ويتحفظ ويتطبع مع كل ملف.</div>'+
       '<table><thead><tr><th>إبرة</th><th>اللون</th><th>البكرة (ماركة + رقم)</th><th>غرز</th><th>خيط م</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>'+
       '<div class="tot">إجمالي الغرز: '+int(data.total)+' · '+data.rows.length+' لون'+
-      (b&&a?' · المقاس: '+num(b.w)+'×'+num(b.h)+' مم (قبل التعويض '+num(a.w)+'×'+num(a.h)+')':'')+'</div>'+
+      (sizeText()?' · '+sizeText():'')+'</div>'+
       '<div class="btns"><button class="btn gold" id="tzSheetPrint" type="button">طباعة</button>'+
       '<button class="btn" id="tzSheetTxt" type="button">نزّل TXT</button>'+
       '<button class="btn ghost" id="tzSheetCsv" type="button">نزّل CSV</button></div>'+
