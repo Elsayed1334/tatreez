@@ -242,7 +242,7 @@
   function payBox(){
     var msg=encodeURIComponent('السلام عليكم، عايز أشترك في طرّز — الخطة: ');
     return '<div style="border:1px solid #2a3f66;border-radius:14px;padding:10px 12px;margin:2px 0 12px;background:#0d1728">'+
-      '<a class="btn gold wide" href="https://wa.me/'+PAY.wa+'?text='+msg+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">💬 للاشتراك تواصل واتساب — '+esc(PAY.waShow)+'</a>'+
+      '<a class="btn gold wide" href="https://wa.me/'+PAY.wa+'?text='+msg+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">للاشتراك تواصل واتساب — '+esc(PAY.waShow)+'</a>'+
       '<div class="hint" style="margin:0 0 10px">'+(PAY.stc?'للاشتراك حوّل على STC Pay: <b dir="ltr">'+esc(PAY.stc)+'</b>، وابعت الإيصال على واتساب، ونفعّل حسابك بكود التفعيل.':'بعد التحويل ابعت الإيصال على واتساب ونفعّل حسابك بكود التفعيل.')+'</div>'+
       payData()+
       '</div>';
