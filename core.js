@@ -406,16 +406,30 @@ function buildStitches(polys,mode,density,angle,stitchLen,colorCount,opts){
     }
     return ord;
   }
-  /* تعويض الشد: توسيع المسارات بمقدار opts.pull مم حول مركز الشكل */
+  /* تعويض الشد: الحد الخارجي بيتوسّع والفتحات بتضيق (مش الاتنين بيتوسّعوا) */
   if(opts.pull&&opts.pull>0){
-    polys=polys.map(function(pl){
+    function scalePoly(pl,dir){
       if(!pl||pl.length<3)return pl;
       var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
       pl.forEach(function(q){if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1];});
       var cx=(x0+x1)/2, cy=(y0+y1)/2, m=Math.max(0.01,Math.max(x1-x0,y1-y0));
-      var k=1+(2*opts.pull)/m;
+      var k=1+(dir*2*opts.pull)/m;
       return pl.map(function(q){return [cx+(q[0]-cx)*k, cy+(q[1]-cy)*k];});
-    });
+    }
+    function fixSet(list){
+      var src=list;
+      return list.map(function(pl,idx){
+        var dir=1;
+        if(pl&&pl.length>2){
+          var c=0,pt=pl[0];
+          for(var j=0;j<src.length;j++){if(j!==idx&&src[j].length>2&&pointInPoly(pt,src[j]))c++;}
+          if(c%2===1)dir=-1;
+        }
+        return scalePoly(pl,dir);
+      });
+    }
+    polys=fixSet(polys);
+    if(opts.clusters&&opts.clusters.length)opts.clusters=opts.clusters.map(fixSet);
   }
   var groups=(opts.clusters&&opts.clusters.length)?opts.clusters.map(function(cl){return orderPolys(cl);}):groupContours(polys),all=[],last=null;
   var len=opts.stitchLen||stitchLen||3;

@@ -414,39 +414,42 @@
   /* ---------- الشريط ---------- */
   /* ---------- ١) القماش وتعويض الشد ---------- */
   var FAB = [
-    { id: 'cotton',  n: 'قطن',   d: 0.42, u: true,  len: 3.0, pull: 0.20 },
-    { id: 'jersey',  n: 'تريكو', d: 0.34, u: true,  len: 2.6, pull: 0.35 },
-    { id: 'fleece',  n: 'فليس',  d: 0.50, u: true,  len: 3.4, pull: 0.30 },
-    { id: 'leather', n: 'جلد',   d: 0.55, u: false, len: 3.8, pull: 0.10 },
-    { id: 'chiffon', n: 'شيفون', d: 0.32, u: true,  len: 2.4, pull: 0.40 }
+    { id: 'cotton',  n: 'قطن',           d: 0.40, u: 'edge+center', pull: 0.15, len: 3.0 },
+    { id: 'knit',    n: 'تريكو (مطاطي)', d: 0.42, u: 'double',      pull: 0.55, len: 2.6 },
+    { id: 'chiffon', n: 'شيفون',          d: 0.36, u: 'edge',        pull: 0.75, len: 2.4 },
+    { id: 'cap',     n: 'كاب',            d: 0.45, u: 'center',      pull: 0.25, len: 2.8 },
+    { id: 'denim',   n: 'جينز',           d: 0.42, u: 'edge',        pull: 0.10, len: 3.2 }
   ];
   var FKEY = 'tz_fabric';
   function fabricPick() { try { return localStorage.getItem(FKEY) || 'cotton'; } catch (e) { return 'cotton'; } }
+  function fabById(id) { return FAB.filter(function (x) { return x.id === id; })[0] || FAB[0]; }
+  function sizeLine(f) {
+    if (!window.TZSheet || !window.TZSheet.bounds) return '';
+    var now = window.TZSheet.bounds(0), after = window.TZSheet.bounds(f.pull);
+    if (!now || !after) return '';
+    var r = function (v) { return Math.round(v * 10) / 10; };
+    return 'المقاس قبل التعويض ' + r(now.w) + '×' + r(now.h) + ' مم ← بعده ' + r(after.w) + '×' + r(after.h) + ' مم';
+  }
   function applyFabric(id) {
-    var f = FAB.filter(function (x) { return x.id === id; })[0] || FAB[0];
+    var f = fabById(id);
     var t = T(); if (!t) return;
     t.pushUndo();
     var n = 0;
     (t.O || []).forEach(function (o) {
-      if (o.raw) return;
-      o.density = f.d; o.underlay = f.u; o.len = f.len;
-      if (o.stitch === 'fill' || o.stitch === 'satin' || o.stitch === 'tatami') {
-        o.w = Math.round((o.w + f.pull * 2) * 10) / 10;
-        o.h = Math.round((o.h + f.pull * 2) * 10) / 10;
-      }
+      o.fabric = f.id; o.density = f.d; o.underlay = f.u; o.pull = f.pull; o.len = f.len;
       n++;
     });
     try { localStorage.setItem(FKEY, f.id); } catch (e) { }
     t.refresh();
-    toast('القماش: ' + f.n + ' — الكثافة ' + f.d + ' مم، ' + (f.u ? 'أندرلاي شغال' : 'بدون أندرلاي') + '، طول الغرزة ' + f.len + ' مم، تعويض شد ' + f.pull + ' مم (' + n + ' عنصر)');
+    toast('القماش: ' + f.n + ' — كثافة ' + f.d + ' مم · تثبيت ' + f.u + ' · تعويض شد ' + f.pull + ' مم (' + n + ' عنصر)');
   }
   function fabricTool() {
     var body = win('القماش وتعويض الشد');
     var cur = fabricPick();
-    body.innerHTML = '<div class="hint">اختار القماش اللي هتطرّز عليه، والإعدادات هتتظبط على كل عناصر التصميم مرة واحدة. تعويض الشد بيوسّع الشكل شويّة عشان القماش بيمطّ بعد التطريز.</div>' +
+    body.innerHTML = '<div class="hint">اختار القماش، والإعدادات هتتظبط على كل عناصر التصميم مرة واحدة: الكثافة، ونوع التثبيت، وتعويض الشد. التعويض بيوسّع الشكل شويّة عشان القماش بيمطّ بعد التطريز — والمقاسين قبل وبعد ظاهرين تحت كل نوع.</div>' +
       FAB.map(function (f) {
         return '<div class="xi"><div class="t">' + f.n + (f.id === cur ? ' — المختار حاليًا' : '') + '</div>' +
-          '<div class="m">كثافة ' + f.d + ' مم · ' + (f.u ? 'أندرلاي' : 'بدون أندرلاي') + ' · غرزة ' + f.len + ' مم · تعويض شد ' + f.pull + ' مم</div>' +
+          '<div class="m">كثافة ' + f.d + ' مم · تثبيت ' + f.u + ' · غرزة ' + f.len + ' مم · تعويض شد ' + f.pull + ' مم<br>' + sizeLine(f) + '</div>' +
           '<div class="acts"><button data-fab="' + f.id + '" type="button">طبّق ' + f.n + '</button></div></div>';
       }).join('');
     body.querySelectorAll('[data-fab]').forEach(function (b) {
@@ -618,28 +621,39 @@
   function tzLatin(src){ return nameToDos(src); }
 
   function bulkNames() {
-    var body = win('أسماء بالجملة');
-    body.innerHTML = '<div class="hint">كل اسم في سطر لوحده. هياخد التصميم الحالي ويغيّر الاسم بس، ويطلع ملف DST لكل اسم في ملف ZIP واحد.</div>' +
+    var body = win('دفعات الأسماء');
+    body.innerHTML = '<div class="hint">كل اسم في سطر لوحده (أو مفصول بفاصلة). هياخد التصميم الحالي ويغيّر الاسم بس، ويطلع لكل اسم ملف DST + ورقة إنتاج فيها الغرز والمقاس والسعر + ورقة الخيوط — كلهم في ZIP واحد.</div>' +
       '<textarea id="bnList" rows="8" style="width:100%;box-sizing:border-box;background:#16233c;color:#eef3ef;border:1px solid #2a3a58;border-radius:10px;padding:10px;font:inherit" placeholder="محمد&#10;إبراهيم&#10;فاطمة"></textarea>' +
       '<div class="hint" id="bnInfo"></div>' +
-      '<button class="btn wide gold" id="bnGo" type="button">اعمل الملفات</button>';
-    el('bnList').oninput = function () {
-      var names = el('bnList').value.split(/[\n,،]+/).map(function (x) { return x.trim(); }).filter(Boolean);
-      el('bnInfo').textContent = names.length + ' اسم';
-    };
+      '<button class="btn wide gold" id="bnGo" type="button">اعمل الملفات</button>' +
+      '<div id="bnPrev"></div>';
+    function nameList() {
+      return el('bnList').value.split(/[\n,،]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    }
+    function rate() { var r = parseFloat(localStorage.getItem('tz_rate')); return isFinite(r) && r > 0 ? r : 10; }
+    function money2(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+    function boundsOf(blocks) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0;
+      (blocks || []).forEach(function (bl) { (bl.stitches || []).forEach(function (s) {
+        if (s.x < x0) x0 = s.x; if (s.x > x1) x1 = s.x;
+        if (s.y < y0) y0 = s.y; if (s.y > y1) y1 = s.y; n++;
+      }); });
+      return n ? { w: x1 - x0, h: y1 - y0 } : null;
+    }
+    el('bnList').oninput = function () { el('bnInfo').textContent = nameList().length + ' اسم'; };
     el('bnGo').onclick = function () {
       var t = T(); if (!t) return;
-      var names = el('bnList').value.split(/[\n,،]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var names = nameList();
       if (!names.length) { toast('الصق الأسماء الأول'); return; }
       var txtObj = null;
       for (var i = 0; i < t.O.length; i++) { if (t.O[i].type === 'text' && !t.O[i].role) { txtObj = t.O[i]; break; } }
       if (!txtObj) {
-        /* مفيش اسم في التصميم: بنعمل قالب اسم افتراضي بنفس مقاس الطارة */
         var hp = t.hoop ? t.hoop() : { w: 300, h: 300 };
         txtObj = { type: 'text', text: names[0], x: Math.round(hp.w / 2), y: Math.round(hp.h / 2), w: Math.round(hp.w * 0.5), h: Math.round(hp.h * 0.13), rot: 0, color: '#000000', stitch: 'fill', density: 0.45, angle: 45 };
         t.O.push(txtObj); t.refresh();
       }
-      var oldText = txtObj.text, files = [], done = 0, failed = [];
+      var oldText = txtObj.text, files = [], rows = [], done = 0, failed = [];
+      var rt = rate();
       try {
         var used = {};
         names.forEach(function (nm, idx) {
@@ -652,21 +666,54 @@
           used[uniq] = 1;
           var bytes = Emb.toDST(r.blocks, uniq);
           files.push({ name: uniq + '.DST', data: new Uint8Array(bytes) });
+          var bb = boundsOf(r.blocks) || { w: 0, h: 0 };
+          rows.push({ name: nm, file: uniq + '.DST', stitches: r.total, w: bb.w, h: bb.h, price: r.total / 1000 * rt });
           done++;
         });
       } catch (e) { failed.push('خطأ: ' + e.message); }
       txtObj.text = oldText;
       t.refresh();
       if (!files.length) { toast('مفيش ملفات اتولدت'); return; }
+      var totSt = rows.reduce(function (a, r) { return a + r.stitches; }, 0);
+      var totPr = rows.reduce(function (a, r) { return a + r.price; }, 0);
+      var csv = ['name,file,stitches,width_mm,height_mm,price_sar'];
+      rows.forEach(function (r) {
+        csv.push([r.name, r.file, r.stitches, Math.round(r.w * 10) / 10, Math.round(r.h * 10) / 10, Math.round(r.price * 100) / 100].join(','));
+      });
+      csv.push(['الإجمالي', rows.length + ' اسم', totSt, '', '', Math.round(totPr * 100) / 100].join(','));
+      var enc = new TextEncoder();
+      files.push({ name: 'production-sheet.csv', data: enc.encode(csv.join('\n')) });
+      try {
+        if (window.TZSheet) {
+          var sh = window.TZSheet.collect();
+          if (sh && sh.rows && sh.rows.length) files.push({ name: 'thread-sheet.txt', data: enc.encode(window.TZSheet.toText(sh)) });
+        }
+      } catch (e) { }
       var zip = zipStore(files);
       (window.TZ && window.TZ.download ? window.TZ.download : function () { })(zip, 'names-' + names.length + '-' + new Date().toISOString().slice(0, 10) + '.zip');
-      toast('اتعمل ' + done + ' ملف DST في ZIP واحد' + (failed.length ? ' — فشل: ' + failed.length : ''));
+      el('bnPrev').innerHTML = '<div class="hint" style="margin-top:10px">الورقة اللي جوه الـZIP:</div>' +
+        '<table style="width:100%;border-collapse:collapse;font-size:12.5px"><thead><tr>' +
+        '<th style="text-align:right;border-bottom:1px solid #26375a;padding:5px">الاسم</th>' +
+        '<th style="text-align:right;border-bottom:1px solid #26375a;padding:5px">غرز</th>' +
+        '<th style="text-align:right;border-bottom:1px solid #26375a;padding:5px">مقاس مم</th>' +
+        '<th style="text-align:right;border-bottom:1px solid #26375a;padding:5px">السعر</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr><td style="padding:5px;border-bottom:1px solid #1c2942">' + esc(r.name) + '</td>' +
+            '<td style="padding:5px;border-bottom:1px solid #1c2942">' + r.stitches.toLocaleString('en-US') + '</td>' +
+            '<td style="padding:5px;border-bottom:1px solid #1c2942">' + (Math.round(r.w * 10) / 10) + '×' + (Math.round(r.h * 10) / 10) + '</td>' +
+            '<td style="padding:5px;border-bottom:1px solid #1c2942">' + money2(r.price) + ' ر.س</td></tr>';
+        }).join('') +
+        '</tbody><tfoot><tr><td style="padding:6px;font-weight:800;color:#e3c766">الإجمالي</td>' +
+        '<td style="padding:6px;font-weight:800;color:#e3c766">' + totSt.toLocaleString('en-US') + '</td><td></td>' +
+        '<td style="padding:6px;font-weight:800;color:#e3c766">' + money2(totPr) + ' ر.س</td></tr></tfoot></table>' +
+        '<div class="hint">سعر الألف غرزة المستخدم: ' + rt + ' ر.س — يتغيّر من سجل الطلبات.</div>';
+      toast('اتعمل ' + done + ' ملف DST + ورقة إنتاج + ورقة خيوط في ZIP' + (failed.length ? ' — فشل: ' + failed.length : ''));
     };
   }
 
   function menu() {
     var body = win('أدوات التطريز');
-    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates], ['القماش وتعويض الشد', fabricTool], ['استيراد ملف DST/PES', importStitch], ['أسماء بالجملة', bulkNames]];
+    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates], ['القماش وتعويض الشد', fabricTool], ['استيراد ملف DST/PES', importStitch], ['أسماء بالجملة', bulkNames], ['ورقة الخيوط (ألوان ← بكرة ← إبرة)', function () { if (window.TZSheet) window.TZSheet.open(); }]];
     body.innerHTML = '<div class="hint">كل أداة بتفتح لوحدها — اقفلها وارجع للتصميم.</div>' +
       items.map(function (p, i) { return '<div class="xi"><div class="t">' + p[0] + '</div><div class="acts"><button data-x="' + i + '" type="button">افتح</button></div></div>'; }).join('');
     body.querySelectorAll('[data-x]').forEach(function (b) {
