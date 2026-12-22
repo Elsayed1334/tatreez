@@ -222,10 +222,36 @@
   }
 
   /* ---------- ٦) الاشتراك ---------- */
+  /* ===== بيانات التحصيل — مكان واحد بس: املا iban / stc هنا وهتظهر في صفحة الاشتراك ===== */
+  var PAY={
+    wa:'966509384995',            // رقم الواتساب للاشتراك
+    waShow:'0509384995',          // شكل الرقم المعروض
+    iban:'',                      // ← الآيبان هنا
+    stc:'0509384995',             // STC Pay
+    bank:'مصرف الراجحي',
+    holder:''
+  };
+  function payData(){
+    var rows='';
+    if(PAY.iban)rows+='<div class="item"><div class="t">الآيبان (IBAN)</div><div class="m" dir="ltr" style="font-variant-numeric:tabular-nums;letter-spacing:.5px">'+esc(PAY.iban)+'</div><div class="acts"><button type="button" data-cp="'+esc(PAY.iban)+'">نسخ</button></div></div>';
+    if(PAY.stc)rows+='<div class="item"><div class="t">STC Pay</div><div class="m" dir="ltr">'+esc(PAY.stc)+'</div><div class="acts"><button type="button" data-cp="'+esc(PAY.stc)+'">نسخ</button></div></div>';
+    if(PAY.iban&&PAY.bank)rows='<div class="hint">البنك: <b>'+esc(PAY.bank)+'</b>'+(PAY.holder?' — المستفيد: <b>'+esc(PAY.holder)+'</b>':'')+'</div>'+rows;
+    if(!rows)rows='<div class="hint" style="border-style:dashed">لسه ما اتبعتتش. أول ما بيانات التحصيل (آيبان / STC Pay) توصل، هتظهر هنا في نفس المكان ده — تقدر من دلوقتي تختار خطتك وتتواصل واتساب.</div>';
+    return '<div style="margin:4px 0 6px;font-weight:800;color:#e3c766">بيانات التحصيل</div>'+rows;
+  }
+  function payBox(){
+    var msg=encodeURIComponent('السلام عليكم، عايز أشترك في طرّز — الخطة: ');
+    return '<div style="border:1px solid #2a3f66;border-radius:14px;padding:10px 12px;margin:2px 0 12px;background:#0d1728">'+
+      '<a class="btn gold wide" href="https://wa.me/'+PAY.wa+'?text='+msg+'" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px">💬 للاشتراك تواصل واتساب — '+esc(PAY.waShow)+'</a>'+
+      '<div class="hint" style="margin:0 0 10px">'+(PAY.stc?'للاشتراك حوّل على STC Pay: <b dir="ltr">'+esc(PAY.stc)+'</b>، وابعت الإيصال على واتساب، ونفعّل حسابك بكود التفعيل.':'بعد التحويل ابعت الإيصال على واتساب ونفعّل حسابك بكود التفعيل.')+'</div>'+
+      payData()+
+      '</div>';
+  }
+
   function sub(){
     var b=shell(T('sub'));
     var s=ls(SKEY,{plan:'',key:'',until:''});
-    b.innerHTML='<div class="hint">خطط اشتراك المحلات. التنشيط بكود بيتحفظ على الجهاز — <b>التحصيل الأونلاين محتاج بيانات حسابك (رابط دفع/آيبان) وده مأجّل لحد ما تبعتها.</b></div>'+
+    b.innerHTML='<div class="hint">خطط اشتراك المحلات. التنشيط بكود بيتحفظ على الجهاز.</div>'+payBox()+
       '<div class="item"><div class="t">شهري</div><div class="m">كل أدوات الورشة + طابور غير محدود + كتالوج PDF</div><div class="acts"><button class="g" data-plan="month" type="button">اختر الشهري</button></div></div>'+
       '<div class="item"><div class="t">سنوي</div><div class="m">نفس المزايا + شهرين مجانًا</div><div class="acts"><button data-plan="year" type="button">اختر السنوي</button></div></div>'+
       '<label>كود التنشيط</label><input id="sbKey" value="'+esc(s.key||'')+'" placeholder="TZ-XXXX-XXXX">'+
@@ -239,6 +265,7 @@
       s.key=k;s.until=today();lss(SKEY,s);
       el('sbOut').innerHTML='<div class="hint" style="color:#7ee2b8">اتفعّل الكود '+esc(k)+' على الجهاز ده.</div>';
     };
+    b.querySelectorAll('[data-cp]').forEach(function(x){x.onclick=function(){try{navigator.clipboard.writeText(x.getAttribute('data-cp'));toast('اتنسخ');}catch(e){}};});
   }
 
   /* ---------- ٧) إنجليزي (الطبقة دي + عنوان القائمة) ---------- */
