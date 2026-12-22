@@ -84,7 +84,7 @@
         '<div>تثبيت/ورق: <b>'+num(o.stab)+'</b> ر.س</div>'+
         '<div style="margin-top:6px">التكلفة: <b>'+num(total)+'</b> ر.س</div>'+
         '<div>السعر المقترح بهامش '+o.margin+'%: <b style="color:#ffd76a">'+num(sell)+'</b> ر.س</div>'+
-        '<div class="hint" style="margin-top:6px">سعر الألف غرزة بيساوي '+num(dd.total/1000*o.rate)+' ر.س — لو عايز تسعّر بالسوق ده، اكتبه في خانة السعر النهائي تحت.</div>'+
+        '<div class="hint" style="margin-top:6px">لو حسبتها بسعر السوق (ألف غرزة = '+num(o.rate)+' ر.س) يبقى السعر '+num(dd.total/1000*o.rate)+' ر.س — قارنه بالتكلفة '+num(total)+' ر.س.</div>'+
         '</div>';
     }
     el('cGo').onclick=calc; calc();
