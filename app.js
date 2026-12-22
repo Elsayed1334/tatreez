@@ -367,7 +367,7 @@ function objStitches(o){
     });
   }
   var md=o.stitch||'fill';
-  var pls=objPolys(o), dens=o.density||0.45, slen=o.len||3, opts={underlay:o.underlay!==false,satinRails:o.satinRails!==false,satinMaxW:o.satinMaxW||8};
+  var pls=objPolys(o), dens=o.density||0.45, slen=o.len||3, opts={underlay:o.underlay!==false,satinRails:o.satinRails!==false,satinMaxW:o.satinMaxW||8,pull:(o.pull||0)};
   if(!o._legacy&&(o.word||o.kind==='text'||o.type==='text')){
     /* النص: طول الغرزة وكثافتها بيتحددوا بعرض عمود الحرف نفسه، مش بقيمة ثابتة */
     var sw=textStrokeWidth(pls);
