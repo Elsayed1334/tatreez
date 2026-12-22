@@ -715,13 +715,14 @@
 
   function menu() {
     var body = win('أدوات التطريز');
-    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates], ['القماش وتعويض الشد', fabricTool], ['استيراد ملف DST/PES', importStitch], ['أسماء بالجملة', bulkNames], ['ورقة الخيوط (ألوان ← بكرة ← إبرة)', function () { if (window.TZSheet) window.TZSheet.open(); }]];
+    var items = [['مخزون الخيوط', invOpen], ['معاينة على القماش', fabricPreview], ['تصدير صورة PNG بدقة عالية', hires], ['مكتبة التصاميم', libOpen], ['قوالب المناسبات', templates], ['القماش وتعويض الشد', fabricTool], ['استيراد ملف DST/PES', importStitch], ['أسماء بالجملة', bulkNames], ['ورقة الخيوط (ألوان ← بكرة ← إبرة)', function () { if (window.TZSheet) window.TZSheet.open(); }], ['التكلفة والسعر', function () { if (window.TZW) window.TZW.open('cost'); }], ['التحجيم الذكي', function () { if (window.TZW) window.TZW.open('resize'); }], ['الصيغ (DST / EXP)', function () { if (window.TZW) window.TZW.open('formats'); }], ['الأبليك', function () { if (window.TZW) window.TZW.open('applique'); }]];
     body.innerHTML = '<div class="hint">كل أداة بتفتح لوحدها — اقفلها وارجع للتصميم.</div>' +
       items.map(function (p, i) { return '<div class="xi"><div class="t">' + p[0] + '</div><div class="acts"><button data-x="' + i + '" type="button">افتح</button></div></div>'; }).join('');
     body.querySelectorAll('[data-x]').forEach(function (b) {
       b.onclick = function () { var it = items[+b.getAttribute('data-x')]; if (el('xw')) el('xw').classList.remove('on'); setTimeout(it[1], 30); };
     });
   }
+  window.TZMakeZip=zipStore;
   function dock() {
     if (el('xdk') || !window.TZ) return;
     var d = document.createElement('div'); d.id = 'xdk';
