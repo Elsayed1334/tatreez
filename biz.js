@@ -233,8 +233,8 @@
   };
   function payData(){
     var rows='';
-    if(PAY.iban)rows+='<div class="item"><div class="t">الآيبان (IBAN)</div><div class="m" dir="ltr" style="font-variant-numeric:tabular-nums;letter-spacing:.5px">'+esc(PAY.iban)+'</div><div class="acts"><button type="button" data-cp="'+esc(PAY.iban)+'">نسخ</button></div></div>';
-    if(PAY.stc)rows+='<div class="item"><div class="t">STC Pay</div><div class="m" dir="ltr">'+esc(PAY.stc)+'</div><div class="acts"><button type="button" data-cp="'+esc(PAY.stc)+'">نسخ</button></div></div>';
+    if(PAY.iban)rows+='<div class="item"><div class="t">الآيبان (IBAN)</div><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><b dir="ltr" style="font-size:16px;font-variant-numeric:tabular-nums;letter-spacing:.5px">'+esc(PAY.iban)+'</b><button type="button" data-cp="'+esc(PAY.iban)+'">نسخ</button></div></div>';
+    if(PAY.stc)rows+='<div class="item"><div class="t">STC Pay</div><div style="display:flex;align-items:center;gap:10px;justify-content:space-between"><b dir="ltr" style="font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:1px">'+esc(PAY.stc)+'</b><button type="button" data-cp="'+esc(PAY.stc)+'">نسخ</button></div></div>';
     if(PAY.iban&&PAY.bank)rows='<div class="hint">البنك: <b>'+esc(PAY.bank)+'</b>'+(PAY.holder?' — المستفيد: <b>'+esc(PAY.holder)+'</b>':'')+'</div>'+rows;
     if(!rows)rows='<div class="hint" style="border-style:dashed">لسه ما اتبعتتش. أول ما بيانات التحصيل (آيبان / STC Pay) توصل، هتظهر هنا في نفس المكان ده — تقدر من دلوقتي تختار خطتك وتتواصل واتساب.</div>';
     return '<div style="margin:4px 0 6px;font-weight:800;color:#e3c766">بيانات التحصيل</div>'+rows;
