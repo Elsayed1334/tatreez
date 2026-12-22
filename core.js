@@ -849,24 +849,28 @@ function imageToPolys(data,w,h,opts){
   return {polys:polys,bin:bin,bbox:bb,loops:loops.length,kept:kept,thr:thr,inverted:inv};
 }
 function dstEncode(dx,dy,flags){
-  dy=-dy;
-  var b0=0,b1=0,b2=0,bit=function(n){return 1<<n;};
-  if(flags==='jump')b2+=bit(7);
-  if(flags==='stitch'||flags==='jump'){
-    b2+=bit(0)+bit(1);
-    if(dx>40){b2+=bit(2);dx-=81;} if(dx<-40){b2+=bit(3);dx+=81;}
-    if(dx>13){b1+=bit(2);dx-=27;} if(dx<-13){b1+=bit(3);dx+=27;}
-    if(dx>4){b0+=bit(2);dx-=9;} if(dx<-4){b0+=bit(3);dx+=9;}
-    if(dx>1){b1+=bit(0);dx-=3;} if(dx<-1){b1+=bit(1);dx+=3;}
-    if(dx>0){b0+=bit(0);dx-=1;} if(dx<0){b0+=bit(1);dx+=1;}
-    if(dy>40){b2+=bit(5);dy-=81;} if(dy<-40){b2+=bit(4);dy+=81;}
-    if(dy>13){b1+=bit(5);dy-=27;} if(dy<-13){b1+=bit(4);dy+=27;}
-    if(dy>4){b0+=bit(5);dy-=9;} if(dy<-4){b0+=bit(4);dy+=9;}
-    if(dy>1){b1+=bit(7);dy-=3;} if(dy<-1){b1+=bit(6);dy+=3;}
-    if(dy>0){b0+=bit(7);dy-=1;} if(dy<0){b0+=bit(6);dy+=1;}
-  } else if(flags==='color'){b2=0xC3;}
-  else if(flags==='end'){b2=0xF3;}
-  return [b0,b1,b2];
+  /* جدول DST القياسي — اللي كل برامج التطريز والماكينات بتقراه:
+     dx: ±1 (b0.0/b0.1) · ±9 (b0.2/b0.3) · ±27 (b1.2/b1.3) · ±81 (b2.2/b2.3)
+     dy: ±1 (b0.7/b0.6) · ±9 (b0.5/b0.4) · ±27 (b1.7/b1.6) · ±81 (b2.5/b2.4)
+     الصيغة مفيهاش ±3، وأي حركة أكبر من ١٢١ بتتقسم على أكتر من سجل.
+     الإحداثيات بتيجي هنا في مساحة DST (+Y لفوق) — مفيش أي قلب هنا. */
+  if(flags==='color')return [[0,0,0xC3]];
+  if(flags==='end')return [[0,0,0xF3]];
+  var recs=[];
+  do{
+    var b0=0,b1=0,b2=0x03;
+    if(flags==='jump')b2|=0x80;
+    if(dx>40){b2|=0x04;dx-=81;} if(dx<-40){b2|=0x08;dx+=81;}
+    if(dx>13){b1|=0x04;dx-=27;} if(dx<-13){b1|=0x08;dx+=27;}
+    if(dx>4){b0|=0x04;dx-=9;} if(dx<-4){b0|=0x08;dx+=9;}
+    if(dx>0){b0|=0x01;dx-=1;} if(dx<0){b0|=0x02;dx+=1;}
+    if(dy>40){b2|=0x20;dy-=81;} if(dy<-40){b2|=0x10;dy+=81;}
+    if(dy>13){b1|=0x80;dy-=27;} if(dy<-13){b1|=0x40;dy+=27;}
+    if(dy>4){b0|=0x20;dy-=9;} if(dy<-4){b0|=0x10;dy+=9;}
+    if(dy>0){b0|=0x80;dy-=1;} if(dy<0){b0|=0x40;dy+=1;}
+    recs.push([b0,b1,b2]);
+  }while(dx!==0||dy!==0);
+  return recs;
 }
 function toDST(blocks,name){
   /* كل عنصر = بلوك مستقل. الترتيب: تجميع بالألوان لتقليل وقفات تغيير الخيط.
@@ -913,11 +917,12 @@ function toDST(blocks,name){
   var BRANCH_OFF=(typeof window!=='undefined')&&!!window.TZ_NOBRIDGE;
   /* أول سجل قفزة صفرية من نقطة الصفر — ملفات SWF الشغالة كلها بتبدأ كده */
   rec(0,0,'jump');
-  function rec(dx,dy,kind){var r=dstEncode(dx,dy,kind);body.push(r[0],r[1],r[2]);}
+  function rec(dx,dy,kind){var rr=dstEncode(dx,dy,kind);for(var ri=0;ri<rr.length;ri++)body.push(rr[ri][0],rr[ri][1],rr[ri][2]);}
   function trim(){
     /* TRIM بالطريقة القياسية: ٣ قفزات صغيرة (٢ مم / -٤ مم / ٢ مم) صافيها صفر.
        سجل قفزة فارغ (0,0) بعض الماكينات بتتجاهله أو ترفضه. */
-    rec(2,2,'jump');rec(-4,-4,'jump');rec(2,2,'jump');
+    /* الصيغة مفيهاش ±3، فالقصّة بتتكتب ٤ قفزات صغيرة صافيها صفر */
+    rec(1,1,'jump');rec(-1,-1,'jump');rec(1,1,'jump');rec(-1,-1,'jump');
     trims++;lastJump=true;
   }
   function moveTo(x,y,isJump){
@@ -927,7 +932,7 @@ function toDST(blocks,name){
     var dx=x-px,dy=y-py;
     if(dx===0&&dy===0){px=x;py=y;return;}
     while(dx!==0||dy!==0){
-      var sx=Math.max(-121,Math.min(121,dx)),sy=Math.max(-121,Math.min(121,dy));
+      var sx=Math.max(-118,Math.min(118,dx)),sy=Math.max(-118,Math.min(118,dy));
       rec(sx,sy,isJump?'jump':'stitch');
       dx-=sx;dy-=sy;
     }

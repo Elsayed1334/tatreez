@@ -461,18 +461,16 @@
 
   /* ---------- ٢) استيراد DST / PES ---------- */
   function dstRec(b0, b1, b2) {
+    /* نفس جدول DST القياسي المستخدم في التصدير — مفيش ±3 ومفيش قلب إشارات */
     var dx = 0, dy = 0;
-    if (b2 & 0x01) dx += 1; if (b2 & 0x02) dx -= 1;
     if (b0 & 0x01) dx += 1; if (b0 & 0x02) dx -= 1;
-    if (b1 & 0x01) dx += 3; if (b1 & 0x02) dx -= 3;
     if (b0 & 0x04) dx += 9; if (b0 & 0x08) dx -= 9;
     if (b1 & 0x04) dx += 27; if (b1 & 0x08) dx -= 27;
     if (b2 & 0x04) dx += 81; if (b2 & 0x08) dx -= 81;
-    if (b2 & 0x20) dy -= 81; if (b2 & 0x10) dy += 81;
-    if (b1 & 0x20) dy -= 27; if (b1 & 0x10) dy += 27;
-    if (b0 & 0x20) dy -= 9; if (b0 & 0x10) dy += 9;
-    if (b1 & 0x80) dy -= 3; if (b1 & 0x40) dy += 3;
-    if (b0 & 0x80) dy -= 1; if (b0 & 0x40) dy += 1;
+    if (b0 & 0x80) dy += 1; if (b0 & 0x40) dy -= 1;
+    if (b0 & 0x20) dy += 9; if (b0 & 0x10) dy -= 9;
+    if (b1 & 0x80) dy += 27; if (b1 & 0x40) dy -= 27;
+    if (b2 & 0x20) dy += 81; if (b2 & 0x10) dy -= 81;
     return { dx: dx, dy: dy, jump: !!(b2 & 0x80) };
   }
   function parseStitchStream(u8, start, stopByte) {
