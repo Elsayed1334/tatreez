@@ -427,8 +427,10 @@
     if (!window.TZSheet || !window.TZSheet.bounds) return '';
     var now = window.TZSheet.bounds(0), after = window.TZSheet.bounds(f.pull);
     if (!now || !after) return '';
-    var r = function (v) { return Math.round(v * 10) / 10; };
-    return 'المقاس قبل التعويض ' + r(now.w) + '×' + r(now.h) + ' مم ← بعده ' + r(after.w) + '×' + r(after.h) + ' مم';
+    var r2 = function (v) { return (Math.round(v * 100) / 100).toFixed(2); };
+    var dx = (after.w - now.w) / 2, dy = (after.h - now.h) / 2;
+    var per = (dx < 0.005 && dy < 0.005) ? 'الزيادة أقل من 0.01 مم' : ('+' + r2(dx) + ' مم عرض · +' + r2(dy) + ' مم طول في كل اتجاه');
+    return 'المقاس ' + r2(now.w) + '×' + r2(now.h) + ' مم ← ' + r2(after.w) + '×' + r2(after.h) + ' مم (' + per + ')';
   }
   function applyFabric(id) {
     var f = fabById(id);
