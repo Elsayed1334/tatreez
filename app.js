@@ -3778,7 +3778,7 @@ function dstPreview(dz,fn,blocks,onDownload){
     dec.pts.forEach(function(p){ if(prev&&p.j){ctx.beginPath();ctx.moveTo(ox+prev.x*sc,oy+prev.y*sc);ctx.lineTo(ox+p.x*sc,oy+p.y*sc);ctx.stroke();} prev=p; });
     ctx.setLineDash([]);
     /* الغرز بلون الخيط */
-    ctx.lineWidth=Math.max(1.2,Math.min(2.6,sc*0.55));ctx.lineCap='round';
+    ctx.lineWidth=Math.max(1.4,Math.min(3,sc*0.95));ctx.lineCap='round';
     prev=null;
     dec.pts.forEach(function(p){
       if(prev&&!p.j&&!prev.j){
