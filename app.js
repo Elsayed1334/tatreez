@@ -628,9 +628,7 @@ function draw(){
     ctx.fillStyle='#fff';ctx.font='bold '+Math.max(10,view.z*2.6)+'px Cairo,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(String(i+1),p[0],p[1]+1);
   });
-  el('stN').textContent=total.toLocaleString('en-US');
-  el('stC').textContent=blocks.length;
-  el('stT').textContent=Math.max(total?1:0,Math.round(total/700));
+  scheduleStats(blocks);
   var exo=exportObjs();
   var bx=[1e9,1e9,-1e9,-1e9];
   exo.forEach(function(o){objPolys(o).forEach(function(p){p.forEach(function(q){if(q[0]<bx[0])bx[0]=q[0];if(q[1]<bx[1])bx[1]=q[1];if(q[0]>bx[2])bx[2]=q[0];if(q[1]>bx[3])bx[3]=q[1];});});});
@@ -3718,6 +3716,30 @@ function setStart(where){
 
 
 /* ---------- معاينة التصدير (بند ٩): بنفكّ ملف DST اللي اتبنى فعلاً ونرسمه قبل أي تنزيل ---------- */
+/* أرقام شريط الحالة = نفس أرقام ملف DST النهائي (بعد التثبيت والقصّات وتقسيم الحركات على سجلات) —
+   عشان الرقم اللي تحت يطابق اللي في المعاينة واللي الماكينة هتشتغله بالظبط */
+var _stTimer=null;
+function dstStats(blocks){
+  var dz=Emb.toDST(blocks,'x'), d=dstDecode(dz);
+  var uq=[];blocks.forEach(function(bl){var k=(bl.color||'#000000').toLowerCase();if(uq.indexOf(k)<0)uq.push(k);});
+  var st=d.pts.filter(function(p){return !p.j;});
+  var x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  st.forEach(function(p){if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.y<y0)y0=p.y;if(p.y>y1)y1=p.y;});
+  return {stitches:st.length,colors:uq.length,jumps:d.jumps,colorChanges:d.colorChanges,trims:dz.trims||0,
+          w:(st.length?x1-x0:0),h:(st.length?y1-y0:0)};
+}
+function scheduleStats(blocks){
+  if(!blocks||!blocks.length)return;
+  clearTimeout(_stTimer);
+  _stTimer=setTimeout(function(){
+    try{
+      var s=dstStats(blocks);
+      if(el('stN'))el('stN').textContent=s.stitches.toLocaleString('en-US');
+      if(el('stC'))el('stC').textContent=s.colors;
+      if(el('stT'))el('stT').textContent=Math.max(s.stitches?1:0,Math.round(s.stitches/700));
+    }catch(e){}
+  },200);
+}
 function dstDecode(u8){
   var x=0,y=0,ci=0,pts=[{x:0,y:0,j:true,ci:0}],i=512,cc=0,jumps=0;
   while(i+2<u8.length){
@@ -3751,7 +3773,7 @@ function dstPreview(dz,fn,blocks,onDownload){
   box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">'
     +'<b style="font-size:16px">معاينة الملف قبل التنزيل</b>'
     +'<span style="font-size:12px;opacity:.75;direction:ltr">'+fn+'.DST</span></div>'
-    +'<div style="font-size:12.5px;opacity:.8;margin-bottom:8px">ده الملف اللي الماكينة هتقراه بالظبط — الغرز والقصّات والألوان زي ما هتتطرّز.</div>'
+    +'<div style="font-size:12.5px;opacity:.8;margin-bottom:8px">ده الملف اللي الماكينة هتقراه بالظبط — الغرز والقصّات والألوان زي ما هتتطرّز. الأرقام دي هي نفسها اللي في شريط الحالة تحت الكانفس (غرز الملف) — بعد التثبيت والقصّات.</div>'
     +'<canvas id="dstPrevCv" style="width:100%;height:300px;display:block;border-radius:12px;background:#f7f4ec;border:1px solid #33415c"></canvas>'
     +'<div id="dstPrevStats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0 6px;font-size:12.5px"></div>'
     +'<div id="dstPrevLeg" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:12px"></div>'
