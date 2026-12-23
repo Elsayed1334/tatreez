@@ -886,7 +886,22 @@ function toDST(blocks,name){
     groups[k].push(bl);
   });
   var seq=[];
-  order.forEach(function(k){groups[k].forEach(function(bl){seq.push(bl);});});
+  /* ترتيب البلوكات جوّه كل لون: أقرب بداية للبلوك اللي قبله — أقل مشاوير إبرة
+     وأقل قصّات، من غير أي تغيير في ترتيب الألوان نفسه (الماكينة بتغيّر الخيط
+     مرة واحدة لكل لون زي ما هي). */
+  function _bs(bl){var st=bl.stitches&&bl.stitches[0];return st?[st.x,st.y]:[0,0];}
+  function _be(bl){var st=bl.stitches&&bl.stitches[bl.stitches.length-1];return st?[st.x,st.y]:[0,0];}
+  var _cx=0,_cy=0;
+  order.forEach(function(k){
+    var rest=groups[k].slice();
+    while(rest.length){
+      var bi=0,bd=1e18,i,d2,s0;
+      for(i=0;i<rest.length;i++){s0=_bs(rest[i]);d2=(s0[0]-_cx)*(s0[0]-_cx)+(s0[1]-_cy)*(s0[1]-_cy);if(d2<bd){bd=d2;bi=i;}}
+      var pick=rest.splice(bi,1)[0];
+      seq.push(pick);
+      var e0=_be(pick);_cx=e0[0];_cy=e0[1];
+    }
+  });
   var total=0;
   seq.forEach(function(bl){total+=bl.stitches.length;});
   var b=[1e9,1e9,-1e9,-1e9],has=false;
