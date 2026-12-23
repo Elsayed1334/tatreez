@@ -3812,7 +3812,7 @@ function dstPreview(dz,fn,blocks,onDownload){
     /* إطار التصميم */
     ctx.strokeStyle='rgba(40,40,40,.35)';ctx.lineWidth=1;ctx.strokeRect(ox+x0*sc,oy+y0*sc,wMM*sc,hMM*sc);
   }
-  var cells=[['المقاس',(Math.round(wMM*10)/10)+' × '+(Math.round(hMM*10)/10)+' مم'],
+  var cells=[['المقاس',Math.round(wMM)+' × '+Math.round(hMM)+' مم'],
              ['عدد الغرز',String(st.length)],
              ['الألوان',String(uniq.length)],
              ['تغيير لون',String(dec.colorChanges)],
