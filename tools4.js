@@ -237,9 +237,101 @@
     };
   }
 
+
+  /* ================= ٤) تقسيم على أكتر من إطار ================= */
+  function splitTool(){
+    var t=T();if(!t){toast('التطبيق لسه بيحمّل — جرّب تاني بعد ثانية');return;}
+    var b=shell('تقسيم التصميم على أكتر من إطار');
+    var hoop=t.hoop();
+    var objs=(t.O||[]).filter(function(o){return o.role!=='frame';});
+    if(!objs.length){b.innerHTML='<div class="out">مفيش عناصر على اللوحة. اعمل التصميم الأول.</div>';return;}
+    function bboxOf(o){
+      var st=null;try{st=t.objStitches(o);}catch(e){}
+      if(!st||!st.length){var w=o.w||0,h=o.h||0;return [o.x-w/2,o.y-h/2,o.x+w/2,o.y+h/2];}
+      var r=[1e9,1e9,-1e9,-1e9];
+      st.forEach(function(p){if(p.x<r[0])r[0]=p.x;if(p.y<r[1])r[1]=p.y;if(p.x>r[2])r[2]=p.x;if(p.y>r[3])r[3]=p.y;});
+      return r;
+    }
+    var boxes=objs.map(bboxOf);
+    var all=[1e9,1e9,-1e9,-1e9];
+    boxes.forEach(function(r){all[0]=Math.min(all[0],r[0]);all[1]=Math.min(all[1],r[1]);all[2]=Math.max(all[2],r[2]);all[3]=Math.max(all[3],r[3]);});
+    var W=Math.max(0.1,all[2]-all[0]),H=Math.max(0.1,all[3]-all[1]);
+    var big=[];
+    objs.forEach(function(o,i){if(boxes[i][2]-boxes[i][0]>hoop.w+0.5||boxes[i][3]-boxes[i][1]>hoop.h+0.5)big.push(i+1);});
+    b.innerHTML='<div class="hint">للقطع الأكبر من إطار الماكينة: البرنامج بيقسّم العناصر على أجزاء كل واحد جوّه الإطار، وبينزّل ملف DST لكل جزء + ورقة ترتيب.</div>'+
+      '<div class="out"><div>التصميم كله: <b>'+Math.round(W)+'×'+Math.round(H)+' مم</b> · الإطار: <b>'+Math.round(hoop.w)+'×'+Math.round(hoop.h)+' مم</b></div>'+
+      (big.length?'<div class="bad">عناصر أكبر من الإطار لوحدها (مش هتتقسم): '+big.join('، ')+'</div>':'')+'</div>'+
+      '<label>تراكب بين الأجزاء (مم) — للتطبيق والضبط</label><input id="spOv" type="number" min="0" max="60" step="5" value="10">'+
+      '<div id="spPlan"></div><button class="btn gold wide" id="spGo" type="button">صدّر أجزاء DST في ZIP</button><div id="spOut"></div>';
+    function plan(){
+      var ov=Math.max(0,+el('spOv').value||0);
+      var stepX=Math.max(10,hoop.w-ov), stepY=Math.max(10,hoop.h-ov);
+      var cols=Math.max(1,Math.ceil((W-ov)/stepX)), rows=Math.max(1,Math.ceil((H-ov)/stepY));
+      var parts=[];
+      for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+        var x0=all[0]+c*stepX, y0=all[1]+r*stepY;
+        parts.push({r:r,c:c,x0:x0,y0:y0,x1:x0+hoop.w,y1:y0+hoop.h,idx:[]});
+      }
+      objs.forEach(function(o,i){
+        var bb=boxes[i],cx=(bb[0]+bb[2])/2,cy=(bb[1]+bb[3])/2;
+        for(var k=0;k<parts.length;k++){
+          var p=parts[k];
+          if(cx>=p.x0-0.01&&cx<=p.x1+0.01&&cy>=p.y0-0.01&&cy<=p.y1+0.01){p.idx.push(i);break;}
+        }
+      });
+      var used=parts.filter(function(p){return p.idx.length;});
+      el('spPlan').innerHTML=cols*rows>1
+        ? '<div class="out">هيتقسم <b>'+used.length+'</b> جزء ('+rows+' صف × '+cols+' عمود)'+
+          '<table><tr><th>الجزء</th><th>عناصر</th><th>موضعه</th></tr>'+
+          used.map(function(p,k){return '<tr><td>'+(k+1)+'</td><td>'+p.idx.length+'</td><td>صف '+(p.r+1)+' · عمود '+(p.c+1)+'</td></tr>';}).join('')+
+          '</table><div class="hint">كل جزء بينزل ملفه لوحده، وورقة الترتيب بتقولك ترتيب التطريز والتراكب.</div></div>'
+        : '<div class="out ok">التصميم داخل الإطار — مش محتاج تقسيم.</div>';
+      return used;
+    }
+    el('spOv').oninput=plan;
+    var used0=plan();
+    el('spGo').onclick=function(){
+      var used=plan();
+      if(!used.length){el('spOut').innerHTML='<div class="out bad">التصميم داخل الإطار — مفيش أجزاء تتصدّر.</div>';return;}
+      if(!window.Emb||!window.Emb.toDST||!window.TZMakeZip){el('spOut').innerHTML='<div class="out bad">محرّك التصدير مش جاهز — جرّب بعد ثانية.</div>';return;}
+      var files=[],sheet=['ترتيب تطريز التصميم — '+today(),'الإطار: '+Math.round(hoop.w)+'×'+Math.round(hoop.h)+' مم','التصميم: '+Math.round(W)+'×'+Math.round(H)+' مم',''];
+      var ok=0;
+      used.forEach(function(p,k){
+        var cx=(p.x0+p.x1)/2, cy=(p.y0+p.y1)/2;
+        var dx=hoop.w/2-cx, dy=hoop.h/2-cy;
+        var clones=p.idx.map(function(i){
+          var o=JSON.parse(JSON.stringify(objs[i]));
+          ['_rb','_p2','_sbc','_clusters','_sw','_comp'].forEach(function(kk){delete o[kk];});
+          o.x=(o.x||0)+dx; o.y=(o.y||0)+dy;
+          return o;
+        });
+        var blocks=null;
+        try{blocks=t.buildBlocks(clones);}catch(e){}
+        if(!blocks||!blocks.length)return;
+        var st=0;blocks.forEach(function(x){st+=x.stitches.length;});
+        var name='part'+(k+1)+'of'+used.length+'-'+safeName((el('pname')?el('pname').value:'design')||'design')+'.DST';
+        var bytes=window.Emb.toDST(blocks,name.replace(/\.DST$/i,''));
+        files.push({name:name,data:bytes});
+        ok++;
+        sheet.push('الجزء '+(k+1)+' من '+used.length+' — '+st+' غرزة — صف '+(p.r+1)+' عمود '+(p.c+1));
+        sheet.push('  ضع القماش بحيث الجزء يبدأ عند ('+Math.round(p.x0)+'، '+Math.round(p.y0)+') مم من التصميم الكامل، وتراكب '+Math.max(0,+el('spOv').value||0)+' مم مع اللي قبله.');
+      });
+      if(!files.length){el('spOut').innerHTML='<div class="out bad">مفيش أجزاء فيها غرز.</div>';return;}
+      sheet.push('','كل جزء بيبدأ من وسط الإطار — الملف جاهز للماكينة على طول.');
+      files.push({name:'ترتيب-التطريز.txt',data:new TextEncoder().encode('\ufeff'+sheet.join('\r\n'))});
+      try{
+        var zip=window.TZMakeZip(files);
+        t.download(zip,'تقسيم-'+safeName((el('pname')?el('pname').value:'design')||'design')+'-'+used.length+'جزء.zip');
+        el('spOut').innerHTML='<div class="out ok">نزل ZIP فيه <b>'+ok+'</b> ملف DST + ورقة الترتيب.</div>';
+        toast('اتصدّر '+ok+' جزء');
+      }catch(e){el('spOut').innerHTML='<div class="out bad">التصدير فشل: '+String(e&&e.message||e)+'</div>';}
+    };
+  }
+
   window.TZ4={open:function(k){
     if(k==='reports')return reportTool();
     if(k==='clients')return clientTool();
     if(k==='send')return sendTool();
+    if(k==='split')return splitTool();
   },close:close,threadM:threadM};
 })();
