@@ -661,7 +661,7 @@ function refreshProps(){
   if(document.activeElement!==el('p_h'))el('p_h').value=fmt(o.h);
   if(window.__rotSync)window.__rotSync(o);
   el('p_x').value=fmt(o.x);el('p_y').value=fmt(o.y);
-  el('p_rot').value=Math.round(o.rot||0);
+  if(el('p_rot'))el('p_rot').value=Math.round(o.rot||0);
   if(el('p_rotsl'))el('p_rotsl').value=((Math.round(o.rot||0)%360)+360)%360;
   if(el('rotv'))el('rotv').textContent=Math.round(o.rot||0)+'°';
   el('p_color').value=o.color;
@@ -2280,7 +2280,7 @@ if(el('p_fit'))el('p_fit').onclick=function(){
 };
 bind('p_x',function(o,v){o.x=clamp(tom(v),0,HOOP.w);});
 bind('p_y',function(o,v){o.y=clamp(tom(v),0,HOOP.h);});
-bind('p_rot',function(o,v){o.rot=num(v,0);});
+if(el('p_rot'))bind('p_rot',function(o,v){o.rot=num(v,0);});
 /* لف حر ٠–٣٦٠: سلايدر + أزرار ٩٠ درجة + إدخال رقمي */
 function setRot(v){
   if(sel<0||!O[sel])return;

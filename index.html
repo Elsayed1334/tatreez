@@ -520,7 +520,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
         <button class="tool" id="aiBtn" title="محلل الرسمة — بيفحص الغرز (خطوط رفيعة، زوايا حادة، قفزات) ويقترح كثافة وسماكة أحسن"><span class="tic">AI</span><span class="tcap">تحليل</span></button>
         <button class="tool" id="pasteBtn" title="لصق صورة أو ملف DST/PES"><span class="tic">لصق</span></button>
         <button class="tool" id="pdfBtn" title="تصدير PDF بمقاس الإطار الحقيقي"><span class="tic">PDF</span><span class="tcap">PDF</span></button>
-        <button class="tool" id="rotbtn" title="أفقي / عمودي"><span class="tic">⇄</span><span class="tcap">لف</span></button>
+        <!-- زرار اللف العمودي متوقف مؤقتًا مع خانة الزاوية -->
         <button class="tool" id="simbtn" title="محاكاة الغرز"><span class="tic">▶</span><span class="tcap">محاكاة</span></button>
         <button class="tool" id="ctr" title="توسيط العنصر"><span class="tic">⊙</span><span class="tcap">توسيط</span></button>
         <button class="tool" id="rst" title="رجوع للمقاس الأصلي"><span class="tic">↺</span><span class="tcap">أصلي</span></button>
@@ -563,26 +563,10 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
         </div>
         <div class="g2"><div><label class="lbl">الموضع X</label><input id="p_x" class="inp" type="number" value="100"></div>
         <div><label class="lbl">الموضع Y</label><input id="p_y" class="inp" type="number" value="100"></div></div>
-        <div class="rotbox">
-          <div class="rotwrap">
-            <div id="dial" class="dial" title="اسحب الاسم ولفّه — ٠ لـ ٣٦٠ درجة">
-              <div class="dial-ring"></div>
-              <div id="dialK" class="dial-k"></div>
-              <div id="dialV" class="dial-v">0°</div>
-            </div>
-            <div class="rotcol">
-              <label class="lbl">زاوية الاسم</label>
-              <input id="p_rotnum" class="inp sm" type="number" min="0" max="360" step="1" value="0" inputmode="numeric" enterkeyhint="done" title="اكتب الزاوية بالدرجات ٠–٣٦٠">
-              <div class="rotrow">
-                <button class="btn sm gold" id="rotFix" type="button">ثبّت</button>
-                <button class="btn sm" id="rotZero" type="button">رجّع ٠°</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="g2"><div><label class="lbl">دوران</label><input id="p_rot" class="inp" type="number" value="0" min="-360" max="360"></div>
+        <div class="rotsoon" style="margin:8px 0;padding:9px 11px;border:1px dashed #c9a227;border-radius:10px;font-size:12.5px;line-height:1.6;color:#c9a227;background:rgba(201,162,39,.08)">زاوية الاسم — <b>قريبًا</b>. الخانة والقرص متوقفين مؤقتًا لحد ما يتصلّحوا (كانوا بيوقفوا الصفحة).</div>
+        <div class="g2"><div><label class="lbl">دوران</label><div class="rotsoon" style="padding:9px 11px;border:1px dashed #c9a227;border-radius:10px;font-size:12px;color:#c9a227;background:rgba(201,162,39,.08);text-align:center">قريبًا</div></div>
         <div><label class="lbl">اللون</label><select id="p_color" class="inp"></select></div></div>
-        <input id="p_rotsl" type="range" min="0" max="360" step="1" value="0" class="rng" title="لف حر من ٠ لـ ٣٦٠ درجة">
+        <!-- سلايدر اللف متوقف مؤقتًا: اللف بيسقّف الصفحة لحد ما يتصلّح -->
         <div class="row" style="gap:6px;align-items:center"><button class="btn sm" id="rotR" type="button">+٩٠°</button><button class="btn sm" id="rotL" type="button">−٩٠°</button><button class="btn sm" id="rotZ" type="button">٠°</button><span id="rotv" class="lbl">0°</span></div>
         <label class="lbl">نوع القماش (كثافة + تثبيت + تعويض شد)</label>
         <select id="p_fabric" class="inp">
@@ -703,7 +687,7 @@ input[type="text"],input:not([type]),textarea{unicode-bidi:plaintext}
 <script src="core.js?v=22"></script>
     <script src="shapes.js?v=5"></script>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=247"></script>
+<script src="app.js?v=248"></script>
 <script src="tools8.js?v=1"></script>
 <script src="tools7.js?v=1"></script>
 <script src="tools6.js?v=1"></script>
