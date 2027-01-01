@@ -855,7 +855,7 @@ function dstEncode(dx,dy,flags){
      الصيغة مفيهاش ±3، وأي حركة أكبر من ١٢١ بتتقسم على أكتر من سجل.
      الإحداثيات بتيجي هنا في مساحة DST (+Y لفوق) — مفيش أي قلب هنا. */
   if(flags==='color')return [[0,0,0xC3]];
-  if(flags==='end')return [[0,0,0xF3]];
+  if(flags==='end')return [[0xFF,0xFF,0xF3]];
   var recs=[];
   do{
     var b0=0,b1=0,b2=0x03;
