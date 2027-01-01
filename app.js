@@ -1191,6 +1191,20 @@ function restore(s){var d=JSON.parse(s);O=d.o;sel=d.s;refresh();}
 el('undo').onclick=function(){if(!undoStack.length)return;redoStack.push(snap());restore(undoStack.pop());updateUndoBtns();};
 el('redo').onclick=function(){if(!redoStack.length)return;undoStack.push(snap());restore(redoStack.pop());updateUndoBtns();};
 /* ---------- إضافة عناصر ---------- */
+function normalizeTextObj(o){
+  /* نخلي w/h للعنصر = أبعاد الغرز الحقيقية (مش الصندوق المحجوز) */
+  if(!o||o.type!=='text')return o;
+  try{
+    var h=Math.max(6,o.h||40), w0=o.w, r0=o.rot;
+    o.w=1e6; o.h=h; o.rot=0;
+    var P=objPolys(o), b=[1e9,1e9,-1e9,-1e9];
+    P.forEach(function(pp){pp.forEach(function(q){if(q[0]<b[0])b[0]=q[0];if(q[0]>b[2])b[2]=q[0];if(q[1]<b[1])b[1]=q[1];if(q[1]>b[3])b[3]=q[1];});});
+    if(b[0]<=b[2]&&(b[2]-b[0])>0.5){o.w=Math.round((b[2]-b[0])*10)/10;o.h=Math.round((b[3]-b[1])*10)/10;}
+    else{o.w=w0;o.h=h;}
+    o.rot=r0;
+  }catch(e){}
+  return o;
+}
 function addObj(o){pushUndo();O.push(o);sel=O.length-1;refresh();}
 function freeSpot(w,h){
   var pad=6,step=8,o,i;
@@ -2478,6 +2492,7 @@ function insWord(){
   pushUndo();
   var obj={type:'text',text:kw,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.85,Math.max(mm,kw.length*mm*0.5)),
            h:mm,rot:0,color:PAL[8],stitch:'fill',density:0.4,angle:0,font:fn,name:'كلمة: '+kw};
+  normalizeTextObj(obj);
   addObj(obj);
   ensureFont(fn,function(){refresh();});
   var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
@@ -2532,8 +2547,8 @@ function insFontGrid(){
       ensureFont(fname,function(){
         pushUndo();
         var mm=Math.max(6,num(el('insSize')&&el('insSize').value,60));
-        addObj({type:'text',text:w,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.85,Math.max(mm,w.length*mm*0.5)),h:mm,
-                rot:0,color:PAL[8],stitch:'fill',density:0.45,angle:0,font:fname,name:'كلمة: '+w});
+        addObj(normalizeTextObj({type:'text',text:w,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.85,Math.max(mm,w.length*mm*0.5)),h:mm,
+                rot:0,color:PAL[8],stitch:'fill',density:0.45,angle:0,font:fname,name:'كلمة: '+w}));
         var ov=document.querySelector('.ov');if(ov)document.body.removeChild(ov);
         el('warn').textContent='اتضافت «'+w+'» بخط '+fname;
       });
@@ -3669,10 +3684,19 @@ function latinName(src){
   if(!out)out='TATREEZ';
   return out.slice(0,8);
 }
+function primaryText(){
+  if(sel>=0&&O[sel]&&O[sel].type==='text'&&(O[sel].text||'').trim())return O[sel].text.trim();
+  for(var i=O.length-1;i>=0;i--){if(O[i].type==='text'&&(O[i].text||'').trim())return O[i].text.trim();}
+  return '';
+}
+function safeFileName(s){
+  var t=String(s||'').replace(/[\\/:*?"<>|\r\n\t]+/g,'-').replace(/\s+/g,'_').replace(/^[._-]+|[._-]+$/g,'');
+  return t||'TATREEZ';
+}
 function designName(){
   var pn=(el('pname')&&el('pname').value||'').trim();
   if(pn&&pn!=='تصميم جديد')return pn;
-  for(var i=0;i<O.length;i++){if(O[i].type==='text'&&(O[i].text||'').trim())return O[i].text.trim();}
+  var t=primaryText(); if(t)return t;
   return 'TATREEZ';
 }
 function designMM(blocks){
@@ -3841,7 +3865,7 @@ el('dst').onclick=function(){loadAllFonts(function(){
     var okc=confirm('فيه '+tiny+' جزء صغير جدًا (أقل من ٨ نقط أو أصغر من ٣ مم) — دي اللي بتخرّب التطريز على الماكينة.\n\nاضغط «موافق» لأمسحهم وأكمّل التصدير، أو «إلغاء» لأصدّر زي ما هو.');
     if(okc){ O.forEach(function(o){ if(o.type==='img'&&(o.basePolys||o.polys)){ cleanTinyPaths(o,8,3); reRound(o); } }); refresh(); }
   }
-if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName());var dz=Emb.toDST(r.blocks,fn);dstPreview(dz,fn,r.blocks,function(){download(dz,fn+'.DST');el('warn').textContent='نزل ملف '+fn+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+(dz.colors||1)+' لون ('+dz.colorChanges+' تغيير لون)'+(EXPFRAME?'':' — من غير الإطار');});});};
+if(tinyTexts())return alert('الاسم طويل على الشكل ده فبقى صغير مش مقروء. كبّر الاسم أو استخدم شكل أوسع. الأسماء الطويلة بسطرين هتتضاف قريب.');var r=draw();if(!r.total)return alert('ضيف عنصر الأول');if(r.total>60000)return alert('عدد الغرز أكبر من الحد');if(sizeWarn(r))return;var fn=latinName(designName()),disp=safeFileName(designName());var dz=Emb.toDST(r.blocks,fn);dstPreview(dz,fn,r.blocks,function(){download(dz,disp+'.DST');el('warn').textContent='نزل ملف '+disp+'.DST — '+dz.blockCount+' عنصر، '+dz.trims+' قصّة خيط، '+(dz.colors||1)+' لون ('+dz.colorChanges+' تغيير لون)'+(EXPFRAME?'':' — من غير الإطار');});});};
 ['stTop','stMid','stBot','stClr'].forEach(function(id){
   var b=el(id); if(!b)return;
   b.onclick=function(){setStart(id==='stTop'?'top':(id==='stMid'?'mid':(id==='stBot'?'bottom':'auto')));};
@@ -4441,8 +4465,8 @@ function addWordQuick(){
   var kw=prompt('اكتب الكلمة اللي تضيفها:','');
   if(kw===null)return; kw=(kw||'').trim(); if(!kw)return;
   pushUndo();
-  addObj({type:'text',text:kw,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.7,120),h:36,rot:0,
-          color:PAL[8],stitch:'fill',density:0.45,angle:0,font:'default',name:'كلمة: '+kw});
+  addObj(normalizeTextObj({type:'text',text:kw,x:HOOP.w/2,y:HOOP.h/2,w:Math.min(HOOP.w*0.7,120),h:36,rot:0,
+          color:PAL[8],stitch:'fill',density:0.45,angle:0,font:'default',name:'كلمة: '+kw}));
   if(elRender)elRender();
   el('warn').textContent='اتضافت كلمة «'+kw+'» في وسط التصميم';
 }
